@@ -47,6 +47,7 @@ EXPECTED_PUBLIC_ENDPOINTS = {
     "singers_api.rename_singer",
     "singers_api.set_favourite",
     "splash.get_score_phrases",
+    "splash.song_ideas",
     "splash.splash",
     "stream.stream_bg_video",
     "stream.stream_cdg_bg_media",

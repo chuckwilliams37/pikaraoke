@@ -1,5 +1,7 @@
 """Splash screen / player display route."""
 
+import random
+
 import flask_babel
 from flask import jsonify, render_template, url_for
 from flask_smorest import Blueprint
@@ -19,27 +21,48 @@ def _default_score_phrases() -> dict[str, list[str]]:
     """Translated built-in phrases, used when the user has not set custom ones."""
     return {
         "low": [
-            _("Never sing again... ever."),
-            _("That was a really good impression of a dying cat!"),
-            _("Thank God it's over."),
-            _("Pass the mic, please!"),
-            _("Well, I'm sure you're very good at your day job."),
+            _("The mic wants another turn with you!"),
+            _("You just made the first encore list."),
+            _("The couch has started a fan club."),
+            _("That deserves a victory snack."),
+            _("One more song and we’re going on tour."),
+            _("The imaginary judges are asking for autographs."),
+            _("You earned the golden hairbrush."),
+            _("Take a bow. Make it dramatic."),
         ],
         "mid": [
-            _("I've seen better."),
-            _("Ok... just ok."),
-            _("Not bad for an amateur."),
-            _("You put on a decent show."),
-            _("That was... something."),
+            _("The kitchen is now a dance floor."),
+            _("Your world tour starts in the hallway."),
+            _("The back row is doing the wave!"),
+            _("Somebody get this star a cape."),
+            _("The air guitar department salutes you."),
+            _("You just unlocked backup dancers."),
+            _("The disco ball wants a duet."),
+            _("The neighbors can buy tickets next time."),
         ],
         "high": [
-            _("Congratulations! That was unbelievable!"),
-            _("Wow, have you tried auditioning for The Voice?"),
-            _("Please, sing another one!"),
-            _("You rock! You know that?!"),
-            _("Woah, who let Freddie Mercury in here?"),
+            _("Someone call the confetti department!"),
+            _("The moon just held up a ten."),
+            _("Your fan club needs a bigger couch."),
+            _("A standing ovation from every houseplant!"),
+            _("The spotlight has a new favorite."),
+            _("That’s going on the family greatest hits."),
+            _("The crowd has officially lost its socks."),
+            _("The glitter budget is gone. Worth it."),
         ],
     }
+
+
+@splash_bp.route("/api/splash/song_ideas")
+@public
+def song_ideas():
+    """Sample the current library without sending paths or a full catalog to the TV."""
+    manager = get_karaoke_instance().song_manager
+    songs = manager.songs
+    sample = random.sample(range(len(songs)), min(8, len(songs)))
+    response = jsonify([manager.filename_from_path(songs[i]) for i in sample])
+    response.cache_control.no_store = True
+    return response
 
 
 def _parse_stored_phrases(stored: str) -> list[str]:

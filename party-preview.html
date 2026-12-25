@@ -1,0 +1,57 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Family Stage · PiKaraoke preview</title>
+<link rel="stylesheet" href="pikaraoke/static/score.css">
+<style>
+body {margin:0;background:#07051b;font:16px system-ui}
+nav {position:fixed;bottom:5%;width:100%;text-align:center;z-index:12}
+button {font:inherit;color:white;padding:.7em 1em;border-radius:2em;background:#170e36;border:1px solid #8782aa;cursor:pointer}
+button:hover {background:#693b94}
+* {box-sizing:border-box}
+</style>
+<div id="party" hidden></div>
+<div id="score" hidden>
+<div id="your-score-text">Lucky points · Random draw</div>
+<div id="score-number-text"></div>
+<div id="score-review-text"></div>
+<canvas id="fireworks"></canvas>
+</div>
+<nav>
+<button onclick="show({})">Open mic</button>
+<button onclick="show({up_next:'Demo',next_user:'Sam'})">Next singer</button>
+<button onclick="award()">Lucky draw</button>
+<button onclick="photos(false)">Choose photos</button>
+<button onclick="photos(true)">Clear photos</button>
+</nav>
+<script>
+if (!location.search) location.replace(location.href.split('#')[0]+'?party=1');
+const PikaraokeConfig = {ideasUrl:'data:application/json,%5B%22Midnight%20Parade%22,%22Paper%20Moons%22%5D'};
+const scoreReviews = {
+ low:["The couch has started a fan club."],
+ mid:["The disco ball wants a duet."],
+ high:["Your fan club needs a bigger couch."]
+};
+</script>
+<script src="pikaraoke/static/party.js"></script>
+<script src="pikaraoke/static/fireworks.js"></script>
+<script src="pikaraoke/static/score.js"></script>
+<script>
+const panel=document.querySelector('#score');
+function show(state) {
+ panel.hidden=true;
+ partyStage.update(state,false);
+}
+function photos(shiftKey) {
+ show({});
+ document.dispatchEvent(new KeyboardEvent('keydown',{key:'p',shiftKey}));
+}
+function award() {
+ partyStage.update({},true);
+ const n=getScoreValue();
+ panel.hidden=false;
+ document.querySelector('#score-number-text').textContent=String(n).padStart(2,'0');
+ document.querySelector('#score-review-text').textContent=getScoreData(n).review;
+ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) launchFireworkShow(n);
+}
+if(window.partyStage) show({up_next:'Demo',next_user:'Sam'});
+</script>

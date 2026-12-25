@@ -1,47 +1,112 @@
-#score{
-	position: absolute;
-	background-image: url("images/stage.jpg");
-	background-size: cover;
-	left: 0px;
-	top: 0px;
-	z-index: 10;
-	height: 100vh;
-	width: 100vw;
+#party, #score {
+  position: absolute;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, #351367, #100927 64%, #060516);
+  color: #fff8e8;
+  text-align: center;
+  font-family: "Avenir Next", "DejaVu Sans", sans-serif;
+  pointer-events: none;
 }
-
-#your-score-text{
-	font-size: 5rem;
-	width: 100vw;
-	text-align: center;
-	position: absolute;
-	top: 15vh;
-	text-shadow: -1px 1px 5px black;
+#party { z-index: 1; perspective: 100vh; }
+#party[hidden], #party img[hidden], #party:not([hidden]) ~ #logo-container { display: none; }
+#party section {
+  position: absolute;
+  inset: 12% 15% 32%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-shadow: 0 3px 15px #09031c;
 }
-
-#score-number-text{
-	position: absolute;
-	width: 100vw;
-	text-align: center;
-	font-size: 12rem;
-	top: 25vh;
-	font-weight: 800;
-	text-shadow: -2px 2px 6px black;
+#party small, #your-score-text {
+  color: #64ffe0;
+  font-size: min(2.9vh, 3vw);
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: .22em;
 }
-
-#score-review-text{
-	position: absolute;
-	width: 100vw;
-	text-align: center;
-	font-size: 3rem;
-	top: 62vh;
-	text-shadow: -1px 1px 5px black;
+#party strong {
+  color: #fff8e8;
+  font-size: min(9vh, 7vw);
+  line-height: 1.05;
+  letter-spacing: -.045em;
+  margin: 3vh 0;
+  font-weight: 900;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
-
-canvas {
-	position: absolute;
-	top: 0;
-	left: 0;
-	width: 100%;
-	height: 100%;
-	/* z-index: 1; */
- }
+#party p, #score-review-text { font-size: min(3.8vh, 3.5vw); line-height: 1.25; }
+#party img {
+  position: absolute;
+  left: 9%; top: 12%; width: 36%; height: 52%;
+  object-fit: contain;
+  background: #150e28;
+  border: .9vh solid ivory;
+  transform: rotate(-5deg);
+  box-shadow: 0 2vh 6vh #0009;
+}
+#party img:not([hidden]) + section { left: 49%; right: 8%; }
+#party img:not([hidden]) + section strong { font-size: min(6vh, 5vw); }
+.portal {
+  position: absolute;
+  inset: -17% -13% 4%;
+  transform-style: preserve-3d;
+  animation: sway 9s ease-in-out infinite alternate;
+}
+.portal i {
+  position: absolute;
+  inset: 0;
+  border: .35vh solid currentColor;
+  border-radius: 50%;
+  color: #42ffed;
+  box-shadow: inset 0 0 2vh currentColor, 0 0 1vh currentColor;
+  animation: fly 12s linear infinite;
+}
+.portal i:nth-child(even) { color: #ff45ba; }
+[data-scene="tunnel"] i { border-radius: 12%; color: #a980ff; }
+[data-scene="prism"] i { border-radius: 42% 10%; color: #ffbf45; }
+.portal i:nth-child(1) { animation-delay: -1s; }
+.portal i:nth-child(2) { animation-delay: -2s; }
+.portal i:nth-child(3) { animation-delay: -3s; }
+.portal i:nth-child(4) { animation-delay: -4s; }
+.portal i:nth-child(5) { animation-delay: -5s; }
+.portal i:nth-child(6) { animation-delay: -6s; }
+.portal i:nth-child(7) { animation-delay: -7s; }
+.portal i:nth-child(8) { animation-delay: -8s; }
+.portal i:nth-child(9) { animation-delay: -9s; }
+.portal i:nth-child(10) { animation-delay: -10s; }
+.portal i:nth-child(11) { animation-delay: -11s; }
+@keyframes sway {
+  from { transform: rotateY(-18deg) rotateX(9deg); }
+  to { transform: rotateY(18deg) rotateX(-9deg); }
+}
+@keyframes fly {
+  from { transform: translateZ(-95vh) rotateZ(-23deg); opacity: 0; }
+  60% { opacity: .5; }
+  to { transform: translateZ(38vh) rotateZ(22deg); opacity: 0; }
+}
+#score {
+  z-index: 10;
+  background: radial-gradient(ellipse at center, #762478, #220c46 55%, #07051b);
+}
+#score > div { position: absolute; width: 100%; z-index: 1; text-shadow: 0 .4vh 1vh #160721; }
+#your-score-text { top: 15%; }
+#score-number-text {
+  top: 24%;
+  font-weight: 900;
+  line-height: 1;
+  font-size: 34vh;
+  color: #ffdc63;
+  font-variant-numeric: tabular-nums;
+}
+#score-review-text { top: 66%; padding: 0 9%; font-weight: 700; overflow-wrap: anywhere; }
+#fireworks { position: absolute; inset: 0; width: 100%; height: 100%; }
+@media (prefers-reduced-motion: reduce) {
+  .portal, .portal i { animation-play-state: paused; }
+}

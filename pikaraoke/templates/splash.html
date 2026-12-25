@@ -25,11 +25,13 @@
       unsupportedBrowser: {{ _('This browser is not fully supported. You may experience streaming issues. Please use Chrome/Safari/Firefox/Edge for best results.') | tojson }},
       starting: {{ _('Starting…') | tojson }},
     },
+    ideasUrl: "{{ url_for('splash.song_ideas') }}",
     scorePhrasesUrl: "{{ url_for('splash.get_score_phrases') }}",
   };
 </script>
 <script src="{{ url_for('static', filename='js/splash.js') }}"></script>
 {% endblock %} {% block body %}
+<div id="party" hidden></div>
 <div id="top-container" class="overlay">
   <div
     id="now-playing"
@@ -152,7 +154,7 @@
 <div id="score" style="display: none">
 	<div id="your-score-text">
     {# MSG: The title of the score screen, telling the user their singing score #}
-		{% trans %}Your Score{% endtrans %}
+		{% trans %}Lucky points · Random draw{% endtrans %}
 	</div>
 	<div id="score-number-text">
 	</div>
@@ -238,7 +240,8 @@
 <script src="{{  url_for('static', filename='hls-1.6.15.min.js') }}"></script>
 <script src="{{  url_for('static', filename='screensaver.js') }}"></script>
 <script src="{{  url_for('static', filename='fireworks.js') }}"></script>
-<script src="{{  url_for('static', filename='score.js') }}"></script>
+<script src="{{  url_for('static', filename='party.js') }}"></script>
+<script src="{{ url_for('static', filename='score.js') }}"></script>
 
 <style>
   /* The TV screen keeps master's colours: Bulma's own green and amber, on pure black.

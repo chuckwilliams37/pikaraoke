@@ -1,6 +1,10 @@
+let lastReview;
 function getScoreData(scoreValue) {
   function randomPhrase(phrases) {
-    return phrases[Math.floor(Math.random() * phrases.length)];
+    const fresh = phrases.filter(line => line !== lastReview);
+    const pool = fresh.length ? fresh : phrases;
+    lastReview = pool[Math.floor(Math.random() * pool.length)];
+    return lastReview;
   }
 
   if (scoreValue < 30) {
@@ -28,7 +32,9 @@ async function showFinalScoreWithAudio(
 ) {
   scoreTextElement.text(String(scoreValue).padStart(2, "0"));
   scoreReviewElement.text(scoreData.review);
-  launchFireworkShow(scoreValue);
+  if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    launchFireworkShow(scoreValue);
+  }
   // The song's end report waits behind this, so applause that never plays or
   // never finishes must not hold the score screen open. The clips run under 8s.
   const applauseTimeout = 10000;
@@ -83,10 +89,15 @@ async function startScore(staticPath) {
 
   scoreElement.show();
   drums.volume = 0.3;
-  drums.play();
+  drums.play().catch(() => {});
   const drumDuration = 4100;
 
-  await rotateScore(scoreTextElement, drumDuration);
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    scoreTextElement.text("★");
+    await new Promise(resolve => setTimeout(resolve, drumDuration));
+  } else {
+    await rotateScore(scoreTextElement, drumDuration);
+  }
   await showFinalScoreWithAudio(
     scoreTextElement,
     scoreValue,

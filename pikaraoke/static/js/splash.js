@@ -25,8 +25,8 @@ let bg_playlist = [];
 let lastBgMusicSong = null;
 let bgMediaResumeTimeout = null;
 let scoreReviews = {
-  low: ["Better luck next time!"],
-  mid: ["Not bad!"],
+  low: ["Take a victory lap!"],
+  mid: ["Encore!"],
   high: ["Great job!"],
 };
 let isMaster = false;
@@ -444,6 +444,7 @@ const setNowPlayingSinger = (user) => {
 
 const handleNowPlayingUpdate = (np) => {
   nowPlaying = np;
+  window.partyStage?.update(np, PikaraokeConfig.hideOverlay);
   if (np.session_name !== sessionName) {
     sessionName = np.session_name;
     renderSessionName();
@@ -750,6 +751,7 @@ const PREFERENCE_EFFECTS = {
   },
   hide_overlay:        (v) => {
     PikaraokeConfig.hideOverlay = v;
+    window.partyStage?.update(nowPlaying, v);
     // The hotspot panel sits outside #bottom-overlay-content, so it is never hidden.
     $("#bottom-overlay-content, #top-container").toggle(!v);
   },

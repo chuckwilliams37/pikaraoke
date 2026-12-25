@@ -184,3 +184,24 @@ class TestTheHotspotPanelSurvivesHideOverlay:
         page = self._render(client, hotspot_up=False)
         panel = re.search(r'id="hotspot-info" class="([^"]*)"', page).group(1)
         assert "is-hidden" in panel and "is-flex" not in panel
+
+
+def test_song_ideas_follow_live_library(client):
+    from pikaraoke.lib.song_list import SongList
+    from pikaraoke.lib.song_manager import SongManager
+
+    manager = MagicMock()
+    manager.songs = SongList()
+    manager.filename_from_path = SongManager.filename_from_path
+    with patch("pikaraoke.routes.splash.get_karaoke_instance") as karaoke:
+        karaoke.return_value.song_manager = manager
+        url = "/api/splash/song_ideas"
+        assert client.get(url).json == []
+        manager.songs.add("/private/music/Starlight.mp4")
+        assert client.get(url).json == ["Starlight"]
+        for i in range(20):
+            manager.songs.add(f"/private/music/Song {i}.mp4")
+        response = client.get(url)
+        assert response.cache_control.no_store
+        assert len(set(response.json)) == 8
+        assert all("/" not in title for title in response.json)
