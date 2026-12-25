@@ -32,6 +32,7 @@ const scoreReviews = {
  high:["Your fan club needs a bigger couch."]
 };
 </script>
+<script src="pikaraoke/static/stage-scenes.js"></script>
 <script src="pikaraoke/static/party.js"></script>
 <script src="pikaraoke/static/fireworks.js"></script>
 <script src="pikaraoke/static/score.js"></script>
@@ -53,5 +54,5 @@ function award() {
  document.querySelector('#score-review-text').textContent=getScoreData(n).review;
  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) launchFireworkShow(n);
 }
-if(window.partyStage) show({up_next:'Demo',next_user:'Sam'});
+if(window.partyStage) show({});
 </script>

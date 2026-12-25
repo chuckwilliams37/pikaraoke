@@ -95,6 +95,12 @@
         <div>&nbsp;<span class="address-value">{{ url }}</span></div>
       </div>
     </div>
+    <div id="party-guide">
+      <b>Scan to sing</b>
+      <span>Join the same Wi-Fi and scan with your phone camera.</span>
+      <span>Enter a name, pick a song and tap <strong>Add to queue</strong>.</span>
+      <span id="party-share" hidden>Or open Party selfies on the home screen to send a photo.</span>
+    </div>
     <div></div>
     <div
       id="up-next"
@@ -240,6 +246,7 @@
 <script src="{{  url_for('static', filename='hls-1.6.15.min.js') }}"></script>
 <script src="{{  url_for('static', filename='screensaver.js') }}"></script>
 <script src="{{  url_for('static', filename='fireworks.js') }}"></script>
+<script src="{{  url_for('static', filename='stage-scenes.js') }}"></script>
 <script src="{{  url_for('static', filename='party.js') }}"></script>
 <script src="{{ url_for('static', filename='score.js') }}"></script>
 

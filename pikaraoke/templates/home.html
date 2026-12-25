@@ -1,4 +1,5 @@
 {% extends 'base.html' %} {% block scripts %}
+<script src="{{ url_for('static', filename='selfies.js') }}"></script>
 <script>
 	var volume = {{ volume|default(0.85) }};
 	// Ownership of the focus song is dynamic (it changes over the socket with no
@@ -926,4 +927,17 @@
 	</div>
 </div>
 
+<details class="box mt-4" id="selfie-panel" hidden>
+  <summary class="has-text-weight-bold">Party selfies</summary>
+  <div class="mt-3" id="selfie-actions"></div>
+  <div id="selfie-form" hidden>
+    <p class="my-3">Choose a photo everyone in it agrees to share. The host reviews it first. Approved photos can appear on the TV and are available to everyone with access to this server for up to four hours.</p>
+    <input type="file" accept="image/*" id="selfie-file" style="max-width:100%">
+    <img id="selfie-preview" hidden alt="Your chosen photo" style="max-height:30vh">
+    <button class="button is-primary mt-2" id="selfie-send" disabled>Send for review</button>
+  </div>
+  <p role="status" class="my-2" id="selfie-status"></p>
+  <div id="selfie-review"></div>
+</details>
+<script>window.initPartySelfies();</script>
 {% endblock %}

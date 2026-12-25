@@ -110,3 +110,44 @@
 @media (prefers-reduced-motion: reduce) {
   .portal, .portal i { animation-play-state: paused; }
 }
+
+#party .band {
+  position: absolute;
+  top: 3vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(90vw, 90vh);
+  height: auto;
+}
+#party.lobby img[hidden] + section { inset: 33% 8% 30%; }
+#party.lobby img[hidden] + section strong {
+  font-size: min(7.6vh, 6vw);
+  margin: 1.6vh 0;
+  -webkit-line-clamp: 2;
+}
+#party-guide { display: none; }
+#party.lobby ~ #bottom-container #bottom-overlay-content {
+  align-items: center;
+  justify-content: center;
+  gap: 3vw;
+  background: #100a29ed;
+  border-top: 1px solid #b59afb55;
+  padding: 1.4vh;
+}
+#party.lobby ~ #bottom-container #qr-code { text-align: center; }
+#party.lobby ~ #bottom-container .splash-qr-image {
+  width: 17vh;
+  background: white;
+  padding: .7vh;
+  border-radius: .8vh;
+}
+#party.lobby ~ #bottom-container:has(.splash-qr-image:not([style*="display: none"])) #party-guide {
+  display: flex;
+  flex-direction: column;
+  color: #fff8e8;
+  font-size: min(2.65vh, 2.05vw);
+  line-height: 1.45;
+}
+#party-guide b { color: #70ffe6; font-size: 1.4em; }
+#party-guide strong { color: #ffdc63; }
+#party-share { color: #ffbce5; }

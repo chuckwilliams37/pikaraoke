@@ -1,0 +1,128 @@
+window.initPartySelfies = function () {
+  const api = window.pikaraokeConfig.basePath + "/api/selfies";
+  const find = name => document.getElementById("selfie-" + name);
+  const panel = find("panel"), file = find("file"), preview = find("preview");
+  const send = find("send"), status = find("status"), review = find("review");
+  const headers = {"X-Party-Photo": "1"};
+  let previous = "", generation = 0, jpeg;
+
+  function reset() {
+    if (preview.src) URL.revokeObjectURL(preview.src);
+    preview.removeAttribute("src");
+    preview.hidden = true;
+    file.value = "";
+    jpeg = null;
+    send.disabled = true;
+  }
+
+  function button(label, action, id) {
+    const control = document.createElement("button");
+    control.className = "button mr-2 mb-2";
+    control.textContent = label;
+    control.onclick = () => update({action, id});
+    return control;
+  }
+
+  async function update(change) {
+    const current = ++generation;
+    try {
+      const response = await fetch(api + (change ? "/manage" : ""), change ? {
+        method: "POST", headers: {...headers, "Content-Type": "application/json"},
+        body: JSON.stringify(change)
+      } : {});
+      if (!response.ok) throw Error();
+      const data = await response.json();
+      if (current !== generation) return;
+      const signature = JSON.stringify(data);
+      if (signature === previous) return;
+      previous = signature;
+      panel.hidden = !data.enabled && !data.pending;
+      find("form").hidden = !data.enabled;
+      if (!data.enabled) reset();
+      panel.querySelector("summary").textContent = "Party selfies";
+      const actions = find("actions");
+      actions.replaceChildren();
+      review.replaceChildren();
+      if (!data.pending) return;
+      if (!data.protected) {
+        actions.textContent = "Set an admin password first so only the host can approve photos.";
+        return;
+      }
+      actions.append(data.enabled ? button("Close and clear all", "close") : button("Open uploads for 4 hours", "open"));
+      if (!data.enabled) return;
+      panel.querySelector("summary").textContent = "Party selfies · " + data.pending.length + " waiting";
+      for (const [label, ids] of [["Waiting for review", data.pending], ["On the TV", data.approved]]) {
+        const heading = document.createElement("h4");
+        heading.textContent = label + " (" + ids.length + ")";
+        review.append(heading);
+        for (const id of ids) {
+          const row = document.createElement("div");
+          const image = new Image();
+          image.loading = "lazy";
+          image.style.cssText = "display:block;max-height:180px;margin:12px 0";
+          image.src = api + "/" + id;
+          row.append(image);
+          if (ids === data.pending) row.append(button("Approve for TV", "approve", id));
+          row.append(button("Remove", "remove", id));
+          review.append(row);
+        }
+      }
+    } catch {
+      if (change) status.textContent = "Couldn’t update the gallery. Refresh and try again.";
+    }
+  }
+
+  file.onchange = async () => {
+    const choice = file.files[0];
+    if (!choice) return;
+    reset();
+    file.disabled = true;
+    status.textContent = "Preparing photo…";
+    const url = URL.createObjectURL(choice);
+    try {
+      const source = new Image();
+      source.src = url;
+      await source.decode();
+      const canvas = document.createElement("canvas");
+      const scale = Math.min(1, 1200 / Math.max(source.width, source.height));
+      canvas.width = Math.round(source.width * scale);
+      canvas.height = Math.round(source.height * scale);
+      canvas.getContext("2d").drawImage(source, 0, 0, canvas.width, canvas.height);
+      jpeg = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", .8));
+      if (!jpeg || jpeg.size > 1048576) throw Error();
+      preview.src = URL.createObjectURL(jpeg);
+      preview.hidden = false;
+      status.textContent = "";
+      send.disabled = false;
+    } catch {
+      status.textContent = "Try a smaller JPEG or PNG.";
+    } finally {
+      URL.revokeObjectURL(url);
+      file.disabled = false;
+    }
+  };
+
+  send.onclick = async () => {
+    send.disabled = file.disabled = true;
+    try {
+      const response = await fetch(api + "/submit", {method: "POST", headers, body: jpeg});
+      if (response.status === 409) throw Error("Gallery full. Ask the host to make space.");
+      if (!response.ok) throw Error("Photo not accepted. Check with the host.");
+      reset();
+      status.textContent = "Sent! The host gets the first look.";
+      update();
+    } catch (error) {
+      status.textContent = error.message;
+      send.disabled = false;
+    } finally {
+      file.disabled = false;
+    }
+  };
+  update();
+  const poll = setInterval(() => {
+    if (!panel.isConnected) {
+      clearInterval(poll);
+      reset();
+    } else if (!document.hidden) update();
+  }, 8000);
+};

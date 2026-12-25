@@ -26,6 +26,7 @@ dependencies = [
   "gevent>=24.11.1",
   "sounddevice>=0.5.0; sys_platform != 'linux'",
   "pypinyin>=0.55.0,<1",
+  "pillow>=12.2,<14",
 ]
 
 [project.optional-dependencies]
