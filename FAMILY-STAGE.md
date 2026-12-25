@@ -1,5 +1,7 @@
 # Chuck & Deborah’s Karaoke Club
 
+[Install or update on a Mac with an existing library](mac/README.md)
+
 Open [party-preview.html](party-preview.html) locally for a silent demo with sample names and titles. It uses the files in this checkout. The preview skips the drum roll.
 
 ## On the karaoke machine

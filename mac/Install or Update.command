@@ -1,0 +1,101 @@
+#!/bin/bash
+# Chuck & Deborah's Karaoke Club. Installs beside PiKaraoke, never over it.
+set -euo pipefail
+umask 077
+export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
+base="$HOME/Library/Application Support/Karaoke Club"
+here="$(cd "$(dirname "$0")" && pwd)"
+mkdir -p "$base/releases" "$HOME/Desktop"
+action="${1:-install}"
+port="${PIKARAOKE_PORT:-5555}"
+current=""
+if [ -f "$base/current" ]; then current=$(cat "$base/current"); fi
+if command -v lsof >/dev/null && lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
+  echo "Port $port is busy. Quit PiKaraoke and the Club first, then run this again."
+  exit 1
+fi
+if [ "$action" = --rollback ]; then
+  if [ ! -f "$base/previous" ]; then
+    echo "No previous Club install. Start your original PiKaraoke as usual."
+    exit 0
+  fi
+  previous=$(cat "$base/previous")
+  test -x "$previous/app/.venv/bin/pikaraoke"
+  printf '%s\n' "$previous" > "$base/current.new"
+  mv "$base/current.new" "$base/current"
+  printf '%s\n' "$current" > "$base/previous"
+  echo "Restored the previous Club version and its profile. Songs were not changed."
+  exit 0
+fi
+if [ "$action" != install ] && [ "$action" != --update ]; then
+  echo "Usage: bash 'Install or Update.command' [--update|--rollback]"
+  exit 1
+fi
+for dep in uv ffmpeg ffprobe; do
+  if ! command -v "$dep" >/dev/null; then
+    echo "Missing $dep. With Homebrew installed, run: brew install uv ffmpeg deno"
+    exit 1
+  fi
+done
+ffmpeg -version | head -n 1 || true
+if ! command -v deno >/dev/null && ! command -v node >/dev/null; then
+  echo "For online song search and downloads, install Deno with: brew install deno"
+fi
+release=$(mktemp -d "$base/releases/club-XXXXXXXX")
+mkdir "$release/app"
+if [ "$action" = install ] && [ -f "$here/../mac/copy_profile.py" ] && [ -f "$here/../uv.lock" ]; then
+  # The downloaded kit contains an exact source snapshot. Never copy another machine's venv.
+  (cd "$here/.." && tar -cf - pyproject.toml uv.lock docs pikaraoke mac graphics FAMILY-STAGE.md) | (cd "$release/app" && tar -xf -)
+else
+  echo "Downloading family-stage from github.com/chuckwilliams37/pikaraoke"
+  curl --fail --location --proto '=https' --proto-redir '=https' --retry 2 \
+    https://codeload.github.com/chuckwilliams37/pikaraoke/tar.gz/refs/heads/family-stage \
+    -o "$release/source.tar.gz"
+  tar -xzf "$release/source.tar.gz" -C "$release/app" --strip-components=1
+fi
+cd "$release/app"
+test -f mac/copy_profile.py
+test -s pikaraoke/static/concert.js
+unset VIRTUAL_ENV UV_PROJECT_ENVIRONMENT PYTHONPATH PYTHONHOME
+uv sync --frozen --no-dev --python 3.12
+if [ -n "$current" ]; then
+  source_dir="$current/data"
+  test -f "$source_dir/pikaraoke.db"
+  test -f "$source_dir/club-songs.txt"
+else
+  source_dir="${PIKARAOKE_SOURCE_DATA:-$HOME/.pikaraoke}"
+fi
+export PIKARAOKE_DATA_DIR="$release/data"
+.venv/bin/python mac/copy_profile.py "$source_dir" "$PIKARAOKE_DATA_DIR"
+.venv/bin/pikaraoke --help >/dev/null
+if ! .venv/bin/pikaraoke set-admin-password --status; then
+  echo "Set a host password for Club photo approval, voting and optional AI. Blank keeps the room open to all admins."
+  .venv/bin/pikaraoke set-admin-password
+fi
+if [ -n "$current" ]; then printf '%s\n' "$current" > "$base/previous"; fi
+cp mac/Start.command "$base/Start.command"
+cp 'mac/Install or Update.command' "$base/Update.command"
+chmod u+x "$base/Start.command" "$base/Update.command"
+for name in "Start Karaoke Club" "Update Karaoke Club" "Roll Back Karaoke Club"; do
+  file="$HOME/Desktop/$name.command"
+  if [ -e "$file" ] || [ -L "$file" ]; then
+    if ! grep -q '^# Karaoke Club managed launcher$' "$file"; then
+      echo "Kept existing $file. Launchers are also in $base."
+      continue
+    fi
+  fi
+  {
+    echo '#!/bin/bash'
+    echo '# Karaoke Club managed launcher'
+    case "$name" in
+      Start*) echo 'exec /bin/bash "$HOME/Library/Application Support/Karaoke Club/Start.command" "$@"' ;;
+      Update*) echo 'exec /bin/bash "$HOME/Library/Application Support/Karaoke Club/Update.command" --update' ;;
+      *) echo 'exec /bin/bash "$HOME/Library/Application Support/Karaoke Club/Update.command" --rollback' ;;
+    esac
+  } > "$file"
+  chmod u+x "$file"
+done
+printf '%s\n' "$release" > "$base/current.new"
+mv "$base/current.new" "$base/current"
+echo "Installed. Open Start Karaoke Club.command on your Desktop."
+echo "Your original PiKaraoke install and its database are unchanged."
