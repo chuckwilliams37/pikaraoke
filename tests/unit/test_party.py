@@ -1,0 +1,150 @@
+"""Exercise Backstage with independent phone sessions and a simulated AI response."""
+
+import json
+from unittest.mock import MagicMock, patch
+
+import pytest
+from flask import Flask
+from flask_babel import Babel
+
+from pikaraoke.lib.auth import install_auth_gate
+from pikaraoke.routes.party import party_bp
+from pikaraoke.routes.selfies import selfies_bp
+from tests.conftest import StubAdminAuth
+from tests.unit.test_selfies import jpeg, manage, upload
+
+
+def send(client, action, host=False, **data):
+    return client.post(
+        "/api/party/" + ("host" if host else "phone"),
+        headers={"X-Party": "1"},
+        json={"action": action, **data},
+    )
+
+
+@pytest.fixture
+def room():
+    app = Flask(__name__)
+    app.secret_key = "test"
+    app.config["ADMIN_AUTH"] = StubAdminAuth(False)
+    k = app.config["KARAOKE_INSTANCE"] = MagicMock()
+    k.play_history.get_current_session.return_value = {"uuid": "night"}
+    k.play_history.get_singers.return_value = [
+        {"performer": "Secret Name", "play_count": 2}
+    ]
+    k.song_manager.search.return_value = k.song_manager.songs = ["/music/private.mp4"]
+    k.song_manager.filename_from_path.return_value = "Secret title"
+    k.song_manager.display_name_from_path.return_value = "Secret title"
+    k.singer_manager.merged_into_name.return_value = None
+    k.singer_manager.get_saved_key.return_value = 0
+    k.queue_manager.enqueue.return_value = [True, "queued"]
+    Babel(app)
+    app.register_blueprint(party_bp)
+    app.register_blueprint(selfies_bp)
+    install_auth_gate(app)
+    host, a, b, c = [app.test_client() for _ in range(4)]
+    with host.session_transaction() as session:
+        session["admin"] = app.config["ADMIN_AUTH"].session_token
+    assert send(a, "open", True).status_code == 403
+    assert send(host, "open", True).status_code == 200
+    for client, name in [(a, "Alice"), (b, "Bob"), (c, "Cam")]:
+        client.set_cookie("user", name)
+        assert send(client, "join").status_code == 200
+    yield host, a, b, c, k
+    manage(host, "close")
+
+
+@pytest.mark.parametrize("duet", [True, False])
+@patch("pikaraoke.routes.queue_api.broadcast_event")
+def test_private_invite(broadcast, room, duet):
+    _host, a, b, c, k = room
+    recipient = next(
+        key for key, name in send(a, "status").json["others"].items() if name == "Bob"
+    )
+    song = next(iter(send(a, "find", query="secret").json["matches"]))
+    for answer in ("decline", "accept"):
+        assert send(a, "invite", id=recipient, song=song, duet=duet).status_code == 200
+        (invite,) = send(b, "status").json["inbox"]
+        assert not send(c, "status").json["inbox"]
+        assert send(c, "accept", id=invite["id"]).status_code == 409
+        k.queue_manager.enqueue.assert_not_called()
+        assert send(b, answer, id=invite["id"]).status_code == 200
+        assert send(b, "accept", id=invite["id"]).status_code == 409
+    k.queue_manager.enqueue.assert_called_once_with(
+        "/music/private.mp4", "Alice & Bob" if duet else "Bob", semitones=0
+    )
+    broadcast.assert_called_once()
+
+
+def test_tie_and_reset(room):
+    host, a, b, c, k = room
+    send(host, "contest", True)
+    for client in [a, b]:
+        send(client, "enter")
+    ids = {v: k for k, v in send(c, "status").json["entrants"].items()}
+    assert send(a, "vote", id=ids["Alice"]).status_code == 409
+    assert send(a, "vote", id=ids["Bob"]).status_code == 200
+    assert send(a, "vote", id=ids["Bob"]).status_code == 409
+    assert send(b, "vote", id=ids["Alice"]).status_code == 200
+    send(host, "finish", True)
+    assert set(send(c, "status").json["winners"]) == {"Alice", "Bob"}
+    cards = send(host, "draft", True).json["cards"]
+    assert sum(card["title"] == "Air Guitar Hero" for card in cards) == 2
+    k.play_history.get_current_session.return_value = {"uuid": "tomorrow"}
+    assert not send(c, "status").json["active"]
+
+
+def test_review_and_revoke(room):
+    host, a, _b, _c, k = room
+    manage(host, "open")
+    upload(a, jpeg())
+    (key,) = host.get("/api/selfies").json["pending"]
+    draft = send(host, "draft", True).json
+    k.play_history.get_singers.assert_called_once_with(
+        session_uuid="night", completed_only=True
+    )
+    assert draft["photos"] == []
+    args = {
+        "id": draft["id"],
+        "banter": ["hello"],
+        "edits": [{"line": "wow", "photo": key}, {"line": "yay"}],
+    }
+    assert send(host, "start", True, **args).status_code == 409
+    manage(host, "approve", key)
+    assert send(host, "start", True, **args).status_code == 200
+    stage = "/api/party/stage"
+    assert a.get(stage).json["show"]["cards"][0]["photo"] == key
+    manage(host, "remove", key)
+    assert a.get(stage).json["show"]["cards"][0]["photo"] is None
+    send(host, "stop", True)
+    assert a.get(stage).json["show"] is None
+
+
+@patch.dict("os.environ", {"OPENAI_API_KEY": "test-only"})
+@patch("pikaraoke.lib.emcee.requests.post")
+def test_ai_private_until_published(post, room):
+    host, a, _b, _c, _k = room
+    result = json.dumps({"banter": ["Hello!"], "lines": ["First", "Second"]})
+    post.return_value.json.return_value = {
+        "output": [{"content": [{"type": "output_text", "text": result}]}]
+    }
+    assert send(a, "ai", True).status_code == 403
+    draft = send(host, "ai", True).json
+    assert draft["cards"][0]["line"] == "First"
+    body = post.call_args.kwargs["json"]
+    assert json.loads(body["input"]) == [["Encore Machine", 2], ["Standing Ovation", 0]]
+    assert "Secret" not in str(body)
+    assert not a.get("/api/party/stage").json["banter"]
+    assert send(host, "ai", True).status_code == 409
+    send(host, "publish", True, id=draft["id"], banter=["Edited"])
+    assert a.get("/api/party/stage").json["banter"] == ["Edited"]
+    post.assert_called_once()
+
+
+@patch.dict("os.environ", {"OPENAI_API_KEY": "test-only"})
+@patch("pikaraoke.lib.emcee.requests.post")
+def test_bad_ai_response(post, room):
+    host, *_ = room
+    post.return_value.json.return_value = {"output": []}
+    assert send(host, "ai", True).status_code == 409
+    assert send(host, "draft", True).json["banter"]

@@ -151,3 +151,31 @@
 #party-guide b { color: #70ffe6; font-size: 1.4em; }
 #party-guide strong { color: #ffdc63; }
 #party-share { color: #ffbce5; }
+
+#party.ceremony {
+  background: radial-gradient(ellipse at 50% 40%, #61205d, #210e3e 60%, #09071a);
+}
+#party.ceremony section, #party.ceremony img[hidden] + section {
+  top: 6%;
+  bottom: 28%;
+  justify-content: center;
+}
+#party.ceremony small, #party.ceremony em { color: #ffdb78; font-weight: 800; }
+#party.ceremony small { letter-spacing: .13em; }
+#party.ceremony em {
+  margin-top: 3vh;
+  text-transform: uppercase;
+  letter-spacing: .16em;
+  font-size: min(2.3vh, 2vw);
+  font-style: normal;
+}
+#party.ceremony img:not([hidden]) + section p { font-size: min(3.3vh, 3vw); }
+#party.ceremony strong { color: #fff2ca; }
+#party.ceremony p { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) {
+  #party.ceremony section { animation: stageEntrance .7s ease-out; }
+}
+@keyframes stageEntrance {
+  from { opacity: 0; transform: translateY(3vh) rotateX(-20deg); }
+  to { opacity: 1; transform: none; }
+}

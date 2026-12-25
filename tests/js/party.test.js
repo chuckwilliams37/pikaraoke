@@ -42,3 +42,32 @@ it("refreshes titles, respects playback and overlay, and clears local photos", a
   await vi.advanceTimersByTimeAsync(90000);
   expect(fetchIdeas).toHaveBeenCalledTimes(2);
 });
+
+it("waits for an empty queue, resumes interrupted awards, then returns to the lobby", async () => {
+  vi.resetModules();
+  vi.useFakeTimers();
+  history.replaceState(null, "", "/splash?party=1");
+  document.body.innerHTML = '<div id="party" hidden></div>';
+  const root = document.querySelector("#party");
+  vi.stubGlobal("PikaraokeConfig", {ideasUrl: "/ideas"});
+  vi.stubGlobal("fetch", async () => ({ok: true, json: async () => []}));
+  await import("../../pikaraoke/static/party.js");
+  const stage = window.partyStage;
+  stage.update({up_next:"Song",next_user:"Alex"}, false);
+  const cards = ["Sam", "Jo"].map(name => ({name, title:"Prize", line:"Take a bow!"}));
+  stage.preview({show:{id:"local",cards}, voting:false, banter:["Dinner is backstage."]});
+  expect(root.textContent).toContain("Alex");
+  stage.update({}, false);
+  expect(root.textContent).toContain("Sam");
+  stage.update({now_playing:"Song"}, false);
+  await vi.advanceTimersByTimeAsync(30000);
+  expect(root.hidden).toBe(true);
+  stage.update({}, false);
+  expect(root.textContent).toContain("Sam");
+  await vi.advanceTimersByTimeAsync(10000);
+  expect(root.textContent).toContain("Jo");
+  await vi.advanceTimersByTimeAsync(10000);
+  expect(root.classList.contains("ceremony")).toBe(false);
+  stage.update({up_next:"Duet",next_user:"Alex"}, false);
+  expect(root.textContent).toContain("Alex");
+});

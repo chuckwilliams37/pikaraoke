@@ -22,6 +22,7 @@ button:hover {background:#693b94}
 <button onclick="award()">Lucky draw</button>
 <button onclick="photos(false)">Choose photos</button>
 <button onclick="photos(true)">Clear photos</button>
+<button onclick="ceremony()">Nightly awards</button>
 </nav>
 <script>
 if (!location.search) location.replace(location.href.split('#')[0]+'?party=1');
@@ -39,8 +40,18 @@ const scoreReviews = {
 <script>
 const panel=document.querySelector('#score');
 function show(state) {
+ partyStage.preview({show:null,banter:[],voting:false});
  panel.hidden=true;
  partyStage.update(state,false);
+}
+function ceremony() {
+ show({});
+ partyStage.preview({banter:["The mic is free. The emotional support tambourine requires a deposit."],
+   voting:false, show:{id:"demo",cards:[
+    {name:"Sam",title:"Encore Machine",count:4,line:"The mic has filed for joint custody."},
+    {name:"Jo",title:"Air Guitar Hero",line:"Six invisible strings. One very real noise complaint."},
+    {name:"The whole room",title:"Standing Ovation",line:"Give it up for the backup dancers, snack crew and reluctant roadies!"}
+   ]}});
 }
 function photos(shiftKey) {
  show({});

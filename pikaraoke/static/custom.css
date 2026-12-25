@@ -1085,3 +1085,14 @@ td {
   color: var(--bulma-dark) !important;
 }
 
+
+/* Bulma boxes set display explicitly. Keep unopened party features out of view. */
+#party-tools[hidden], #selfie-panel[hidden], #party-tools [hidden], #selfie-panel [hidden] {
+  display: none !important;
+}
+#party-tools summary, #selfie-panel summary { cursor: pointer; }
+#party-tools [data-part="inbox"] p, #party-tools [data-part="script"] strong {
+  overflow-wrap: anywhere;
+}
+#party-tools [data-part="search"] input { min-width: 0; }
+#party-tools button { max-width: 100%; height: auto; white-space: normal; overflow-wrap: anywhere; }

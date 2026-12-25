@@ -349,7 +349,7 @@ const setupScreensaver = () => {
     setInterval(() => {
       let screensaver = document.getElementById('screensaver');
       let video = getVideoPlayer();
-      if (isMediaPlaying(video) || cursorVisible) {
+      if (isMediaPlaying(video) || cursorVisible || document.querySelector('#party.ceremony')) {
         idleTime = 0;
       }
       if (idleTime >= screensaverTimeoutSeconds) {

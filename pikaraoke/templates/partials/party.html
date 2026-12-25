@@ -1,0 +1,21 @@
+<details class="box mt-4" id="party-tools" hidden>
+  <summary class="has-text-weight-bold">Backstage</summary>
+  <p class="my-2" role="status" data-part="status"></p>
+  <div data-part="admin"></div>
+  <div data-part="script" hidden></div>
+  <div data-part="join"></div>
+  <div data-part="inbox"></div>
+  <div data-part="invite" hidden>
+    <h4>Send a private invitation</h4>
+    <p class="mb-2">Only they can accept. It expires in five minutes.</p>
+    <select class="input mb-2" aria-label="Guest" data-part="person"></select>
+    <form class="field has-addons" data-part="search">
+      <input class="input" placeholder="Search the songbook" aria-label="Search the songbook" minlength="2" maxlength="100" required>
+      <button class="button">Find</button>
+    </form>
+    <select class="input mb-2" aria-label="Song" data-part="songs"></select>
+    <div data-part="send"></div>
+  </div>
+  <div data-part="contest"></div>
+</details>
+<script>window.initBackstage();</script>

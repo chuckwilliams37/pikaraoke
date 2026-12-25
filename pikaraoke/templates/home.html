@@ -1,4 +1,5 @@
 {% extends 'base.html' %} {% block scripts %}
+<script src="{{ url_for('static', filename='backstage.js') }}"></script>
 <script src="{{ url_for('static', filename='selfies.js') }}"></script>
 <script>
 	var volume = {{ volume|default(0.85) }};
@@ -927,6 +928,7 @@
 	</div>
 </div>
 
+{% include "partials/party.html" %}
 <details class="box mt-4" id="selfie-panel" hidden>
   <summary class="has-text-weight-bold">Party selfies</summary>
   <div class="mt-3" id="selfie-actions"></div>

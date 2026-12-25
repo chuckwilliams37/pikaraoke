@@ -6,7 +6,7 @@
     <div class="portal" aria-hidden="true">${"<i></i>".repeat(12)}</div>
     <canvas class="band" aria-hidden="true" hidden></canvas>
     <img alt="" hidden>
-    <section><small></small><strong></strong><p></p></section>`;
+    <section><small></small><strong></strong><p></p><em></em></section>`;
   const animate = window.makePartyScenes?.(root.querySelector(".band")) || (() => {});
   const share = document.getElementById("party-share");
   let queued = false;
@@ -20,6 +20,63 @@
   let galleryRequest = 0;
   let guests = [], galleryTimer, guestIndex = 0, localIndex = 0, preferGuest = true;
   const api = window.pikaraokeConfig && window.pikaraokeConfig.basePath + "/api/selfies";
+
+  let show = null, index = -1, banter = [], joke = 0, voting = false;
+  let stageRequest = 0, stageTimer;
+
+  function displayAward() {
+    const card = show.cards[index];
+    const url = card.photo && api && api + "/" + card.photo;
+    photo.hidden = !url;
+    if (url) photo.src = url;
+    else photo.removeAttribute("src");
+    animate(-1);
+    root.classList.add("ceremony");
+    root.dataset.scene = "prism";
+    root.querySelector("small").textContent = "★  " + card.title + "  ★";
+    root.querySelector("strong").textContent = card.name;
+    root.querySelector("p").textContent = card.line;
+    const songs = card.count ? card.count + (card.count === 1 ? " song • " : " songs • ") : "";
+    root.querySelector("em").textContent = songs + "Tonight’s awards  " + (index+1) + " / " + show.cards.length;
+  }
+
+  function cue(data) {
+    const fresh = data.banter.length && data.banter.join("\n") !== banter.join("\n");
+    if (fresh) joke = 0;
+    banter = data.banter;
+    voting = data.voting;
+    const changed = data.show?.id !== show?.id;
+    const previous = show?.cards[index];
+    show = data.show;
+    if (changed) index = -1;
+    if (root.hidden || queued) return;
+    if (changed) {
+      clearInterval(timer);
+      rotate();
+      timer = setInterval(rotate, 10000);
+    } else if (root.classList.contains("ceremony") && previous && previous.photo !== show.cards[index].photo) {
+      displayAward();
+    } else if (fresh && !show && !voting) {
+      round += (3 - round % 3) % 3;
+      clearInterval(timer);
+      rotate();
+      timer = setInterval(rotate, 10000);
+    }
+  }
+
+  async function refreshStage() {
+    if (!api || root.hidden) return;
+    const version = ++stageRequest;
+    try {
+      const response = await fetch(window.pikaraokeConfig.basePath + "/api/party/stage",
+        {signal: AbortSignal.timeout(2800)});
+      if (!response.ok) throw Error();
+      const data = await response.json();
+      if (version === stageRequest) cue(data);
+    } catch {
+      if (version === stageRequest && show) cue({show:null, banter:[], voting:false});
+    }
+  }
 
   async function refreshGuests() {
     if (!api || root.hidden) return;
@@ -38,9 +95,9 @@
       guests = [];
     }
     const current = photo.getAttribute("src");
-    if (previous.includes(current) && !guests.includes(current)) {
+    if (!root.classList.contains("ceremony") && previous.includes(current) && !guests.includes(current)) {
       photo.removeAttribute("src");
-      if (!root.hidden) rotate();
+      if (!root.hidden && !root.classList.contains("ceremony")) rotate();
     }
     if (!previous.length && guests.length) preferGuest = true;
   }
@@ -72,6 +129,13 @@
   }
 
   function rotate() {
+    if (!queued && show && index + 1 < show.cards.length) {
+      index++;
+      displayAward();
+      return;
+    }
+    root.classList.remove("ceremony");
+    root.querySelector("em").textContent = "";
     refreshTitles();
     const turn = round++;
     const memory = (photos.length || guests.length) && turn % 3 === 2;
@@ -85,7 +149,14 @@
         ? ["Party selfies", "Album cover", "What would you call this band?"]
         : ["Photo break", "Name the soundtrack", "What song goes with this moment?"];
     } else if (next) {
-      lines = ["Next on stage", next, invites[invitation++ % invites.length]];
+      const remark = banter.length && invitation % 2 === 0
+        ? banter[joke++ % banter.length] : invites[invitation % invites.length];
+      invitation++;
+      lines = ["Next on stage", next, remark];
+    } else if (voting && turn % 2 === 0) {
+      lines = ["Audience vote", "Air guitar showdown", "Open Backstage on your phone to perform or vote."];
+    } else if (banter.length && turn % 3 === 0) {
+      lines = ["Your emcee", "Mic check", banter[joke++ % banter.length]];
     } else if (idea) {
       lines = ["From the songbook", titles.pop(), "Who wants the first verse?"];
     } else {
@@ -104,13 +175,13 @@
     photos.forEach(url => URL.revokeObjectURL(url));
     photos = [];
     picker.value = "";
-    if (!root.hidden) rotate();
+    if (!root.hidden && !root.classList.contains("ceremony")) rotate();
   }
   picker.onchange = () => {
     const files = Array.from(picker.files).filter(f => /^image\/(jpeg|png|webp)$/.test(f.type));
     clearPhotos();
     photos = files.map(f => URL.createObjectURL(f));
-    if (photos.length && !root.hidden) {
+    if (photos.length && !root.hidden && !root.classList.contains("ceremony")) {
       round = 2;
       rotate();
     }
@@ -122,6 +193,7 @@
   });
 
   window.partyStage = {
+    ...(api ? {} : {preview: cue}),
     update(state, hidden) {
       const visible = !(hidden || state.now_playing || state.now_loading || state.now_playing_url);
       const singer = state.up_next && state.next_user || "";
@@ -131,6 +203,12 @@
       next = singer;
       clearInterval(timer);
       clearInterval(galleryTimer);
+      clearInterval(stageTimer);
+      stageRequest++;
+      if (root.classList.contains("ceremony")) {
+        index--;
+        root.classList.remove("ceremony");
+      }
       root.hidden = !visible;
       if (!visible) {
         animate(-1);
@@ -140,6 +218,8 @@
       }
       if (visible) {
         refreshGuests();
+        refreshStage();
+        if (api) stageTimer = setInterval(refreshStage, 3000);
         if (api) galleryTimer = setInterval(refreshGuests, 5000);
         if (next && round % 3 === 2) round++;
         rotate();

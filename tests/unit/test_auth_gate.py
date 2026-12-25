@@ -43,6 +43,8 @@ EXPECTED_PUBLIC_ENDPOINTS = {
     "sessions.history",
     "sessions.rankings",
     "sessions_api.get_plays",
+    "party.interact",
+    "party.stage",
     "selfies.gallery",
     "selfies.photo",
     "selfies.submit",

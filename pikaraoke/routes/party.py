@@ -1,0 +1,336 @@
+"""Short-lived, opt-in phone activities and a host-controlled TV running order."""
+
+import os
+from collections import Counter
+from time import monotonic
+from uuid import uuid4
+
+import requests
+from flask import abort, current_app, jsonify, request, session
+from flask_smorest import Blueprint
+
+from pikaraoke.lib import emcee
+from pikaraoke.lib.auth import public
+from pikaraoke.lib.current_app import (
+    current_singer_name,
+    get_admin_auth,
+    get_karaoke_instance,
+    is_admin,
+)
+from pikaraoke.lib.singer_manager import SINGER_NAME_MAX_LENGTH, normalize_name
+from pikaraoke.routes.queue_api import _do_enqueue
+from pikaraoke.routes.selfies import _room, _session
+
+party_bp = Blueprint("party", __name__, url_prefix="/api/party")
+
+
+def _state():
+    sid = _session()
+    store = current_app.extensions
+    state = store.get("family_stage")
+    now = monotonic()
+    if (
+        not state
+        or (state["sid"] and state["sid"] != sid)
+        or state["expires"] <= now
+        or not get_admin_auth().is_password_set()
+    ):
+        state = store["family_stage"] = {
+            "sid": sid,
+            "expires": now + 14400,
+            "active": False,
+            "people": {},
+            "invitations": {},
+            "votes": {},
+            "entrants": {},
+            "voting": False,
+            "winners": [],
+            "draft": None,
+            "show": None,
+            "banter": [],
+            "next_ai": 0,
+        }
+    state["sid"] = sid
+    for token, person in list(state["people"].items()):
+        if person["seen"] < now - 90:
+            del state["people"][token]
+    for key, invite in list(state["invitations"].items()):
+        if (
+            invite["until"] < now
+            or invite["to"] not in state["people"]
+            or invite["sender"] not in state["people"]
+        ):
+            del state["invitations"][key]
+    return state
+
+
+def _photos():
+    room = _room()
+    return [key for key, (_, ok) in room["photos"].items() if ok] if room else []
+
+
+def _body():
+    if request.headers.get("X-Party") != "1":
+        abort(403)
+    request.max_content_length = 32768
+    data = request.get_json()
+    if not isinstance(data, dict):
+        abort(400)
+    return data
+
+
+def _error(message):
+    return jsonify(error=message), 409
+
+
+@party_bp.after_request
+def no_cache(response):
+    response.cache_control.no_store = True
+    return response
+
+
+@party_bp.route("/stage")
+@public
+def stage():
+    state = _state()
+    show = state["show"]
+    if show:
+        allowed = _photos()
+        show = {
+            "id": show["id"],
+            "cards": [
+                dict(c, photo=c["photo"] if c["photo"] in allowed else None)
+                for c in show["cards"]
+            ],
+        }
+    return jsonify(show=show, banter=state["banter"], voting=state["voting"])
+
+
+@party_bp.route("/host", methods=["POST"])
+def host():
+    if not get_admin_auth().is_password_set():
+        abort(403)
+    data = _body()
+    action = data.get("action")
+    state = _state()
+    if action == "open":
+        if not state["active"]:
+            state["expires"] = monotonic() + 14400
+        state["active"] = True
+    elif action == "close":
+        current_app.extensions.pop("family_stage", None)
+    elif not state["active"]:
+        return _error("Open the party first.")
+    elif action == "contest":
+        state.update(voting=True, entrants={}, votes={}, winners=[], draft=None)
+    elif action == "finish":
+        if not state["voting"]:
+            return _error("The round has already ended.")
+        counts = Counter(state["votes"].values())
+        state["winners"] = [
+            state["entrants"][k] for k in counts if counts[k] == max(counts.values())
+        ]
+        state["voting"] = False
+        state["draft"] = None
+    elif action in ("draft", "ai"):
+        cards = emcee.awards(
+            get_karaoke_instance().play_history, state["sid"], state["winners"]
+        )
+        banter = emcee.BANTER.copy()
+        if action == "ai":
+            if not os.getenv("OPENAI_API_KEY"):
+                return _error("No API key configured. Use the local script.")
+            if len(cards) > 40:
+                return _error("Use the local script for more than 40 award cards.")
+            if monotonic() < state["next_ai"]:
+                return _error("Wait a minute between AI drafts.")
+            state["next_ai"] = monotonic() + 60
+            try:
+                cards, banter = emcee.ai_copy(cards)
+            except (
+                requests.RequestException,
+                ValueError,
+                KeyError,
+                TypeError,
+                StopIteration,
+            ):
+                return _error(
+                    "AI draft unavailable. Use the local script or try again later."
+                )
+        if _state() is not state:
+            return _error("Session changed. Start a new draft.")
+        state["draft"] = {"id": uuid4().hex, "cards": cards, "banter": banter}
+        return jsonify(**state["draft"], photos=_photos())
+    elif action in ("publish", "start"):
+        draft = state["draft"]
+        if not draft or draft["id"] != data.get("id"):
+            return _error("Please preview a fresh script.")
+        banter = data.get("banter")
+        if (
+            not isinstance(banter, list)
+            or not 1 <= len(banter) <= 10
+            or any(
+                not isinstance(s, str) or not 1 <= len(s.strip()) <= 120 for s in banter
+            )
+        ):
+            return _error(
+                "Use one to ten short emcee lines, up to 120 characters each."
+            )
+        if action == "start":
+            if state["voting"]:
+                return _error("Finish the vote and preview the winners first.")
+            edits = data.get("edits")
+            allowed = _photos()
+            if (
+                not isinstance(edits, list)
+                or not edits
+                or len(edits) != len(draft["cards"])
+            ):
+                return _error("Preview tonight’s awards first.")
+            cards = []
+            for card, edit in zip(draft["cards"], edits):
+                if not isinstance(edit, dict):
+                    abort(400)
+                line, photo = edit.get("line"), edit.get("photo")
+                if photo and photo not in allowed:
+                    return _error(
+                        "A photo is no longer approved. Remove it or refresh the draft."
+                    )
+                if not isinstance(line, str) or not 1 <= len(line.strip()) <= 120:
+                    return _error("Each award needs a short punchline.")
+                cards.append(dict(card, line=line, photo=photo or None))
+            state["show"] = {"id": uuid4().hex, "cards": cards}
+        state["banter"] = banter
+    elif action == "stop":
+        state["show"] = None
+    else:
+        abort(400)
+    return jsonify(ok=True)
+
+
+@party_bp.route("/phone", methods=["POST"])
+@public
+def interact():
+    data = _body()
+    action = data.get("action")
+    state = _state()
+    admin = is_admin() and get_admin_auth().is_password_set()
+    me = session.get("party_id")
+    people, invites = state["people"], state["invitations"]
+    name = normalize_name(current_singer_name() or "")
+    if me in people and people[me]["name"] != name:
+        del people[me]
+        for key, invitation in list(invites.items()):
+            if me in (invitation["to"], invitation["sender"]):
+                del invites[key]
+    if action == "status":
+        if me in people:
+            people[me]["seen"] = monotonic()
+        result = {
+            "active": state["active"],
+            "host": admin,
+            "joined": me in people,
+            "voting": state["voting"],
+            "winners": state["winners"],
+        }
+        if admin:
+            result.update(
+                ai=bool(os.getenv("OPENAI_API_KEY")), showing=bool(state["show"])
+            )
+        if me in people:
+            result.update(
+                name=name,
+                others={k: p["name"] for k, p in people.items() if k != me},
+                entered=me in state["entrants"],
+                voted=me in state["votes"],
+                entrants={k: v for k, v in state["entrants"].items() if k != me},
+                inbox=[
+                    {
+                        "id": k,
+                        "title": v["title"],
+                        "duet": v["duet"],
+                        "sender": people[v["sender"]]["name"],
+                    }
+                    for k, v in invites.items()
+                    if v["to"] == me and v["sender"] in people
+                ],
+            )
+        return jsonify(result)
+    if not state["active"]:
+        return _error("Party closed.")
+    if action == "join":
+        if not name or len(name) > SINGER_NAME_MAX_LENGTH or "<" in name or ">" in name:
+            return _error("Use Join in to set a singer name first.")
+        if any(
+            k != me and p["name"].casefold() == name.casefold()
+            for k, p in people.items()
+        ):
+            return _error("That name is already in the party. Choose another.")
+        if not me:
+            me = session["party_id"] = uuid4().hex
+        people[me] = {"name": name, "seen": monotonic()}
+        return jsonify(ok=True)
+    if me not in people:
+        return _error("Join the party again.")
+    key = str(data.get("id", ""))
+    if action == "leave":
+        del people[me]
+    elif action == "enter" and state["voting"]:
+        state["entrants"][me] = name
+    elif action == "vote" and state["voting"]:
+        if key == me or key not in state["entrants"] or me in state["votes"]:
+            return _error("Pick someone else. One vote per browser.")
+        state["votes"][me] = key
+    elif action == "find":
+        query = data.get("query")
+        if not isinstance(query, str) or not 2 <= len(query.strip()) <= 100:
+            return _error("Type at least two letters of a song title.")
+        manager = get_karaoke_instance().song_manager
+        matches = manager.search(query)[:15]
+        people[me]["matches"] = {uuid4().hex: path for path in matches}
+        return jsonify(
+            matches={
+                k: manager.filename_from_path(path)
+                for k, path in people[me]["matches"].items()
+            }
+        )
+    elif action == "invite":
+        path = people[me].get("matches", {}).get(str(data.get("song")))
+        if key not in people or key == me or not path:
+            return _error("Choose a connected guest and a song.")
+        if any(v["sender"] == me and v["to"] == key for v in invites.values()):
+            return _error("They already have an invitation from you.")
+        if sum(v["to"] == key for v in invites.values()) >= 5:
+            return _error("Their invitation list is full.")
+        title = get_karaoke_instance().song_manager.filename_from_path(path)
+        invites[uuid4().hex] = {
+            "sender": me,
+            "to": key,
+            "path": path,
+            "title": title,
+            "duet": bool(data.get("duet")),
+            "until": monotonic() + 300,
+        }
+    elif action in ("accept", "decline"):
+        invite = invites.get(key)
+        if not invite or invite["to"] != me:
+            return _error("Invitation unavailable.")
+        if action == "accept":
+            if invite["duet"]:
+                name = people[invite["sender"]]["name"] + " & " + name
+                if len(name) > SINGER_NAME_MAX_LENGTH:
+                    return _error("Duet names together must fit in 30 characters.")
+            del invites[key]
+            response = _do_enqueue(invite["path"], name)
+            payload = (
+                response[0] if isinstance(response, tuple) else response
+            ).get_json()
+            ok, message = payload["success"]
+            if not ok:
+                invites[key] = invite
+                return _error(message)
+        else:
+            del invites[key]
+    else:
+        return _error("This round is closed.")
+    return jsonify(ok=True)
