@@ -1,6 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>Family Stage · PiKaraoke preview</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chuck &amp; Deborah’s Karaoke Club · Preview</title>
 <link rel="stylesheet" href="pikaraoke/static/score.css">
 <style>
 body {margin:0;background:#07051b;font:16px system-ui}
@@ -8,6 +9,10 @@ nav {position:fixed;bottom:5%;width:100%;text-align:center;z-index:12}
 button {font:inherit;color:white;padding:.7em 1em;border-radius:2em;background:#170e36;border:1px solid #8782aa;cursor:pointer}
 button:hover {background:#693b94}
 * {box-sizing:border-box}
+@media(max-width:1000px) {
+  nav{bottom:1.5%;padding:0 1vw}
+  button{font-size:clamp(11px,1.5vw,14px);padding:.48em .6em;margin:.12em}
+}
 </style>
 <div id="party" hidden></div>
 <div id="score" hidden>
@@ -23,10 +28,12 @@ button:hover {background:#693b94}
 <button onclick="photos(false)">Choose photos</button>
 <button onclick="photos(true)">Clear photos</button>
 <button onclick="ceremony()">Nightly awards</button>
+<button onclick="partyStage.remote('next')">Next scene</button>
+<button onclick="award(98)">Jackpot</button>
 </nav>
 <script>
-if (!location.search) location.replace(location.href.split('#')[0]+'?party=1');
-const PikaraokeConfig = {ideasUrl:'data:application/json,%5B%22Midnight%20Parade%22,%22Paper%20Moons%22%5D'};
+
+const PikaraokeConfig = {clubName:"Chuck & Deborah’s Karaoke Club",ideasUrl:'data:application/json,%5B%22Midnight%20Parade%22,%22Paper%20Moons%22%5D'};
 const scoreReviews = {
  low:["The couch has started a fan club."],
  mid:["The disco ball wants a duet."],
@@ -35,12 +42,14 @@ const scoreReviews = {
 </script>
 <script src="pikaraoke/static/stage-scenes.js"></script>
 <script src="pikaraoke/static/party.js"></script>
+<script src="pikaraoke/static/concert.js"></script>
 <script src="pikaraoke/static/fireworks.js"></script>
 <script src="pikaraoke/static/score.js"></script>
 <script>
 const panel=document.querySelector('#score');
 function show(state) {
  partyStage.preview({show:null,banter:[],voting:false});
+ LuckyShow.stop();
  panel.hidden=true;
  partyStage.update(state,false);
 }
@@ -57,13 +66,16 @@ function photos(shiftKey) {
  show({});
  document.dispatchEvent(new KeyboardEvent('keydown',{key:'p',shiftKey}));
 }
-function award() {
+function award(value) {
  partyStage.update({},true);
- const n=getScoreValue();
+ const n=value ?? getScoreValue();
  panel.hidden=false;
  document.querySelector('#score-number-text').textContent=String(n).padStart(2,'0');
  document.querySelector('#score-review-text').textContent=getScoreData(n).review;
- if (!matchMedia('(prefers-reduced-motion: reduce)').matches) launchFireworkShow(n);
+ LuckyShow.play(n);
 }
 if(window.partyStage) show({});
+document.addEventListener("keydown", e => {
+  if(e.key==="?" && !e.repeat) partyStage.remote("visitor");
+});
 </script>

@@ -40,6 +40,10 @@ def pause():
     k = get_karaoke_instance()
     if not is_song_owner(k.playback_controller.now_playing_user):
         return refuse()
+    return pause_song(k)
+
+
+def pause_song(k):
     if k.playback_controller.is_paused:
         broadcast_event("play")
     else:
@@ -82,6 +86,10 @@ def restart():
     k = get_karaoke_instance()
     if not is_song_owner(k.playback_controller.now_playing_user):
         return refuse()
+    return restart_song(k)
+
+
+def restart_song(k):
     # Autoplay off re-cues to the waiting state (a skip-like stop); on replays in place.
     if k.preferences.get_or_default("autoplay"):
         broadcast_event("restart")

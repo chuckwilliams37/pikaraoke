@@ -37,11 +37,15 @@ def room():
 
 
 def manage(client, action, key=None):
-    return client.post(API + "/manage", json={"action": action, "id": key}, headers=HEADERS)
+    return client.post(
+        API + "/manage", json={"action": action, "id": key}, headers=HEADERS
+    )
 
 
 def upload(client, data):
-    return client.post(API + "/submit", data=data, content_type="image/jpeg", headers=HEADERS)
+    return client.post(
+        API + "/submit", data=data, content_type="image/jpeg", headers=HEADERS
+    )
 
 
 def jpeg():
@@ -60,7 +64,7 @@ def test_moderation(room):
     assert upload(guest, b"invalid").status_code == 400
     assert upload(guest, b"x" * 1048577).status_code == 413
     assert upload(guest, jpeg()).status_code == 201
-    key, = host.get(API).json["pending"]
+    (key,) = host.get(API).json["pending"]
     url = API + "/" + key
     assert key not in guest.get(API).text
     assert guest.get(url).status_code == 404
@@ -86,3 +90,36 @@ def test_cleanup(room):
         assert not guest.get(API).json["enabled"]
     host.application.config["ADMIN_AUTH"] = StubAdminAuth(True)
     assert manage(host, "open").status_code == 403
+
+
+def test_album_import_is_opt_in_moderated_and_deduplicated(room, tmp_path, monkeypatch):
+    import gevent
+
+    from pikaraoke.lib.party_album import scan_album
+
+    host, guest, _ = room
+    monkeypatch.setenv("PIKARAOKE_PARTY_ALBUM", str(tmp_path))
+    (tmp_path / "image.jpeg").write_bytes(jpeg())
+    (tmp_path / "not-a-photo.png").write_bytes(b"invalid")
+    (tmp_path / "link.jpg").symlink_to(tmp_path / "image.jpeg")
+    (tmp_path / "private").mkdir()
+    (tmp_path / "private" / "photo.jpeg").write_bytes(jpeg())
+    manage(host, "open")
+    assert manage(guest, "watch").status_code == 403
+    assert host.get(API).json["pending"] == []
+    assert manage(host, "watch").json["watching"]
+    for _ in range(80):
+        gevent.sleep(0.02)
+        if host.get(API).json["pending"]:
+            break
+    (key,) = host.get(API).json["pending"]
+    assert guest.get(API + "/" + key).status_code == 404
+    assert not manage(host, "unwatch").json["watching"]
+    seen = host.application.extensions["party_photos"]["seen"]
+    assert scan_album(tmp_path, seen, 4) == ([], "")
+    assert manage(host, "approve", key).json["approved"] == [key]
+    image = Image.open(BytesIO(guest.get(API + "/" + key).data))
+    assert not image.getexif()
+    assert max(image.size) == 1024
+    manage(host, "remove", key)
+    assert (tmp_path / "image.jpeg").exists()

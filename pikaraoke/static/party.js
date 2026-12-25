@@ -1,22 +1,34 @@
 // TV mode mixes browser-local photos with host-approved guest submissions.
 (() => {
   const root = document.getElementById("party");
-  if (!root || new URLSearchParams(location.search).get("party") !== "1") return;
+  if (!root || new URLSearchParams(location.search).get("party") === "0") return;
   root.innerHTML = `
+    <div class="club-sign"></div>
     <div class="portal" aria-hidden="true">${"<i></i>".repeat(12)}</div>
     <canvas class="band" aria-hidden="true" hidden></canvas>
     <img alt="" hidden>
     <section><small></small><strong></strong><p></p><em></em></section>`;
+  root.querySelector(".club-sign").textContent = PikaraokeConfig.clubName || "";
+  let summoned = false;
   const animate = window.makePartyScenes?.(root.querySelector(".band")) || (() => {});
+  function setScene(mode) {
+    root.classList.toggle("outdoors",mode>=3);
+    if (mode < 0) {
+      if (root.classList.contains("in-concert")) window.concert?.(null);
+      animate(-1);
+    } else {
+      animate(window.concert?.(root,mode,0,summoned) ? -1 : mode % 3);
+    }
+  }
   const share = document.getElementById("party-share");
-  let queued = false;
+  let queued = false, natureOnly = false;
   const photo = root.querySelector("img");
   const picker = document.createElement("input");
   picker.type = "file";
   picker.multiple = true;
   picker.accept = "image/jpeg,image/png,image/webp";
   let photos = [], titles = [], timer, lastFetch = -Infinity;
-  let game = 0, round = 0, invitation = 0, next = "";
+  let sceneNumber = 0, game = 0, round = 0, invitation = 0, next = "";
   let galleryRequest = 0;
   let guests = [], galleryTimer, guestIndex = 0, localIndex = 0, preferGuest = true;
   const api = window.pikaraokeConfig && window.pikaraokeConfig.basePath + "/api/selfies";
@@ -30,7 +42,7 @@
     photo.hidden = !url;
     if (url) photo.src = url;
     else photo.removeAttribute("src");
-    animate(-1);
+    setScene(-1);
     root.classList.add("ceremony");
     root.dataset.scene = "prism";
     root.querySelector("small").textContent = "★  " + card.title + "  ★";
@@ -138,7 +150,7 @@
     root.querySelector("em").textContent = "";
     refreshTitles();
     const turn = round++;
-    const memory = (photos.length || guests.length) && turn % 3 === 2;
+    const memory = !summoned && (photos.length || guests.length) && turn % 3 === 2;
     const idea = titles.length && turn % 3 === 1;
     let lines;
     if (memory) {
@@ -163,7 +175,9 @@
       lines = games[game++ % games.length];
     }
     photo.hidden = !memory;
-    animate(queued || memory ? -1 : turn % 3);
+    const scenes = natureOnly ? [3,4,5] : [3,0,4,1,5,2];
+    setScene(queued || memory ? -1 : summoned ? 3+sceneNumber++%3 : scenes[sceneNumber++ % scenes.length]);
+    summoned=false;
     root.dataset.scene = ["orbit", "tunnel", "prism"][turn % 3];
     root.querySelector("small").textContent = lines[0];
     root.querySelector("strong").textContent = lines[1];
@@ -171,7 +185,7 @@
   }
 
   function clearPhotos() {
-    photo.removeAttribute("src");
+    if (!root.classList.contains("ceremony")) photo.removeAttribute("src");
     photos.forEach(url => URL.revokeObjectURL(url));
     photos = [];
     picker.value = "";
@@ -194,6 +208,33 @@
 
   window.partyStage = {
     ...(api ? {} : {preview: cue}),
+    remote(command) {
+      if (command === "clear_local") {
+        clearPhotos();
+        return;
+      }
+      if (command === "nature" || command === "mix") {
+        natureOnly = command === "nature";
+        sceneNumber = natureOnly ? 0 : 1;
+        command = "next";
+      }
+      if (root.hidden || root.classList.contains("ceremony")) return;
+      if (command === "visitor") {
+        if (queued) return;
+        summoned=true;
+        command="next";
+      }
+      if (command === "cheer") {
+        window.LuckyShow?.cheer(root);
+        return;
+      }
+      if (command === "photos" && (photos.length || guests.length)) {
+        round += (2 - round % 3 + 3) % 3;
+      } else if (command !== "next") return;
+      clearInterval(timer);
+      rotate();
+      timer = setInterval(rotate, 10000);
+    },
     update(state, hidden) {
       const visible = !(hidden || state.now_playing || state.now_loading || state.now_playing_url);
       const singer = state.up_next && state.next_user || "";
@@ -211,7 +252,7 @@
       }
       root.hidden = !visible;
       if (!visible) {
-        animate(-1);
+        setScene(-1);
         galleryRequest++;
         guests = [];
         photo.removeAttribute("src");

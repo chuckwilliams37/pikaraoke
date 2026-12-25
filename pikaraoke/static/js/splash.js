@@ -882,6 +882,17 @@ const setupSocketEvents = () => {
     const categoryClass = notification.length > 1 ? notification[1] : "is-primary";
     flashNotification(message, categoryClass);
   });
+  socket.on("family_remote", (command) => {
+    idleTime = 0;
+    if (command === "music") {
+      PikaraokeConfig.disableBgMusic = !PikaraokeConfig.disableBgMusic;
+      applyBackgroundMediaState();
+    } else if (command === "score") {
+      PikaraokeConfig.disableScore = !PikaraokeConfig.disableScore;
+    } else {
+      window.partyStage?.remote(command);
+    }
+  });
   socket.on("now_playing", handleNowPlayingUpdate);
   socket.on("preferences_update", applyPreferenceUpdate);
   socket.on("preferences_reset", applyPreferencesReset);

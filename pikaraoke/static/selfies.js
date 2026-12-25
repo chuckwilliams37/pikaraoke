@@ -50,6 +50,12 @@ window.initPartySelfies = function () {
       }
       actions.append(data.enabled ? button("Close and clear all", "close") : button("Open uploads for 4 hours", "open"));
       if (!data.enabled) return;
+      actions.append(data.watching ? button("Pause album imports", "unwatch") : button("Watch synced album", "watch"));
+      const note = document.createElement("p");
+      note.textContent = data.full ? "Gallery full. Remove a photo to make room."
+        : data.album_error || (data.watching ? "Checking for new photos every 12 seconds. Review before sharing."
+        : "Optional: import from the dedicated PiKaraoke Party folder on the karaoke machine.");
+      actions.append(note);
       panel.querySelector("summary").textContent = "Party selfies · " + data.pending.length + " waiting";
       for (const [label, ids] of [["Waiting for review", data.pending], ["On the TV", data.approved]]) {
         const heading = document.createElement("h4");

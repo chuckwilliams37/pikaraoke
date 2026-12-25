@@ -12,12 +12,14 @@ from flask_smorest import Blueprint
 from pikaraoke.lib import emcee
 from pikaraoke.lib.auth import public
 from pikaraoke.lib.current_app import (
+    broadcast_event,
     current_singer_name,
     get_admin_auth,
     get_karaoke_instance,
     is_admin,
 )
 from pikaraoke.lib.singer_manager import SINGER_NAME_MAX_LENGTH, normalize_name
+from pikaraoke.routes import controller
 from pikaraoke.routes.queue_api import _do_enqueue
 from pikaraoke.routes.selfies import _room, _session
 
@@ -39,6 +41,7 @@ def _state():
             "sid": sid,
             "expires": now + 14400,
             "active": False,
+            "shared": False,
             "people": {},
             "invitations": {},
             "votes": {},
@@ -117,6 +120,9 @@ def host():
         if not state["active"]:
             state["expires"] = monotonic() + 14400
         state["active"] = True
+        state["shared"] = True
+    elif action in ("lock", "share") and state["active"]:
+        state["shared"] = action == "share"
     elif action == "close":
         current_app.extensions.pop("family_stage", None)
     elif not state["active"]:
@@ -228,6 +234,8 @@ def interact():
             people[me]["seen"] = monotonic()
         result = {
             "active": state["active"],
+            "remote": is_admin() or state["shared"],
+            "shared": state["shared"],
             "host": admin,
             "joined": me in people,
             "voting": state["voting"],
@@ -256,6 +264,10 @@ def interact():
                 ],
             )
         return jsonify(result)
+    if action == "remote":
+        if not (is_admin() or state["shared"]):
+            abort(403)
+        return _remote(data.get("command"))
     if not state["active"]:
         return _error("Party closed.")
     if action == "join":
@@ -333,4 +345,50 @@ def interact():
             del invites[key]
     else:
         return _error("This round is closed.")
+    return jsonify(ok=True)
+
+
+def _remote(command):
+    """A shared transport can never invoke arbitrary routes or change saved preferences."""
+    k = get_karaoke_instance()
+    player = k.playback_controller
+    if command in (
+        "wake",
+        "next",
+        "photos",
+        "score",
+        "music",
+        "cheer",
+        "visitor",
+        "nature",
+        "mix",
+        "clear_local",
+    ):
+        if command == "clear_local" and not is_admin():
+            abort(403)
+        broadcast_event("family_remote", command)
+    elif command in ("louder", "quieter"):
+        return controller.vol_up() if command == "louder" else controller.vol_down()
+    elif command == "skip":
+        if not player.now_playing and not k.queue_manager.queue:
+            return _error("The queue is empty.")
+        return controller.skip()
+    elif command == "play":
+        if player.now_playing:
+            return controller.pause_song(k)
+        if not k.queue_manager.queue:
+            return _error("Choose a song first.")
+        player.request_start()
+    elif command == "restart" and player.now_playing:
+        return controller.restart_song(k)
+    elif command in ("higher", "lower") and player.now_playing:
+        if not k.is_transpose_enabled:
+            return _error("Pitch controls are disabled.")
+        pitch = (player.now_playing_transpose or 0) + (1 if command == "higher" else -1)
+        if abs(pitch) > 6:
+            return _error("Pitch limit reached.")
+        broadcast_event("skip", "transpose current")
+        k.transpose_current(pitch)
+    else:
+        return _error("That control is unavailable right now.")
     return jsonify(ok=True)

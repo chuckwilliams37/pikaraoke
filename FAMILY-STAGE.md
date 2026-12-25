@@ -1,12 +1,12 @@
-# Family Stage
+# Chuck & Deborah’s Karaoke Club
 
 Open [party-preview.html](party-preview.html) locally for a silent demo with sample names and titles. It uses the files in this checkout. The preview skips the drum roll.
 
 ## On the karaoke machine
 
 1. Start this branch of PiKaraoke with the usual song directory and settings. With uv installed, run `uv run pikaraoke` from this folder with your normal arguments.
-2. On the TV browser, add `?party=1` to the usual `/splash` address (or append `&party=1` if it already has options). Keep the overlay enabled. This replaces the central idle logo and session title until playback starts. The existing screensaver still takes over after its configured delay.
-3. Press **P** in the TV tab to pick JPEG, PNG or WebP photos. On a Mac you can export a curated album to JPEG first. **Shift+P** clears the selection. Refreshing also clears it. Photos use temporary browser URLs and stay in the tab.
+2. Open the usual `/splash` address. Family Stage now starts by default. Use `?party=0` to opt out on a particular TV. Set the server environment variable `PIKARAOKE_CLUB_NAME` to change the name on the TV and phones. Keep the overlay enabled. This replaces the central idle logo and session title until playback starts. The existing screensaver still takes over after its configured delay.
+3. Use **Party selfies** on a phone for shared photos. Optionally press **P** in the TV tab to pick JPEG, PNG or WebP photos. On a Mac you can export a curated album to JPEG first. **Shift+P** clears the selection. Refreshing also clears it. Photos use temporary browser URLs and stay in the tab.
 4. In Settings, uncheck **Disable the score screen after each song** to play the random draw with applause. Clear old custom phrases to use all 24 new defaults, or enter your own, one per line. The new score design applies to regular and party displays.
 
 ## What guests see
@@ -17,7 +17,7 @@ The public song ideas endpoint returns display titles from the same library gues
 
 ## When the queue is empty
 
-Leave the QR code visible to show **Scan to sing** and instructions for joining Wi-Fi, choosing a name and adding a song. A singing family, a rotating mirror ball and a moving keyboard take turns above the invitation. Set the screensaver timeout to zero for continuous scenes. Use PiKaraoke’s background music preference and volume for sound. No new soundtrack is bundled.
+Leave the QR code visible to show **Scan to sing** and instructions for joining Wi-Fi, choosing a name and adding a song. The TV alternates three concert scenes with daylight, sunset and aurora over a mountain lake. On devices without WebGL2 the lighter animated trio, disco ball and piano take over. Set the screensaver timeout to zero for continuous scenes. Use PiKaraoke’s background music preference and volume for sound. No new soundtrack is bundled.
 
 ## Party selfies
 
@@ -43,3 +43,28 @@ Sign in as host with an admin password. From **Home → Backstage**, tap **Open 
 4. Choose an approved selfie by number for each card with permission. Use the last card for a group shot. There is no automatic face matching. Select **Air jokes & start awards**. An empty queue starts the show on each party TV. Cards run for ten seconds each and pause for playback. **Clear awards** removes the running order, including from newly opened screens. Remove a selfie through **Party selfies** to withdraw it from all cards.
 
 For a silent demonstration without a server, open the local preview and click **Nightly awards**.
+
+## Shared TV remote
+
+From Home, open **TV remote**. Without an admin password all devices already have host access. With a password, the host selects **Backstage → Open Backstage** to share transport and display controls. Every connected phone on Home can then use the remote without joining the roster. **Lock remote** returns those controls to the host. Closing Backstage also ends sharing. Use a trusted party network.
+
+Guests can play or pause, restart, skip, adjust the volume and key, switch waiting music or Lucky Points on and off, wake the screensaver, advance scenes, show an approved photo, choose **Nature only** or **All scenes**, and launch lobby fireworks. Display changes apply to connected TV tabs until reload. Music, key and playback changes use the existing player. Songs and award cards take priority over lobby effects. Use Settings as host for persistent preferences. Browsers that block autoplay may need a one-time click on the TV. Camera and local file pickers require a gesture on the device holding the photo.
+
+## Optional synced album on a Mac
+
+1. Make an empty, dedicated folder for this event in Google Drive. Invite contributors to that folder. Sign in to [Drive for desktop](https://support.google.com/drive/answer/13401938) on the karaoke Mac and keep the folder available offline. Other sync clients work if they expose ordinary files. Keep personal libraries separate.
+2. Set the karaoke server environment variable `PIKARAOKE_PARTY_ALBUM` to that folder’s absolute path before starting PiKaraoke. Without that setting the folder is `~/Pictures/PiKaraoke Party`. The app does not collect cloud passwords or connect directly to Google Photos or Amazon Photos.
+3. On a host phone, open **Party selfies → Open uploads for 4 hours → Watch synced album**. New JPEG, PNG and WebP files enter the same private review queue as phone uploads. Approve the ones you want. The watcher checks the top level every 12 seconds and imports up to four at a time, with a total gallery limit of 32. Files over 16 MiB or 25 megapixels and symbolic links are skipped. Export HEIC as JPEG first.
+4. **Pause album imports** stops the watcher. **Close and clear all** also clears party copies. Removing an original in the cloud does not withdraw the party copy. Remove it from Party selfies too. The app never deletes originals. Use a new folder each night to avoid reimporting previous events.
+
+## Visuals and surprises
+
+Lucky Points are random. The five tiers begin at 0, 30, 60, 80 and 95. Higher scores bring faster dancing, more confetti and denser firework volleys. Reduced motion turns off the 3D and fireworks. Keep an eye on the tree line when the party is quiet.
+
+<details><summary>Host secret</summary>
+
+Tap the little star under the phone remote three times quickly during an empty queue. In the standalone preview press the question mark key. A different visitor takes a turn each time. WebGL2 and motion must be enabled.
+
+</details>
+
+Developers can run `npm ci` and `npm run build:stage` to rebuild the offline bundle from `graphics/`. The display never downloads models or scripts from a CDN.

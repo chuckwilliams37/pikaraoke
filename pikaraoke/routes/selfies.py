@@ -5,12 +5,14 @@ from threading import Timer
 from time import monotonic
 from uuid import uuid4
 
+import gevent
 from flask import Response, abort, current_app, jsonify, request
 from flask_smorest import Blueprint
 from PIL import Image, ImageOps
 
 from pikaraoke.lib.auth import public
 from pikaraoke.lib.current_app import get_admin_auth, get_karaoke_instance, is_admin
+from pikaraoke.lib.party_album import configured_folder, scan_album
 
 selfies_bp = Blueprint("selfies", __name__, url_prefix="/api/selfies")
 LIFETIME = 4 * 3600
@@ -25,6 +27,7 @@ def _session():
 def _close():
     room = current_app.extensions.pop("party_photos", None)
     if room:
+        room["watch"] = None
         room["timer"].cancel()
         room["photos"].clear()
 
@@ -49,6 +52,26 @@ def _check_post():
         abort(403)
 
 
+def _watch_album(room, token):
+    """Only the host starts a watcher. Revocation also invalidates in-flight imports."""
+    while room.get("watch") == token and monotonic() < room["expires"]:
+        available = CAPACITY - len(room["photos"])
+        if available:
+            batch, error = gevent.get_hub().threadpool.apply(
+                scan_album,
+                (configured_folder(), room["seen"].copy(), min(available, 4)),
+            )
+            if room.get("watch") != token or monotonic() >= room["expires"]:
+                break
+            room["album_error"] = error
+            for stamp, jpeg in batch:
+                if len(room["photos"]) >= CAPACITY:
+                    break
+                room["photos"][uuid4().hex] = (jpeg, False)
+                room["seen"].add(stamp)
+        gevent.sleep(12)
+
+
 @selfies_bp.after_request
 def no_cache(response):
     response.cache_control.no_store = True
@@ -61,8 +84,15 @@ def gallery():
     """Guests see only approved IDs. Hosts can also see the review queue."""
     room = _room()
     photos = room["photos"] if room else {}
-    data = dict(enabled=bool(room), approved=[key for key, (_, ok) in photos.items() if ok])
+    data = {
+        "enabled": bool(room),
+        "approved": [key for key, (_, ok) in photos.items() if ok],
+    }
     if is_admin():
+        if room:
+            data["watching"] = bool(room.get("watch"))
+            data["album_error"] = room.get("album_error", "")
+            data["full"] = len(photos) >= CAPACITY
         data["protected"] = get_admin_auth().is_password_set()
         data["pending"] = [key for key, (_, ok) in photos.items() if not ok]
     return jsonify(data)
@@ -87,10 +117,21 @@ def manage():
             photos = {}
             timer = Timer(LIFETIME, photos.clear)
             timer.daemon = True
-            current_app.extensions["party_photos"] = dict(
-                photos=photos, expires=monotonic() + LIFETIME, timer=timer, session=_session()
-            )
+            current_app.extensions["party_photos"] = {
+                "photos": photos,
+                "seen": set(),
+                "expires": monotonic() + LIFETIME,
+                "timer": timer,
+                "session": _session(),
+            }
             timer.start()
+    elif room and action in ("watch", "unwatch"):
+        room["album_error"] = ""
+        if action == "watch" and not room.get("watch"):
+            room["watch"] = uuid4().hex
+            gevent.spawn(_watch_album, room, room["watch"])
+        elif action == "unwatch":
+            room["watch"] = None
     else:
         key = str(body.get("id"))
         if not room or key not in room["photos"]:

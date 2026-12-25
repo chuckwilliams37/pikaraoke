@@ -34,7 +34,7 @@
 	// The heading a newcomer (or anyone on the idle lobby) sees; otherwise the
 	// heading is the playback state. Held here so joining can switch it without
 	// waiting for a now_playing event.
-	var welcomeHeading = {{ _('Welcome to %(name)s', name=site_title) | tojson }};
+	var welcomeHeading = {{ _('Choose a song') | tojson }};
 	var currentStateTitle = "";
 	var currentStateLine = "";
 	var currentlyIdle = true;

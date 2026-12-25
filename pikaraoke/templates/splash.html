@@ -10,6 +10,7 @@
 <script>
   // Use this config object to pass data from the jinja2 template to the splash.js code
   const PikaraokeConfig = {
+    clubName: {{ site_title | tojson }},
     bgVideoChoices: {{ bg_video_urls | tojson }},
     disableScore: "{{ disable_score }}" == 'True',
     bgMusicVolume: "{{ bg_music_volume }}" * 1,
@@ -245,6 +246,7 @@
 
 <script src="{{  url_for('static', filename='hls-1.6.15.min.js') }}"></script>
 <script src="{{  url_for('static', filename='screensaver.js') }}"></script>
+<script src="{{  url_for('static', filename='concert.js') }}"></script>
 <script src="{{  url_for('static', filename='fireworks.js') }}"></script>
 <script src="{{  url_for('static', filename='stage-scenes.js') }}"></script>
 <script src="{{  url_for('static', filename='party.js') }}"></script>

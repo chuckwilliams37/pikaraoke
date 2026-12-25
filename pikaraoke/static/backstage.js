@@ -96,15 +96,72 @@ window.initBackstage = function () {
     message("Draft ready. Nothing new is live yet.");
   }
 
+  const remote = document.getElementById("tv-remote");
+  let taps = 0, previousTap = 0;
+  remote.querySelector(".little-star").onclick = async () => {
+    const now = performance.now();
+    taps = now - previousTap > 900 ? 1 : taps + 1;
+    previousTap = now;
+    if (taps !== 3) return;
+    taps = 0;
+    try {
+      await call("phone","remote",{command:"visitor"});
+      remote.querySelector("[role=status]").textContent = "Keep an eye on the valley…";
+    } catch { message("Try again when the stage is free."); }
+  };
+  function renderRemote(s) {
+    remote.hidden = !s.remote;
+    const grid = remote.querySelector(".remote-grid");
+    if (grid.dataset.host === String(s.host)) return;
+    grid.dataset.host = String(s.host);
+    const report = remote.querySelector("[role=status]");
+    grid.replaceChildren();
+    const actions = [
+      ["play","Play / pause","play-pause"],
+      ["restart","Restart","arrow-counter-clockwise"],
+      ["skip","Skip","skip-forward"],
+      ["quieter","Volume −","speaker-low"],
+      ["louder","Volume +","speaker-high"],
+      ["music","Music on / off","music-notes"],
+      ["lower","Key −","music-notes-minus"],
+      ["higher","Key +","music-notes-plus"],
+      ["score","Points on / off","trophy"],
+      ["wake","Wake screen","monitor-arrow-up"],
+      ["next","Next scene","slideshow"],
+      ["photos","Show a photo","images"],
+      ["nature","Nature only","mountains"],
+      ["mix","All scenes","shuffle"],
+      ["cheer","Fireworks","confetti"]
+    ];
+    if (s.host) actions.push(["clear_local","Clear TV photos","trash"]);
+    for (const [command,label,icon] of actions) {
+      const control = button(label,async () => {
+        if (["skip","restart","higher","lower","clear_local"].includes(command) &&
+            !confirm(label + " on the shared TV?")) return;
+        try {
+          await call("phone","remote",{command});
+          report.textContent = label + " sent.";
+        } catch (error) { report.textContent = error.message; }
+      }, command==="play" || command==="cheer");
+      const glyph = element("i", "", "ph ph-" + icon);
+      glyph.setAttribute("aria-hidden", "true");
+      control.prepend(glyph);
+      control.dataset.command = command;
+      grid.append(control);
+    }
+  }
+
   function renderHost(s) {
     const admin = part("admin");
     admin.replaceChildren();
     if (!s.host) return;
     if (!s.active) {
-      admin.append(hostButton("Open Backstage", "open", "Guests can now join from Home."));
+      admin.append(element("p","Opening Backstage gives all connected phones playback and show controls. You can lock the remote at any time."), hostButton("Open Backstage", "open", "Guests can now join from Home."));
       return;
     }
     admin.append(element("h4", "Host desk"),
+      s.shared ? hostButton("Lock remote", "lock", "Only the host has the remote.")
+        : hostButton("Share remote", "share", "All connected phones have the remote."),
       s.voting ? hostButton("Finish voting", "finish", "Round closed. Preview the awards.")
         : hostButton("Start air guitar round", "contest", "Ask guests to join and volunteer."),
       button("Preview local script", () => preview(false)));
@@ -119,6 +176,7 @@ window.initBackstage = function () {
   }
 
   function render(s) {
+    renderRemote(s);
     root.hidden = !s.host && !s.active;
     if (!s.host || !s.active) clearDraft();
     renderHost(s);

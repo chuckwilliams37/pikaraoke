@@ -179,3 +179,64 @@
   from { opacity: 0; transform: translateY(3vh) rotateX(-20deg); }
   to { opacity: 1; transform: none; }
 }
+
+canvas.concert { position: absolute; inset: 0; width: 100%; height: 100%; }
+#party.in-concert .portal, #party.in-concert canvas.band { display: none; }
+#party.in-concert, #score.in-concert {
+  background: radial-gradient(ellipse at 50% 65%, #561878, #190840 55%, #060316);
+}
+#party.lobby.in-concert img[hidden] + section {
+  inset: 34% 24% 28%;
+  text-shadow: 0 .3vh 1vh #09031c, 0 0 2vh #09031c;
+}
+#party.lobby.in-concert img[hidden] + section strong {
+  font-size: min(6.8vh, 5vw);
+}
+#party.in-concert section p { font-size:min(3.35vh, 2.5vw); }
+#party.in-concert section::before {
+  content:"";position:absolute;inset:-12%;z-index:-1;
+  background:radial-gradient(ellipse,#14072cf7 20%,#14072caa 48%,transparent 72%);
+}
+#party.in-concert section { isolation:isolate; }
+#score.in-concert::after {
+  content:""; position:absolute; inset:0;
+  background:radial-gradient(ellipse at center,#16022ebb 3%,transparent 53%);
+}
+#score #your-score-text { top: 10%; color: white; font-size: min(3vh,3vw); }
+#score #score-number-text {
+  top: 17%; color: var(--medal,#ffdc63);
+  text-shadow: 0 .55vh 0 #8d391b, 0 1vh 0 #461435, 0 2vh 3vh #11032f;
+}
+#score #lucky-badge {
+  top: 54%; color: var(--medal,#ffdc63); font-size: min(4.4vh,4.5vw);
+  font-weight: 900; text-transform:uppercase;letter-spacing:.11em;
+}
+#score #score-review-text {
+  top: 65%; left: 22%; width: 56%; padding: 0;
+  font-size:min(3.7vh,3.4vw); text-shadow: 0 2px 4px #080525,0 0 12px #080525;
+}
+#score[data-tier="0"] { --medal:#8beaff; }
+#score[data-tier="1"] { --medal:#69ffd4; }
+#score[data-tier="2"] { --medal:#ffa6f6; }
+#score[data-tier="4"] { --medal:#ffed87; }
+#fireworks { z-index: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  #score.reveal #score-number-text { animation: bounceMedal .78s cubic-bezier(.19,1.65,.42,1); }
+  #score.reveal #lucky-badge { animation: stageEntrance .6s ease-out; }
+}
+@keyframes bounceMedal { from { scale:.43; opacity:.15; } to { scale:1;opacity:1; } }
+#party.lobby.outdoors.in-concert img[hidden] + section { inset: 27% 18% 35%; }
+#party.outdoors.in-concert section::before {
+  background:radial-gradient(ellipse,#0a153dcf 7%, #0a153d83 46%, transparent 73%);
+}
+#party.outdoors.in-concert small { color:#fff6b9; }
+#party.outdoors.lobby ~ #bottom-container #bottom-overlay-content {
+  background: linear-gradient(0deg,#080820ed, #0a0a26bd 65%,transparent);
+  border:0;
+}
+#party .club-sign {
+  position:absolute; z-index:1; top:3%; left:4%;
+  font-size:min(2.7vh,2vw); font-weight:850; letter-spacing:.01em;
+  color:#fffbdd; text-shadow:0 2px 5px #10072f,0 0 9px #10072f;
+}
+#party .club-sign:not(:empty)::before {content:"✦ ";color:#ffdb68;}

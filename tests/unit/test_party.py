@@ -148,3 +148,27 @@ def test_bad_ai_response(post, room):
     post.return_value.json.return_value = {"output": []}
     assert send(host, "ai", True).status_code == 409
     assert send(host, "draft", True).json["banter"]
+
+
+@patch("pikaraoke.routes.controller.broadcast_event")
+@patch("pikaraoke.routes.party.broadcast_event")
+def test_shared_remote_without_roster_and_host_lock(broadcast, transport, room):
+    host, _a, _b, _c, k = room
+    guest = host.application.test_client()
+    assert send(guest, "status").json["remote"]
+    assert send(guest, "remote", command="cheer").status_code == 200
+    broadcast.assert_called_with("family_remote", "cheer")
+    assert send(guest, "remote", command="clear_local").status_code == 403
+    assert send(guest, "remote", command="approve").status_code == 409
+    assert send(guest, "remote", command="skip").status_code == 200
+    k.skip.assert_called_once()
+    transport.assert_called_once_with("skip", "user command")
+    assert send(guest, "lock", True).status_code == 403
+    assert send(host, "lock", True).status_code == 200
+    assert not send(guest, "status").json["remote"]
+    assert send(guest, "remote", command="skip").status_code == 403
+    assert send(host, "remote", command="wake").status_code == 200
+    assert send(host, "share", True).status_code == 200
+    assert send(guest, "remote", command="wake").status_code == 200
+    assert send(host, "close", True).status_code == 200
+    assert send(guest, "remote", command="wake").status_code == 403

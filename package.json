@@ -5,12 +5,15 @@
   "description": "Unit tests for the first-party JavaScript (pikaraoke/static/js/). Not part of the Python package.",
   "scripts": {
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "build:stage": "node graphics/build.mjs"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "5.0.5",
+    "esbuild": "0.25.12",
     "jquery": "3.7.1",
     "jsdom": "26.1.0",
+    "three": "0.180.0",
     "vite": "6.4.6",
     "vitest": "5.0.5"
   }

@@ -32,9 +32,7 @@ async function showFinalScoreWithAudio(
 ) {
   scoreTextElement.text(String(scoreValue).padStart(2, "0"));
   scoreReviewElement.text(scoreData.review);
-  if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-    launchFireworkShow(scoreValue);
-  }
+  window.LuckyShow.play(scoreValue);
   // The song's end report waits behind this, so applause that never plays or
   // never finishes must not hold the score screen open. The clips run under 8s.
   const applauseTimeout = 10000;
@@ -69,7 +67,7 @@ async function rotateScore(scoreTextElement, duration) {
 
 async function startScore(staticPath) {
   try {
-    const r = await fetch(PikaraokeConfig.scorePhrasesUrl);
+    const r = await fetch(PikaraokeConfig.scorePhrasesUrl, {signal: AbortSignal.timeout(2500)});
     scoreReviews = await r.json();
   } catch (_e) {
     // Network failure: keep the last successfully fetched phrases
@@ -88,6 +86,7 @@ async function startScore(staticPath) {
   const applause = new Audio(staticPath + "sounds/" + scoreData.applause);
 
   scoreElement.show();
+  window.concert?.(scoreElement[0]);
   drums.volume = 0.3;
   drums.play().catch(() => {});
   const drumDuration = 4100;
@@ -98,13 +97,14 @@ async function startScore(staticPath) {
   } else {
     await rotateScore(scoreTextElement, drumDuration);
   }
-  await showFinalScoreWithAudio(
-    scoreTextElement,
-    scoreValue,
-    scoreReviewElement,
-    scoreData,
-    applause
-  );
-  scoreReviewElement.text("");
-  scoreElement.hide();
+  try {
+    await Promise.all([
+      new Promise(resolve => setTimeout(resolve, 4500)),
+      showFinalScoreWithAudio(scoreTextElement, scoreValue, scoreReviewElement, scoreData, applause)
+    ]);
+  } finally {
+    window.LuckyShow.stop();
+    scoreReviewElement.text("");
+    scoreElement.hide();
+  }
 }
