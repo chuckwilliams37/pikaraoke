@@ -3,14 +3,18 @@
 import hashlib
 import json
 import os
+import subprocess
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from uuid import uuid4
 
-from flask import abort, jsonify, request, send_file
+import gevent
+import requests
+from flask import abort, current_app, jsonify, request, send_file
 from flask_smorest import Blueprint
 from werkzeug.utils import secure_filename
 
+from pikaraoke.lib import drive_video
 from pikaraoke.lib.auth import public
 from pikaraoke.lib.current_app import get_admin_auth
 from pikaraoke.lib.get_platform import get_data_directory
@@ -101,8 +105,12 @@ def media(key):
 @reels_bp.route("/edit")
 def edit():
     host()
+    data = playlist()
     return jsonify(
-        **playlist(),
+        **data,
+        version=version(data),
+        connected=drive_video.credentials().is_file(),
+        job=current_app.extensions.get("drive_video"),
         files={k: p.name for k, p in catalog().items()},
         folder=str(folder()),
     )
@@ -153,11 +161,25 @@ def save():
                 "full": clip["full"],
             }
         )
+    if current_app.extensions.get("drive_video", {}).get("running") or (
+        "version" in data and data["version"] != version(playlist())
+    ):
+        return jsonify(
+            error="Rotation changed or a download is running. Refresh Home before saving."
+        ), 409
+    write_playlist(clean)
+    return jsonify(ok=True, version=version(clean))
+
+
+def version(data):
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+
+
+def write_playlist(clean):
     target = config()
     with NamedTemporaryFile(mode="w", dir=target.parent, delete=False) as temp:
         json.dump(clean, temp)
     os.replace(temp.name, target)
-    return jsonify(ok=True)
 
 
 @reels_bp.route("/upload", methods=["POST"])
@@ -189,3 +211,67 @@ def upload():
         finally:
             Path(temp.name).unlink(missing_ok=True)
     return jsonify(name=dest.name)
+
+
+def _import_video(app, link, job):
+    with app.app_context():
+        try:
+            path = drive_video.download(link, folder(), job)
+            key = next(k for k, p in catalog().items() if p == path)
+            data = playlist()
+            if not get_admin_auth().is_password_set() or len(data["clips"]) >= 100:
+                raise drive_video.DriveError(
+                    "File saved. Sign in and check the rotation before adding it."
+                )
+            data["clips"].append(
+                {"file": key, "start": 0, "end": 0, "turn": 30, "full": False}
+            )
+            write_playlist(data)
+            job.update(name=path.name, enabled=data["enabled"])
+        except drive_video.DriveError as exc:
+            job["error"] = str(exc)
+        except (
+            OSError,
+            ValueError,
+            KeyError,
+            StopIteration,
+            subprocess.SubprocessError,
+            requests.RequestException,
+        ):
+            # A network exception may contain private IDs or OAuth details.
+            job["error"] = (
+                "Could not import. Check the Mac’s connection, disk space and FFprobe."
+            )
+        finally:
+            job["running"] = False
+
+
+@reels_bp.route("/drive", methods=["POST"])
+def import_video():
+    host()
+    request.max_content_length = 8192
+    body = request.get_json()
+    if not isinstance(body, dict):
+        abort(400)
+    try:
+        link = drive_video.parse_link(body.get("url"))
+    except drive_video.DriveError as exc:
+        return jsonify(error=str(exc)), 400
+    app = current_app._get_current_object()
+    if app.extensions.get("drive_video", {}).get("running"):
+        return jsonify(error="Another Drive download is in progress."), 409
+    data = playlist()
+    if len(data["clips"]) >= 100:
+        return jsonify(error="Remove a section first. The limit is 100."), 409
+    if body.get("version") != version(data):
+        return jsonify(error="The rotation changed. Refresh Home and try again."), 409
+    job = {"running": True, "received": 0, "total": 0}
+    app.extensions["drive_video"] = job
+    gevent.spawn(_import_video, app, link, job)
+    return jsonify(job), 202
+
+
+@reels_bp.route("/drive")
+def drive_status():
+    host()
+    return jsonify(current_app.extensions.get("drive_video"))

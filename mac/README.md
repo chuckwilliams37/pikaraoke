@@ -52,3 +52,28 @@ To return to standard PiKaraoke at any time, stop the Club and start your origin
 ## Family videos
 
 The installer creates `~/Karaoke Club Videos`. Copy a downloaded Google Drive video there or use the host phone’s **Home → Intermission videos** uploader. Keep this folder separate from the song library. The [rotation guide](../FAMILY-STAGE.md#intermission-videos) covers playback, section times, privacy and remote controls. The Mac launcher shares the Club TV browser profile across Club versions, so browser bookmarks and cookies remain current even after rollback.
+
+## Restricted Google Drive links
+
+Try **Home → Intermission videos → Google Drive video → Download & add** first. A downloadable link that works signed out requires no Google setup. If the owner shared the video with a specific account, you can keep it restricted. Either download a permitted copy yourself and use the phone uploader or connect that account on the Mac.
+
+**Optional account connection** uses Google’s [Drive read-only scope](https://developers.google.com/workspace/drive/api/guides/api-specific-auth). It allows reading all Drive files available to the account. The app requests only the file ID you paste. Any signed-in karaoke host with a video link can use this connection. Prefer a dedicated Google account with access only to your party videos. Never send anyone your OAuth files, password or tokens.
+
+1. Follow [Google’s desktop setup](https://developers.google.com/workspace/drive/api/quickstart/python) through enabling the Google Drive API, configuring the consent screen and creating a **Desktop app** OAuth client. Include the Drive read-only scope and add your chosen account as a test user if required. You do not need to run Google’s sample app.
+2. Download your client JSON and save it as `~/Downloads/drive-client.json`. On the updated Mac run the following in Terminal.
+
+```bash
+base="$HOME/Library/Application Support/Karaoke Club"
+bash "$(cat "$base/current")/app/mac/Connect-Google-Drive.command"
+```
+
+3. Sign in through Google in your Mac browser and review the permission. Refresh Home on the phone. Paste a link to a video this account can download. If Google expires or revokes the grant, rerun the command to reconnect.
+
+The helper keeps a reusable authorization token in the user-only file `~/Library/Application Support/Karaoke Club/drive-token.json`. It is outside release folders, so updating or rolling back does not remove the connection. To disconnect, wait for active imports to finish, run the command below and remove the grant from [your Google connections](https://myaccount.google.com/connections).
+
+```bash
+base="$HOME/Library/Application Support/Karaoke Club"
+bash "$(cat "$base/current")/app/mac/Connect-Google-Drive.command" --disconnect
+```
+
+Disconnecting leaves the downloaded files and saved rotation intact. No setup can override the owner’s download restrictions.

@@ -73,11 +73,17 @@ Developers can run `npm ci` and `npm run build:stage` to rebuild the offline bun
 
 ## Intermission videos
 
-1. Save a permitted copy of the shared Google Drive video to **Karaoke Club Videos** inside your Mac home folder. Keep this folder separate from the songbook. You can also set `PIKARAOKE_VIDEOS` in the server environment to a dedicated, locally available sync folder. Drive sharing links are not video files. No Google credentials or public links are needed.
+1. Sign in as host on your phone and open **Home → Intermission videos**. Paste a Google Drive file link into **Google Drive video** and tap **Download & add**. Save any pending edits first. A link that permits downloads without signing in needs no account setup. For a private link, see [restricted Google Drive links](mac/README.md#restricted-google-drive-links). You can also copy files to **Karaoke Club Videos** inside your Mac home folder. Keep this folder separate from the songbook.
 2. Sign in as host with a password. On **Home → Intermission videos**, upload one or more files from the phone (up to 2 GiB each), or use **Add section** to choose from the Mac folder. Refresh Home after copying new files. H.264 MP4 is recommended. WebM and M4V depend on browser codec support. A missing or unplayable file gives way to the next turn.
 3. Choose a start, stop and time per turn in seconds, minutes:seconds or hours:minutes:seconds. Leave Start blank to begin at zero, Stop blank for the end of the video, and Per turn blank to keep playing until the section ends. Select **Full screen** to show the whole frame without captions or QR while the queue is empty. Otherwise the TV crops and dims the video behind the normal cards and selfies. Next-singer prompts take priority.
 4. Add more sections, order them with Earlier and Later, and set the time for normal scenes between turns (zero for continuous videos). Check **Play videos between songs** and tap **Save rotation**. Allow about five seconds for the TV to update. Keep the overlay enabled. Set the screensaver timeout to zero for uninterrupted lobby playback.
 5. Use **TV remote** to skip to the next video, pause/resume the rotation or switch the current turn between full screen and background. Guests get these controls when the host shares the remote. To stop sharing, uncheck **Play videos between songs** and save.
+
+### Drive imports
+
+The server downloads one video at a time, checks the file with FFprobe and adds a 30-second background turn. You can leave the phone page and reopen it to check progress. Keep the Mac awake and the app running. If **Play videos between songs** is already on, the video joins the rotation automatically. Otherwise, enable playback and save when ready. Disable playback before importing if you want to edit the timing first.
+
+Use an individual video link from Drive’s **Copy link** action. Imports support H.264 MP4 and VP8/VP9 WebM up to 8 GiB each, with a two-hour timeout. The Mac needs space for the file plus 512 MiB. The app saves a local copy. Editing or revoking a Drive link later does not change that copy. To withdraw a clip, remove all of its sections, save, then delete the local file on the Mac if desired. With a custom `PIKARAOKE_VIDEOS` directory, downloads go there and may sync to other devices. Use a trusted network, since the phone sends the link to the karaoke server.
 
 ### Example for a 22-minute family film
 
