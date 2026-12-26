@@ -6,12 +6,23 @@
     <div class="club-sign"></div>
     <div class="portal" aria-hidden="true">${"<i></i>".repeat(12)}</div>
     <canvas class="band" aria-hidden="true" hidden></canvas>
+    <div class="singer-cue" hidden></div>
     <img alt="" hidden>
     <section><small></small><strong></strong><p></p><em></em></section>`;
   root.querySelector(".club-sign").textContent = PikaraokeConfig.clubName || "";
   let summoned = false;
   const animate = window.makePartyScenes?.(root.querySelector(".band")) || (() => {});
+  let skyFilm = null;
   function setScene(mode) {
+    const theater = skyFilm && root.classList.contains("rolling") && root.classList.contains("lobby") && photo.hidden && !root.classList.contains("ceremony") && !root.hidden;
+    if (theater && mode!==-2) {
+      if (!root.classList.contains("sky-film")) {
+        animate(-1);
+        root.classList.toggle("sky-film",!!window.concert?.(root,7,0,false,skyFilm));
+      }
+      return;
+    }
+    root.classList.remove("sky-film");
     if (root.classList.contains("rolling")) mode = -1;
     root.classList.toggle("outdoors",mode>=3);
     if (mode < 0) {
@@ -43,7 +54,7 @@
     photo.hidden = !url;
     if (url) photo.src = url;
     else photo.removeAttribute("src");
-    setScene(-1);
+    setScene(-2);
     root.classList.add("ceremony");
     root.dataset.scene = "prism";
     root.querySelector("small").textContent = "★  " + card.title + "  ★";
@@ -176,8 +187,8 @@
       lines = games[game++ % games.length];
     }
     photo.hidden = !memory;
-    const scenes = natureOnly ? [3,4,5] : [3,0,4,1,5,2];
-    setScene(queued || memory ? -1 : summoned ? 3+sceneNumber++%3 : scenes[sceneNumber++ % scenes.length]);
+    const scenes = natureOnly ? [3,4,5] : [6,3,0,7,4,1,5,2];
+    setScene(memory ? -1 : summoned ? 3+sceneNumber++%3 : scenes[sceneNumber++ % scenes.length]);
     summoned=false;
     root.dataset.scene = ["orbit", "tunnel", "prism"][turn % 3];
     root.querySelector("small").textContent = lines[0];
@@ -207,12 +218,15 @@
     else picker.click();
   });
 
-  const reelCommand = api && window.startReels?.(root, playing => {
+  function reelScene(playing,film) {
+    skyFilm = film;
+    if (!playing && root.classList.contains("sky-film")) setScene(-2);
     if (playing) setScene(-1);
     else if (!root.hidden && !queued && photo.hidden && !root.classList.contains("ceremony")) setScene(3 + sceneNumber % 3);
-  });
+  }
+  const reelCommand = api && window.startReels?.(root,reelScene);
   window.partyStage = {
-    ...(api ? {} : {preview: cue}),
+    ...(api ? {} : {preview: cue, reelScene}),
     remote(command) {
       if (reelCommand) reelCommand(command);
       if (command === "clear_local") {
@@ -244,6 +258,11 @@
     update(state, hidden) {
       const visible = !(hidden || state.now_playing || state.now_loading || state.now_playing_url);
       const singer = state.up_next && state.next_user || "";
+      const prompt=root.querySelector(".singer-cue");
+      prompt.hidden = !visible || !state.up_next;
+      prompt.textContent = state.autoplay === false ?
+        "Ready, "+(singer || "singer")+"? Tap Start on Home" :
+        "Starting soon  •  "+(singer || state.up_next || "");
       if (visible === !root.hidden && singer === next && queued === !!state.up_next) return;
       queued = !!state.up_next;
       root.classList.toggle("lobby", visible && !queued);

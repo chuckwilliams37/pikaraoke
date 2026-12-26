@@ -1134,3 +1134,40 @@ td {
 #reel-editor fieldset { min-width:0; }
 #reel-editor input, #reel-editor select { max-width:100%; }
 .reel-times { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; margin-bottom:.75rem; }
+#phone-guide { border:1px solid #7b8eff6e; background:linear-gradient(125deg,#202944,#261f3f); color:#f6f4ff; }
+#phone-guide summary { cursor:pointer; font-weight:750; }
+#phone-guide small { display:block; padding-left:2.35rem; color:#78e6dd; overflow-wrap:anywhere; }
+#phone-guide section > * { display:flex; width:100%; text-align:left; align-items:center; gap:.85rem;
+  background:none; color:#d8dcef; font:inherit; font-size:.92rem; border:0; border-top:1px solid #ffffff21; padding:.85rem 0; }
+#phone-guide section { margin-top:.9rem; }
+#phone-guide button:hover { background:#ffffff0c; }
+#phone-guide section span { flex:1; overflow-wrap:anywhere; }
+#phone-guide b { display:block; color:white; }
+#phone-guide .ph { color:#85e5e5; font-size:1.3rem; }
+#family-strip { margin:.45rem 0; background:#192539; border-radius:.8rem; }
+#family-strip button, #family-dialog section button {
+  cursor:pointer; border:none; font:inherit; color:#d6e4ff; background:transparent; min-height:44px;
+  padding:.52rem .8rem; overflow-wrap:anywhere;
+}
+#family-strip {position:sticky; top:0; z-index:28; box-shadow:0 4px 15px #10122540;}
+#family-strip header {display:grid; grid-template-columns:1fr 1fr; padding:.2rem;}
+#family-strip header button {padding:.38rem; font-size:.8rem; color:#c2cde5; min-width:0; border-radius:.65rem;}
+#family-strip header button:hover {background:#213653;}
+#family-strip header strong {display:block; color:#ffdb80; font-size:1rem;}
+#family-strip #family-select {border-left:1px solid #445270;}
+#family-strip #family-select strong {color:#81efe7;}
+#family-strip header strong::after {content:" ▾";font-size:.8em;}
+#family-turn:not([hidden]) {display:block;text-align:center;background:#292750;color:#ffdfa6;padding:.25rem .6rem;font-weight:bold;font-size:.9rem;overflow-wrap:anywhere;margin-bottom:.35rem;}
+#family-strip div:not(:empty) {max-height:6.7rem;overflow-y:auto;}
+#family-strip div:not(:empty) {display:flex; flex-wrap:wrap; padding:0 .5rem .5rem; gap:.4rem;}
+#family-strip div button {border-radius:.65rem; background:#313d57; font-size:.92rem;}
+#family-strip div [aria-pressed="true"] {background:#85f1e0;color:#092635;font-weight:750;}
+#family-strip button.family-next {box-shadow:0 0 0 2px #ffca4c;}
+#family-dialog { margin:auto; width:min(93vw,28rem); max-height:90dvh; overflow:auto; color:#f0f4ff; background:#161f33;
+  padding:1.4rem; border:1px solid #55607b; border-radius:1.2rem; }
+#family-dialog::backdrop {background:#080d1dd9;}
+#family-dialog section { margin:1rem 0; }
+#family-dialog section>div {display:flex;gap:.35rem;margin-bottom:.45rem;}
+#family-dialog section button:first-child {text-align:left; flex:1; background:#273951; border-radius:.55rem; color:#a8fff2; font-weight:bold;}
+#family-dialog section button+button {font-size:.85rem;}
+#family-dialog [data-roles] {color:#a8fff2;overflow-wrap:anywhere;}

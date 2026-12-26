@@ -149,6 +149,8 @@ def save():
             or type(clip.get("full")) is not bool
         ):
             abort(400)
+        if type(clip.get("sky", False)) is not bool:
+            abort(400)
         start, end, turn = (seconds(clip.get(k)) for k in ("start", "end", "turn"))
         if end and end <= start:
             abort(400)
@@ -159,6 +161,7 @@ def save():
                 "end": end,
                 "turn": turn,
                 "full": clip["full"],
+                **({"sky": True} if clip.get("sky") else {}),
             }
         )
     if current_app.extensions.get("drive_video", {}).get("running") or (
@@ -224,7 +227,14 @@ def _import_video(app, link, job):
                     "File saved. Sign in and check the rotation before adding it."
                 )
             data["clips"].append(
-                {"file": key, "start": 0, "end": 0, "turn": 30, "full": False}
+                {
+                    "file": key,
+                    "start": 0,
+                    "end": 0,
+                    "turn": 30,
+                    "full": False,
+                    "sky": True,
+                }
             )
             write_playlist(data)
             job.update(name=path.name, enabled=data["enabled"])

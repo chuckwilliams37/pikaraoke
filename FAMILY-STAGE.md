@@ -2,7 +2,19 @@
 
 [Install or update on a Mac with an existing library](mac/README.md)
 
-Open [party-preview.html](party-preview.html) locally for a silent demo with sample names and titles. It uses the files in this checkout. The preview skips the drum roll.
+Open [party-preview.html](party-preview.html) locally for a demo that starts muted with sample names and titles. It uses the files in this checkout. The preview skips the drum roll. Tap Jazz for music, again for bossa nova and again for silence. Try Your videos with local clips.
+
+## Sharing a phone
+
+1. Tap **Using phone** and choose or add the person holding it. A handoff sets both labels to that name. Tap **Selected singer** to add another stage name. Up to 20 names stay on this browser. Pick unique nicknames the whole room can see.
+2. Tap a name shortcut to change the selected singer while keeping the operator. Favorites, individual playback controls, Backstage invitations and votes follow that singer. Switching reloads the page, so save edits first.
+3. With multiple names, adding a song asks **Who’s singing this one?** Check the title and tap **Queue for** with the right name. This choice is for one song and leaves both labels alone. A filled host **Queue for singer** field overrides the picker. Clear that field to return to family choices.
+4. Check **On stage** and **Up next** across phone pages. Tap the turn banner for Home. With Autoplay off, select the waiting singer and tap **Start**. Either joined partner of an accepted Backstage duet can start it. The host can start any song. Lock the shared TV remote if guests should only start their own turns.
+5. In **Home → Backstage**, join individually or tap **Join all**. An envelope on a name means an invitation is waiting. Switch to that singer to accept or decline. **Home → What can I do now?** explains available actions during the show.
+
+These labels are for coordination. Anyone using the browser can switch names and read invitations. Sign out of host mode before handing the phone to a guest. **Forget** removes the shortcut and leaves the roster, preserving songs, history and favorites. Use **Edit active singer** only to rename a singer.
+
+Under **Settings → Queue**, Autoplay defaults to on. **Settings → Playback and audio → Delay before the next song (seconds)** accepts 0–99 seconds and defaults to 2. With Autoplay off, the next song waits for Start.
 
 ## On the karaoke machine
 
@@ -19,7 +31,7 @@ The public song ideas endpoint returns display titles from the same library gues
 
 ## When the queue is empty
 
-Leave the QR code visible to show **Scan to sing** and instructions for joining Wi-Fi, choosing a name and adding a song. The TV alternates three concert scenes with daylight, sunset and aurora over a mountain lake. On devices without WebGL2 the lighter animated trio, disco ball and piano take over. Set the screensaver timeout to zero for continuous scenes. Use PiKaraoke’s background music preference and volume for sound. No new soundtrack is bundled.
+Leave the QR code visible to show **Scan to sing** and instructions for joining Wi-Fi, choosing a name and adding a song. The TV alternates three concert scenes with three mountain lake scenes and two floating island scenes. On devices without WebGL2 the lighter animated trio, disco ball and piano take over. Set the screensaver timeout to zero for continuous scenes. Use PiKaraoke’s background music preference and volume for sound. The TV remote offers Lounge jazz (Moonlift), Bossa nova (Palm Deck) and Shuffle music. The two new instrumental tracks were generated with Sound. Music plays while waiting with an empty queue or for a manual start. Automatic countdowns stay quiet.
 
 ## Party selfies
 
@@ -32,10 +44,10 @@ Use this on a trusted network. Anyone who can reach the server can fetch approve
 
 ## Backstage on the phone
 
-Sign in as host with an admin password. From **Home → Backstage**, tap **Open Backstage**. Guests set a singer name using **Join in**, then choose **Join the party**. Keep Home visible to stay on the roster. A phone drops off after 90 seconds without a check-in. Backstage runs for up to four hours and resets when the active session changes or the server restarts. Use **Close Backstage** at the end. Guest photos have their own clearing control.
+Sign in as host with an admin password. From **Home → Backstage**, tap **Open Backstage**. Guests set a singer name using **Join in**, then choose **Join the party**. Keep Home visible to stay on the roster. Shared phones also check in while browsing with multiple saved singers. A phone drops off after 90 seconds without a check-in. Backstage runs for up to four hours and resets when the active session changes or the server restarts. Use **Close Backstage** at the end. Guest photos have their own clearing control.
 
 - **Nominate** suggests a song from the local library to another connected guest. **Ask for duet** puts both names on the invitation. Neither adds a song until the recipient taps **Accept & queue**. **Pass** dismisses it privately. An invite expires after five minutes or when someone drops off the roster. The normal queue limits apply. Duets use one combined performer name of up to 30 characters including the separator.
-- **Start air guitar round** lets volunteers tap **I’ll perform**. Give each player a few seconds, then ask everyone to vote. One vote per browser, no self-votes. **Finish voting** names all tied favorites. The latest round supplies the Air Guitar Hero awards. A new round clears the previous winners and draft. This is a party game, and clearing cookies can reset a browser’s identity.
+- **Start air guitar round** lets volunteers tap **I’ll perform**. Give each player a few seconds, then ask everyone to vote. One vote per joined singer, no self-votes. **Finish voting** names all tied favorites. The latest round supplies the Air Guitar Hero awards. A new round clears the previous winners and draft. This is a party game, and clearing cookies can reset a browser’s identity.
 
 ## Emcee and nightly awards
 
@@ -76,7 +88,7 @@ Developers can run `npm ci` and `npm run build:stage` to rebuild the offline bun
 1. Sign in as host on your phone and open **Home → Intermission videos**. Paste a Google Drive file link into **Google Drive video** and tap **Download & add**. Save any pending edits first. A link that permits downloads without signing in needs no account setup. For a private link, see [restricted Google Drive links](mac/README.md#restricted-google-drive-links). You can also copy files to **Karaoke Club Videos** inside your Mac home folder. Keep this folder separate from the songbook.
 2. Sign in as host with a password. On **Home → Intermission videos**, upload one or more files from the phone (up to 2 GiB each), or use **Add section** to choose from the Mac folder. Refresh Home after copying new files. H.264 MP4 is recommended. WebM and M4V depend on browser codec support. A missing or unplayable file gives way to the next turn.
 3. Choose a start, stop and time per turn in seconds, minutes:seconds or hours:minutes:seconds. Leave Start blank to begin at zero, Stop blank for the end of the video, and Per turn blank to keep playing until the section ends. Select **Full screen** to show the whole frame without captions or QR while the queue is empty. Otherwise the TV crops and dims the video behind the normal cards and selfies. Next-singer prompts take priority.
-4. Add more sections, order them with Earlier and Later, and set the time for normal scenes between turns (zero for continuous videos). Check **Play videos between songs** and tap **Save rotation**. Allow about five seconds for the TV to update. Keep the overlay enabled. Set the screensaver timeout to zero for uninterrupted lobby playback.
+4. Choose **Sky theater** for a floating screen, full screen for an unobstructed view, or neither for a background. Set the gap to zero with multiple sections to see the club crest sweep between turns while idle. Add more sections, order them with Earlier and Later, and set the time for normal scenes between turns (zero for continuous videos). Check **Play videos between songs** and tap **Save rotation**. Allow about five seconds for the TV to update. Keep the overlay enabled. Set the screensaver timeout to zero for uninterrupted lobby playback.
 5. Use **TV remote** to skip to the next video, pause/resume the rotation or switch the current turn between full screen and background. Guests get these controls when the host shares the remote. To stop sharing, uncheck **Play videos between songs** and save.
 
 ### Drive imports

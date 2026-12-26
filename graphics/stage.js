@@ -1,3 +1,5 @@
+import {lightshow,planet} from "./lightshow.js";
+import {skyway} from "./skyway.js";
 import {valley} from "./valley.js";
 // The same renderer moves between the idle stage and Lucky Points.
 // Coordinates use Y up. The central third stays open for TV captions.
@@ -19,7 +21,7 @@ function makeStage() {
   const lamp = color => new T.MeshBasicMaterial({color});
   const steel = enamel(0x241946), ink = enamel(0x060727), ivory = enamel(0xfff2df);
   const amber = enamel(gold), bulb = lamp(0xffefab);
-  const ball = new T.SphereGeometry(1, 24, 16);
+  const ball = new T.SphereGeometry(1, 48, 32);
   const block = new T.BoxGeometry();
   function place(parent, obj, x=0,y=0,z=0) {
     obj.position.set(x,y,z);
@@ -34,13 +36,13 @@ function makeStage() {
     return o;
   }
   function box(p,m,x,y,z,w,h,d,r=0) {
-    if (r) return mesh(p,new RoundedBoxGeometry(w,h,d,2,r),m,x,y,z);
+    if (r) return mesh(p,new RoundedBoxGeometry(w,h,d,5,r),m,x,y,z);
     const o = mesh(p,block,m,x,y,z);
     o.scale.set(w,h,d);
     return o;
   }
   function hoop(p,m,r,width,x=0,y=0,z=0) {
-    return mesh(p,new T.TorusGeometry(r,width,6,80),m,x,y,z);
+    return mesh(p,new T.TorusGeometry(r,width,12,144),m,x,y,z);
   }
   function star(p,m,r,x,y,z) {
     const outline = new T.Shape();
@@ -74,6 +76,7 @@ function makeStage() {
     const arc = hoop(stage,mat,8+i*.5,.048,0,-2,-6-i*2);
     arches.push(arc);
   }
+  const showLights=lightshow(scene,stage,palette,arches);
   const bar = new T.InstancedMesh(block, lamp(0xffffff), 64);
   const pose = new T.Object3D();
   for(let i=0;i<64;i++) bar.setColorAt(i,new T.Color().setHSL(.48+i/110,1,.56));
@@ -105,6 +108,8 @@ function makeStage() {
       eyes.push(orb(head,led,.39*d,.08,.718,.098,.19,.05));
       box(head,shell,1*d,0,0,.34,.81,.81,.16);
       box(head,amber,1.19*d,0,0,.13,.48,.48,.06);
+      for(let i=0;i<3;i++) orb(head,bulb,d*(.33+i*.084),-.188,.716,.024,.015,.012);
+      for(let j=0;j<3;j++) box(head,ink,d*1.263,.105*(j-1),0,.012,.034,.26);
       box(base,steel,.34*d,.58,0,.3,.75,.3,.12);
       box(base,ivory,.38*d,.21,.08,.58,.39,.86,.16);
       const arm = group(body,d*.62,.61,0);
@@ -114,6 +119,7 @@ function makeStage() {
         const mic = group(arm,0,-.82,.08);
         box(mic,steel,0,0,.23,.16,.16,.83,.07);
         orb(mic,amber,0,0,.71,.23);
+        for(let j=-2;j<=2;j++) hoop(mic,steel,.231-j*j*.008,.009,0,0,.71+j*.059);
       }
       arms.push(arm);
     }
@@ -126,6 +132,10 @@ function makeStage() {
       const tip = mesh(crown,new T.ConeGeometry(.27,.58,5),amber,i*.32,.21,0);
       tip.rotation.z=-i*.29;
       orb(crown,bulb,i*.4,.5,0,.066);
+    }
+    for(let j=0;j<12;j++){
+      const a=j*tau/12;
+      orb(base,j%2?bulb:led,1.58*Math.cos(a),-.17,1.58*Math.sin(a),.072);
     }
     const deck = mesh(base,new T.CylinderGeometry(1.49,1.7,.31,42),steel,0,-.15,0);
     hoop(deck,led,1.61,.044).rotation.x=Math.PI/2;
@@ -148,11 +158,11 @@ function makeStage() {
   const props = [];
   // Saturn with a belt of orbiting moons, a rotating vinyl record and a gold star.
   const saturn = group(stage);
-  orb(saturn,enamel(0xff6836),0,0,0,1.04);
+  const globe=planet();saturn.add(globe);
   for(let i=0;i<4;i++) hoop(saturn,lamp(palette[i]),1.28+i*.15,.052).rotation.x=1.22;
   for(let i=0;i<6;i++) orb(saturn,enamel(palette[i]),2.15*Math.cos(i*tau/6),0,2.15*Math.sin(i*tau/6),.13);
   const record=group(stage);
-  mesh(record,new T.CylinderGeometry(1.3,1.3,.17,64),steel).rotation.x=Math.PI/2;
+  mesh(record,new T.CylinderGeometry(1.3,1.3,.17,128),steel).rotation.x=Math.PI/2;
   for(let i=0;i<8;i++) hoop(record,lamp(i===7?pink:0x614199),.51+i*.11,.018,0,0,.09);
   orb(record,enamel(pink),0,0,.08,.48,.48,.08);
   orb(record,bulb,0,0,.18,.11);
@@ -160,6 +170,14 @@ function makeStage() {
   const medal=group(stage);
   star(medal,amber,1.29,0,0,0);
   hoop(medal,bulb,1.51,.05);
+  // Diamond studs and a chased gold rim.
+  for(let j=0;j<24;j++){
+    const a=j*tau/24;
+    orb(medal,j%3?amber:bulb,1.39*Math.cos(a),1.39*Math.sin(a),.09,j%3?.054:.092);
+  }
+  star(medal,bulb,.91,0,0,.21);
+  star(medal,enamel(0xff5a27),.65,0,0,.35);
+  for(let j=0;j<18;j++) hoop(record,lamp(0x403161),.54+j*.04,.006,0,0,.089);
   props.push(saturn,record,medal);
 
   const ribbons = new T.InstancedMesh(block,lamp(0xffffff),420);
@@ -169,21 +187,32 @@ function makeStage() {
   });
   ribbons.frustumCulled = bar.frustumCulled = false;
   scene.add(ribbons);
-  let outdoors,serial=0,forced=false;
+  let voyage, film, outdoors,serial=0,forced=false;
   let frame, last=0, parent, mode, power;
+  // Keep the GPU budget bounded on televisions with slow integrated graphics.
+  let quality=1, slowFrames=0, fastFrames=0;
   function draw(ms) {
     if (!canvas.isConnected || parent.hidden || parent.style.display==="none") return;
     frame=requestAnimationFrame(draw);
     if (ms-last<32 || document.hidden) return;
+    const dt=ms-last;
+    slowFrames=dt>57?slowFrames+1:0;
+    fastFrames=dt<39?fastFrames+1:0;
+    if (slowFrames>12) {quality=Math.max(.56,quality-.14);slowFrames=0;}
+    if (fastFrames>180) {quality=Math.min(1,quality+.07);fastFrames=0;}
     last=ms;
     const w=innerWidth,h=innerHeight;
-    const scale=Math.min(1,1440/w,900/h);
+    const scale=quality*Math.min(devicePixelRatio || 1,2560/w,1440/h,1.5);
     if (canvas.width!==Math.floor(w*scale) || canvas.height!==Math.floor(h*scale)) {
       renderer.setSize(w*scale,h*scale,false);
       camera.aspect=w/h;
       camera.updateProjectionMatrix();
     }
     const t=ms*.001, beat=t*(3.6+power*3.6);
+    if (mode>=6) {
+      voyage.draw(renderer,camera,t,mode===7?1:0,film);
+      return;
+    }
     if (mode>=3) {
       outdoors ??= valley();
       outdoors(renderer,camera,t,mode-3,serial,forced);
@@ -192,7 +221,7 @@ function makeStage() {
     camera.position.set(Math.sin(t*.42)*.7,1.1+Math.sin(t*.63)*.36,11.6+Math.cos(t*.54)*.42);
     camera.lookAt(0,-.25,0);
     const span=Math.min(6.1,camera.aspect*3.36);
-    stars.rotation.z=t*.013;
+    stars.rotation.z=t*.013;globe.rotation.y=t*.38;
     dancers.forEach(fn=>fn(t,beat,power,span,mode));
     props.forEach((p,i)=>{
       p.visible=i===mode;
@@ -223,9 +252,13 @@ function makeStage() {
       ribbons.setMatrixAt(i,pose.matrix);
     }
     ribbons.instanceMatrix.needsUpdate=true;
+    showLights(t,mode,power);
     renderer.render(scene,camera);
   }
-  return (target,sceneIndex,intensity,visitor)=>{
+  return (target,sceneIndex,intensity,visitor,video)=>{
+    if (sceneIndex>=6) voyage ??= skyway();
+    film=video;
+    voyage?.mount(video);
     serial++;
     forced=visitor;
     cancelAnimationFrame(frame);
@@ -241,14 +274,14 @@ function makeStage() {
 }
 
 let render;
-window.concert = (target, sceneIndex=-1, intensity=0, visitor=false) => {
+window.concert = (target, sceneIndex=-1, intensity=0, visitor=false, video=null) => {
   if (target && matchMedia("(prefers-reduced-motion: reduce)").matches) {
     render?.(null);
     return false;
   }
   try {
     if (target && render===undefined) render=makeStage();
-    render?.(target,sceneIndex,intensity,visitor);
+    render?.(target,sceneIndex,intensity,visitor,video);
     return !!render;
   } catch {
     render=null;

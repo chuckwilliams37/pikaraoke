@@ -64,7 +64,15 @@ window.initReelEditor = () => {
     full.type = "checkbox";
     full.checked = !!c.full;
     label.prepend(full);
-    row.append(times,label);
+    const skyLabel = node("label"," Sky theater");
+    const sky = document.createElement("input");
+    sky.type="checkbox";
+    sky.checked=!!c.sky;
+    skyLabel.prepend(sky);
+    skyLabel.className="mr-4";
+    sky.onchange = () => { if (sky.checked) full.checked=false; };
+    full.onchange = () => { if (full.checked) sky.checked=false; };
+    row.append(times,skyLabel,label);
     const buttons = node("div","","mt-2");
     function button(text,fn) {
       const b = node("button",text,"button is-small mr-2");
@@ -78,7 +86,7 @@ window.initReelEditor = () => {
     row.append(buttons);
     row.read = () => {
       const clip = {file:select.value,start:seconds(start.value),end:seconds(end.value),
-        turn:seconds(turn.value),full:full.checked};
+        turn:seconds(turn.value),full:full.checked,sky:sky.checked};
       if (clip.end && clip.end <= clip.start) throw Error("Stop must be later than start.");
       return clip;
     };
@@ -136,7 +144,7 @@ window.initReelEditor = () => {
     get("link").value = "";
     return follow(job);
   });
-  get("add").onclick = () => run(() => { add({turn:30}); return "Section added. Save when ready."; });
+  get("add").onclick = () => run(() => { add({turn:30,sky:true}); return "Section added. Save when ready."; });
   get("upload").onchange = e => run(async () => {
     const input = e.target;
     for (const file of input.files) {
@@ -146,7 +154,7 @@ window.initReelEditor = () => {
       files = (await request("edit")).files;
       const id = Object.keys(files).find(k => files[k] === result.name);
       for (const select of list.querySelectorAll("select")) select.add(new Option(result.name,id));
-      add({file:id,turn:30});
+      add({file:id,turn:30,sky:true});
     }
     input.value = "";
     return "Uploaded. Check your sections and save to share.";

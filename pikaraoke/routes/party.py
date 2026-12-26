@@ -21,6 +21,7 @@ from pikaraoke.lib.current_app import (
 from pikaraoke.lib.singer_manager import SINGER_NAME_MAX_LENGTH, normalize_name
 from pikaraoke.routes import controller
 from pikaraoke.routes.queue_api import _do_enqueue
+from pikaraoke.routes.reels import playlist
 from pikaraoke.routes.selfies import _room, _session
 
 party_bp = Blueprint("party", __name__, url_prefix="/api/party")
@@ -43,6 +44,8 @@ def _state():
             "active": False,
             "shared": False,
             "people": {},
+            "seats": {},
+            "duets": {},
             "invitations": {},
             "votes": {},
             "entrants": {},
@@ -221,23 +224,40 @@ def interact():
     action = data.get("action")
     state = _state()
     admin = is_admin() and get_admin_auth().is_password_set()
-    me = session.get("party_id")
+    device = session.get("party_id")
     people, invites = state["people"], state["invitations"]
+    seats = state["seats"]
     name = normalize_name(current_singer_name() or "")
-    if me in people and people[me]["name"] != name:
-        del people[me]
-        for key, invitation in list(invites.items()):
-            if me in (invitation["to"], invitation["sender"]):
-                del invites[key]
+    me = seats.get((device, name.casefold()))
+    if action == "forget":
+        profile = data.get("profile")
+        if not isinstance(profile, str):
+            abort(400)
+        token = seats.get((device, normalize_name(profile).casefold()))
+        people.pop(token, None)
+        return jsonify(ok=True)
     if action == "status":
-        if me in people:
-            people[me]["seen"] = monotonic()
+        # Polling on Home keeps all explicitly joined singers on this phone
+        # available. Only the active singer receives the invitation contents.
+        here = {token: p for token, p in people.items() if p["device"] == device}
+        for person in here.values():
+            person["seen"] = monotonic()
+        counts = Counter(
+            here[v["to"]]["name"] for v in invites.values() if v["to"] in here
+        )
         result = {
             "active": state["active"],
             "remote": is_admin() or state["shared"],
             "shared": state["shared"],
+            "videos": get_admin_auth().is_password_set() and playlist()["enabled"],
             "host": admin,
             "joined": me in people,
+            "family_inbox": dict(counts),
+            "duets": [
+                label
+                for label, pair in state["duets"].items()
+                if me in pair and me in people
+            ],
             "voting": state["voting"],
             "winners": state["winners"],
         }
@@ -270,17 +290,38 @@ def interact():
         return _remote(data.get("command"))
     if not state["active"]:
         return _error("Party closed.")
-    if action == "join":
-        if not name or len(name) > SINGER_NAME_MAX_LENGTH or "<" in name or ">" in name:
-            return _error("Use Join in to set a singer name first.")
-        if any(
-            k != me and p["name"].casefold() == name.casefold()
-            for k, p in people.items()
+    if "acting_as" in data and data["acting_as"] != name:
+        return _error("The singer changed. Refresh Home and try again.")
+    if action in ("join", "join_family"):
+        roster = data.get("names") if action == "join_family" else [name]
+        if (
+            not isinstance(roster, list)
+            or not 1 <= len(roster) <= 20
+            or not all(isinstance(n, str) for n in roster)
+        ):
+            return _error("Choose up to 20 singers.")
+        roster = [normalize_name(n) for n in roster]
+        if (
+            not name
+            or name not in roster
+            or any(
+                not n or len(n) > SINGER_NAME_MAX_LENGTH or "<" in n or ">" in n
+                for n in roster
+            )
+        ):
+            return _error("Use Family singers to set a nickname first.")
+        wanted = {n.casefold() for n in roster}
+        if len(wanted) != len(roster) or any(
+            p["device"] != device and p["name"].casefold() in wanted
+            for p in people.values()
         ):
             return _error("That name is already in the party. Choose another.")
-        if not me:
-            me = session["party_id"] = uuid4().hex
-        people[me] = {"name": name, "seen": monotonic()}
+        if not device:
+            device = session["party_id"] = uuid4().hex
+        for singer in roster:
+            token = seats.setdefault((device, singer.casefold()), uuid4().hex)
+            person = people.setdefault(token, {})
+            person.update(name=singer, seen=monotonic(), device=device)
         return jsonify(ok=True)
     if me not in people:
         return _error("Join the party again.")
@@ -291,7 +332,7 @@ def interact():
         state["entrants"][me] = name
     elif action == "vote" and state["voting"]:
         if key == me or key not in state["entrants"] or me in state["votes"]:
-            return _error("Pick someone else. One vote per browser.")
+            return _error("Pick someone else. One vote per singer.")
         state["votes"][me] = key
     elif action == "find":
         query = data.get("query")
@@ -341,6 +382,8 @@ def interact():
             if not ok:
                 invites[key] = invite
                 return _error(message)
+            if invite["duet"]:
+                state["duets"][name] = (invite["sender"], me)
         else:
             del invites[key]
     else:
@@ -358,6 +401,9 @@ def _remote(command):
         "photos",
         "score",
         "music",
+        "jazz",
+        "bossa",
+        "rotate_music",
         "cheer",
         "visitor",
         "reel_next",

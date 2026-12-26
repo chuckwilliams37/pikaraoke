@@ -6,6 +6,7 @@ window.startReels = (root, scene) => {
   try { saved = JSON.parse(localStorage.getItem(storage)) || {}; } catch {}
   let positions = saved.positions || {}, clips = [], index = 0, gap = 0;
   let remaining = 0, used = 0, film, last, stop, signature, full, paused = false;
+  let theater = false;
   let loading = false, ready = false, wait = 0, timestamp = performance.now();
   const key = c => [c.file,c.start,c.end].join("/");
   const current = () => clips[index];
@@ -24,7 +25,11 @@ window.startReels = (root, scene) => {
     const changed = active !== root.classList.contains("rolling");
     root.classList.toggle("rolling",active);
     root.classList.toggle("cinema",active && full && root.classList.contains("lobby"));
-    if (changed) scene(active);
+    const sky = !!(active && current()?.sky && !full && root.classList.contains("lobby"));
+    if (changed || theater !== sky) {
+      theater = sky;
+      scene(active,sky ? film : null);
+    }
   }
   function record() {
     if (!ready || !film || film.seeking) return;
@@ -43,7 +48,29 @@ window.startReels = (root, scene) => {
     old.load();
     show(false);
   }
-  function advance(ended, delay) {
+  let cutting=false, finishWipe, revealAt=0;
+  function advance(ended,delay,transition=false) {
+    if (cutting) return;
+    if (transition && clips.length===1 && delay===0 && ready) {
+      if (ended) {
+        positions[key(current())] = last = current().start;
+        film.currentTime = last;
+      }
+      used=0;
+      save();
+      return;
+    }
+    if (transition && window.clubWipe && root.classList.contains("rolling") &&
+        visible() && (clips.length>1 || delay>0) && !root.classList.contains("wiping")) {
+      cutting=true;
+      film.pause();
+      finishWipe=window.clubWipe(root,()=>{
+        revealAt=performance.now()+520;
+        cutting=false;
+        advance(ended,delay);
+      });
+      return;
+    }
     if (ended) positions[key(current())] = current().start;
     unload();
     index = (index+1) % clips.length;
@@ -70,7 +97,7 @@ window.startReels = (root, scene) => {
       v.currentTime = last;
       ready = true;
     };
-    v.onended = () => { if (v === film) advance(true,gap); };
+    v.onended = () => { if (v === film) advance(true,gap,true); };
     v.onplaying = () => { if (v === film && visible() && !paused) show(true); };
     v.src = api + "/media/" + c.file;
     root.prepend(v);
@@ -81,19 +108,22 @@ window.startReels = (root, scene) => {
     if (!current()) return;
     record();
     if (!visible() || paused) {
+      if (root.classList.contains("wiping")) finishWipe?.();
       if (film && !film.paused) { film.pause(); save(); }
       show(false);
       return;
     }
+    if (cutting) return;
     if (remaining > 0) { remaining = Math.max(0,remaining-dt); return; }
     if (!film) return load();
     if (ready && (last >= stop || (current().turn && used >= current().turn)))
-      return advance(last >= stop, gap);
+      return advance(last >= stop, gap,true);
     if (!ready || film.readyState < 2 || film.seeking) {
       if ((wait += dt) > 15) advance(false,Math.max(3,gap));
       return;
     }
     wait = 0;
+    if (now < revealAt && root.classList.contains("wiping")) return;
     if (film.paused) {
       const v = film;
       v.play().catch(() => { if (v === film && visible() && !paused) advance(false,5); });
@@ -108,7 +138,7 @@ window.startReels = (root, scene) => {
       const data = await res.json();
       const next = JSON.stringify(data);
       if (next === signature) return;
-      record(); save(); unload();
+      finishWipe?.(); record(); save(); unload();
       signature = next;
       clips = data.clips;
       gap = data.gap;
@@ -118,7 +148,7 @@ window.startReels = (root, scene) => {
       used = current() && key(current()) === saved.active ? saved.used || 0 : 0;
       remaining = Math.min(gap,saved.remaining || 0);
     } catch {
-      record(); save(); unload(); clips = []; signature = null;
+      finishWipe?.(); record(); save(); unload(); clips = []; signature = null;
     } finally { loading = false; }
   }
   refresh();
@@ -133,10 +163,10 @@ window.startReels = (root, scene) => {
   return command => {
     if (!current()) return;
     if (command === "reel_pause") paused = !paused;
-    if (command === "reel_next") { record(); advance(false,0); paused = false; }
+    if (command === "reel_next") { record(); advance(false,0,true); paused = false; }
     if (command === "reel_full") { full = !full; remaining = 0; paused = false; }
     if (["photos","nature","visitor","next"].includes(command)) {
-      record(); unload(); remaining = 10;
+      finishWipe?.(); record(); unload(); remaining = 10;
     }
     tick();
   };

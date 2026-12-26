@@ -33,6 +33,8 @@ window.initPartySelfies = function () {
       if (!response.ok) throw Error();
       const data = await response.json();
       if (current !== generation) return;
+      if (!panel.isConnected) return;
+      document.getElementById("phone-guide")?.update?.({gallery:{enabled:data.enabled,protected:data.protected}});
       const signature = JSON.stringify(data);
       if (signature === previous) return;
       previous = signature;

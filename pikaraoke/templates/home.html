@@ -1,4 +1,5 @@
 {% extends 'base.html' %} {% block scripts %}
+<script src="{{ url_for('static', filename='party-guide.js') }}"></script>
 <script src="{{ url_for('static', filename='reel-editor.js') }}"></script>
 <script src="{{ url_for('static', filename='backstage.js') }}"></script>
 <script src="{{ url_for('static', filename='selfies.js') }}"></script>
@@ -90,7 +91,7 @@
 		if (isAdmin) return true;
 		var me = getUserCookie();
 		if (!me || !user) return false;
-		return foldName(me) === foldName(user);
+		return foldName(me) === foldName(user) || (window.clubDuets || []).includes(user);
 	}
 
 	function foldName(name) {
@@ -102,6 +103,8 @@
 	// test on the payload: playing, loading (buffering), cued, or nothing.
 	function handleNowPlaying(np) {
 		lastNp = np;
+		window.clubFamily?.queue(np.next_user);
+		document.getElementById("phone-guide")?.update?.({np});
 		// Buffering before it starts; up_next already names the song behind it.
 		var loading = !!np.now_loading;
 		var playing = !loading && !!np.now_playing;

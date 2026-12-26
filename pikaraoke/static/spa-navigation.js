@@ -335,8 +335,10 @@
      * the name is typed again.
      */
     function logout() {
+        window.clubFamily?.replace(Cookies.get("user")||"",null);
         Cookies.remove('user', { path: window.pikaraokeConfig.cookiePath });
         window.clearCurrentUser();
+        window.clubFamily?.refresh();
         if (window.spaNavigation) {
             window.spaNavigation.rerender();
         }
@@ -360,6 +362,7 @@
             if (!resp || !resp.success) {
                 return;
             }
+            window.clubFamily?.replace(oldName,resp.name);
             const changed = window.setIdentity(resp.name);
             if (resp.action === 'renamed') {
                 window.showNotification(t.identityRenamed.replace('{name}', resp.name), 'is-success');

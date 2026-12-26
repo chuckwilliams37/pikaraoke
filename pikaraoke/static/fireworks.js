@@ -22,7 +22,7 @@ window.LuckyShow = (() => {
     delete panel.dataset.tier;
   }
   function burst(time, x, y, hue, shape) {
-    const count = 48+18*tier;
+    const count = 64+24*tier;
     const points = [];
     const tilt = Math.random()*tau;
     for(let i=0;i<count;i++){
@@ -42,7 +42,7 @@ window.LuckyShow = (() => {
     frame=requestAnimationFrame(paint);
     if (ms-last<24 || document.hidden) return;
     last=ms;
-    const scale=Math.min(1,1400/innerWidth);
+    const scale=Math.min(1.5,devicePixelRatio || 1,2560/innerWidth);
     const w=Math.round(innerWidth*scale),h=Math.round(innerHeight*scale);
     if(canvas.width!==w || canvas.height!==h) { canvas.width=w;canvas.height=h; }
     ctx.clearRect(0,0,w,h);
@@ -57,6 +57,23 @@ window.LuckyShow = (() => {
       }
       volley++;
       next=t+1.12-.72*power;
+    }
+    // Two fans of golden sparks arc away from the center at higher scores.
+    if (tier>=2 && t<5.8) {
+      ctx.lineCap="round";
+      for(let j=0;j<80*tier;j++){
+        const age=(j*.618+t*1.16)%1;
+        const direction=j%2?-1:1;
+        const x=w*(.5+.32*direction)+Math.sin(j*32.2)*h*.31*age;
+        const speed=.9+.59*Math.sin(j*5.73);
+        const y=h*(1.02-speed*age+1.18*age*age);
+        ctx.globalAlpha=(1-age)*.86;
+        ctx.strokeStyle=j%3?"#ffac23":"#fffbc2";
+        ctx.lineWidth=h*.003;
+        ctx.beginPath();ctx.moveTo(x,y);
+        ctx.lineTo(x-h*.017*Math.sin(j*32.2),y+h*.014*(speed-2.36*age));ctx.stroke();
+      }
+      ctx.globalAlpha=1;
     }
     for(const s of shells) {
       const age=t-s.time;

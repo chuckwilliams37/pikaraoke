@@ -1,3 +1,14 @@
+<details id="phone-guide" class="box mt-4">
+  <summary><i class="ph ph-compass"></i> What can I do now?<small></small></summary>
+  <section></section>
+  <div class="buttons mt-3">
+    <a class="button is-small" href="{{ url_for('files.browse') }}">Songbook</a>
+    <a class="button is-small" href="{{ url_for('search.search') }}">Search</a>
+    <a class="button is-small" href="{{ url_for('queue.queue') }}">Queue</a>
+    {% if admin %}<a class="button is-small" href="{{ url_for('settings.settings') }}">Settings</a>{% endif %}
+  </div>
+</details>
+<script>window.initPartyGuide();</script>
 <details class="box mt-4" id="tv-remote" hidden>
   <summary class="has-text-weight-bold">TV remote</summary>
   <p role="status" class="my-2"></p>

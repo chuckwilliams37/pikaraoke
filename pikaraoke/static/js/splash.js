@@ -20,6 +20,7 @@ let hlsInstance = null;
 let idleTime = 0;
 let screensaverTimeoutSeconds = PikaraokeConfig.screensaverTimeout;
 let bg_playlist = [];
+let clubTrack = null;
 // The track a teardown dropped the src for, so the playlist resumes its rotation
 // rather than restarting at the first track each time a song retires it.
 let lastBgMusicSong = null;
@@ -226,6 +227,7 @@ const clearCdgBackground = () => {
 };
 
 const getNextBgMusicSong = () => {
+  if (clubTrack) return clubTrack;
   // Fall back to the remembered track once a teardown has dropped the live src.
   let currentSong = getBackgroundMusicPlayer().getAttribute('src') || lastBgMusicSong;
   let nextSong = bg_playlist[0];
@@ -247,7 +249,7 @@ const playBGMusic = async (play) => {
   if (play) {
     if (PikaraokeConfig.disableBgMusic) return;
     if (!autoplayConfirmed) return;
-    if (bg_playlist.length === 0) return;
+    if (!clubTrack && bg_playlist.length === 0) return;
 
     if (!audio.getAttribute('src')) audio.setAttribute('src', getNextBgMusicSong());
 
@@ -884,7 +886,13 @@ const setupSocketEvents = () => {
   });
   socket.on("family_remote", (command) => {
     idleTime = 0;
-    if (command === "music") {
+    if (["jazz","bossa","rotate_music"].includes(command)) {
+      clubTrack = PikaraokeConfig.clubTracks[command] || null;
+      PikaraokeConfig.disableBgMusic = false;
+      $(getBackgroundMusicPlayer()).stop(true);
+      releaseBackgroundMusic();
+      if (shouldBackgroundMediaPlay()) playBGMusic(true);
+    } else if (command === "music") {
       PikaraokeConfig.disableBgMusic = !PikaraokeConfig.disableBgMusic;
       applyBackgroundMediaState();
     } else if (command === "score") {

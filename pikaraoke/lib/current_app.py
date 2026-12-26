@@ -62,7 +62,14 @@ def is_song_owner(song_user: str | None) -> bool:
     me = current_singer_name()
     if not me or not song_user:
         return False
-    return normalize_name(me).casefold() == normalize_name(song_user).casefold()
+    folded = normalize_name(me).casefold()
+    if folded == normalize_name(song_user).casefold():
+        return True
+    # Only an accepted duet designates two owners. A literal ampersand in
+    # an ordinary stage name must never give another singer access.
+    party = current_app.extensions.get("family_stage", {})
+    token = party.get("seats", {}).get((session.get("party_id"), folded))
+    return token in party.get("people", {}) and token in party.get("duets", {}).get(song_user, ())
 
 
 def get_karaoke_instance() -> Karaoke:

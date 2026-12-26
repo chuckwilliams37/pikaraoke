@@ -1,0 +1,31 @@
+<div id="family-strip">
+  <header>
+    <button type="button" aria-haspopup="dialog" id="phone-operator"><i class="ph ph-device-mobile"></i> Using phone <strong></strong></button>
+    <button type="button" aria-haspopup="dialog" id="family-select"><i class="ph ph-users-three"></i> Selected singer <strong></strong></button>
+  </header>
+  <a href="{{ url_for('home.home') }}" id="family-turn" hidden></a>
+  <div></div>
+</div>
+<dialog id="family-dialog" aria-labelledby="family-title">
+  <button type="button" data-close class="delete is-pulled-right" aria-label="Close"></button>
+  <h2 class="title is-5 mb-2" id="family-title"></h2>
+  <p data-roles class="mb-2"></p>
+  <p data-note></p>
+  <section></section>
+  <form>
+    <label for="family-nickname">Add a singer</label>
+    <div class="field has-addons mt-1">
+      <div class="control is-expanded"><input class="input" type="text" id="family-nickname" placeholder="Stage name" required autocomplete="off" maxlength="{{ singer_name_max_length }}"></div>
+      <button type="submit" class="button is-primary">Add</button>
+    </div>
+  </form>
+  <p role="status" class="has-text-warning"></p>
+  <div data-settings>
+    <p class="is-size-7 my-3">Anyone using this browser can switch singers and see their invitations. Switching keeps this phone’s host access.</p>
+    <button type="button" class="button is-small" data-edit>Edit active singer</button>
+    {% if session.get("admin") %}
+    <form method="post" action="{{ url_for('admin.logout') }}" class="mt-2"><button type="submit" class="button is-warning is-small">Sign out of host mode before handing over</button></form>
+    {% endif %}
+  </div>
+</dialog>
+<script src="{{ url_for('static',filename='family.js') }}"></script>

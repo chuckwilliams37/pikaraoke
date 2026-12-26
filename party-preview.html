@@ -5,7 +5,8 @@
 <link rel="stylesheet" href="pikaraoke/static/score.css">
 <style>
 body {margin:0;background:#07051b;font:16px system-ui}
-nav {position:fixed;bottom:5%;width:100%;text-align:center;z-index:12}
+nav {position:fixed;bottom:1.5%;width:100%;text-align:center;z-index:12;display:flex;flex-wrap:wrap;gap:.28rem;justify-content:center}
+nav button {font-size:clamp(12px,1vw,17px);padding:.58em .8em}
 button {font:inherit;color:white;padding:.7em 1em;border-radius:2em;background:#170e36;border:1px solid #8782aa;cursor:pointer}
 button:hover {background:#693b94}
 * {box-sizing:border-box}
@@ -21,6 +22,8 @@ button:hover {background:#693b94}
 <div id="score-review-text"></div>
 <canvas id="fireworks"></canvas>
 </div>
+<input hidden id="movie-picker" type="file" multiple accept="video/mp4,video/webm">
+<audio id="lounge"></audio>
 <nav>
 <button onclick="show({})">Open mic</button>
 <button onclick="show({up_next:'Demo',next_user:'Sam'})">Next singer</button>
@@ -28,7 +31,10 @@ button:hover {background:#693b94}
 <button onclick="photos(false)">Choose photos</button>
 <button onclick="photos(true)">Clear photos</button>
 <button onclick="ceremony()">Nightly awards</button>
-<button onclick="partyStage.remote('next')">Next scene</button>
+<button onclick="show({});partyStage.remote('next')">Next scene</button>
+<button onclick="document.querySelector('#movie-picker').click()">Your videos</button>
+<button onclick="transition()">Club wipe</button>
+<button onclick="music(this)">♫ Jazz</button>
 <button onclick="award(98)">Jackpot</button>
 </nav>
 <script>
@@ -40,6 +46,7 @@ const scoreReviews = {
  high:["Your fan club needs a bigger couch."]
 };
 </script>
+<script src="pikaraoke/static/club-wipe.js"></script>
 <script src="pikaraoke/static/stage-scenes.js"></script>
 <script src="pikaraoke/static/party.js"></script>
 <script src="pikaraoke/static/concert.js"></script>
@@ -47,7 +54,51 @@ const scoreReviews = {
 <script src="pikaraoke/static/score.js"></script>
 <script>
 const panel=document.querySelector('#score');
+const stage=document.querySelector('#party');
+const tracks=["pikaraoke/static/music/Moonlift.mp3","pikaraoke/static/music/Palm-Deck.mp3"];
+let track=0, movie, urls=[], pick=0, wipe;
+function music(button) {
+ const audio=document.querySelector('#lounge');
+ audio.pause();
+ if(track<2) {audio.src=tracks[track];audio.volume=.48;audio.loop=true;audio.play();}
+ button.textContent=["♫ Bossa","Music off","♫ Jazz"][track];
+ track=(track+1)%3;
+}
+function endMovie() {
+ if(!movie)return;
+ movie.pause();movie.remove();movie=null;
+ stage.classList.remove("rolling");
+ partyStage.reelScene(false,null);
+}
+function screenMovie() {
+ endMovie();
+ const v=movie=document.createElement("video");
+ v.muted=true;v.playsInline=true;v.className="club-reel";
+ v.src=urls[pick++%urls.length];
+ stage.prepend(v);
+ v.onplaying=()=>{
+   if(v!==movie)return;
+   stage.classList.add("rolling"); partyStage.reelScene(true,v);
+ };
+ v.onended=()=>{if(movie===v)transition()};
+ v.play().catch(()=>{if(v===movie){endMovie();alert("Try an H.264 MP4 or WebM file.")}});
+}
+function transition(){
+ if(stage.hidden)show({});
+ if(stage.classList.contains("wiping")) return;
+ wipe=window.clubWipe(stage,()=>movie?screenMovie():partyStage.remote("next"));
+}
+document.querySelector('#movie-picker').onchange=e=>{
+ if(!e.target.files.length)return;
+ show({});
+ urls.forEach(url=>URL.revokeObjectURL(url));
+ urls=Array.from(e.target.files,file=>URL.createObjectURL(file));
+ pick=0;
+ screenMovie();
+ e.target.value="";
+};
 function show(state) {
+ wipe?.();endMovie();
  partyStage.preview({show:null,banter:[],voting:false});
  LuckyShow.stop();
  panel.hidden=true;
@@ -67,6 +118,7 @@ function photos(shiftKey) {
  document.dispatchEvent(new KeyboardEvent('keydown',{key:'p',shiftKey}));
 }
 function award(value) {
+ wipe?.();endMovie();
  partyStage.update({},true);
  const n=value ?? getScoreValue();
  panel.hidden=false;

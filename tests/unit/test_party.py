@@ -8,6 +8,7 @@ from flask import Flask
 from flask_babel import Babel
 
 from pikaraoke.lib.auth import install_auth_gate
+from pikaraoke.routes.controller import controller_bp
 from pikaraoke.routes.party import party_bp
 from pikaraoke.routes.selfies import selfies_bp
 from tests.conftest import StubAdminAuth
@@ -39,6 +40,7 @@ def room():
     k.singer_manager.get_saved_key.return_value = 0
     k.queue_manager.enqueue.return_value = [True, "queued"]
     Babel(app)
+    app.register_blueprint(controller_bp)
     app.register_blueprint(party_bp)
     app.register_blueprint(selfies_bp)
     install_auth_gate(app)
@@ -172,3 +174,48 @@ def test_shared_remote_without_roster_and_host_lock(broadcast, transport, room):
     assert send(guest, "remote", command="wake").status_code == 200
     assert send(host, "close", True).status_code == 200
     assert send(guest, "remote", command="wake").status_code == 403
+
+
+@patch("pikaraoke.routes.queue_api.broadcast_event")
+def test_family_phone_separate_seats(broadcast, room):
+    host, a, b, _, k = room
+    assert send(a, "join_family", names=["Alice", "Bob"]).status_code == 409
+    assert send(a, "join_family", names=["Alice", "Jo"]).status_code == 200
+    joined = send(a, "status").json
+    jo = next(token for token, name in joined["others"].items() if name == "Jo")
+    song = next(iter(send(a, "find", query="secret").json["matches"]))
+    assert send(a, "invite", id=jo, song=song, duet=True).status_code == 200
+    signed = send(a, "status").json
+    assert signed["family_inbox"] == {"Jo": 1} and not signed["inbox"]
+    assert send(b, "status").json["family_inbox"] == {}
+    a.set_cookie("user", "Jo")
+    assert send(a, "status").json["joined"]
+    invite = send(a, "status").json["inbox"][0]
+    assert send(a, "accept", id=invite["id"], acting_as="Alice").status_code == 409
+    assert send(a, "accept", id=invite["id"], acting_as="Jo").status_code == 200
+    k.queue_manager.enqueue.assert_called_once_with(
+        "/music/private.mp4", "Alice & Jo", semitones=0
+    )
+    k.queue_manager.queue = [{"user": "Alice & Jo"}]
+    assert a.post("/api/play").status_code == 200
+    assert b.post("/api/play").status_code == 403
+    k.queue_manager.queue = [{"user": "Bob & Jo"}]
+    assert a.post("/api/play").status_code == 403
+    send(host, "contest", True)
+    send(a, "enter")
+    a.set_cookie("user", "Alice")
+    assert send(a, "vote", id=jo).status_code == 200
+    send(a, "enter")
+    a.set_cookie("user", "Jo")
+    entrants = send(a, "status").json["entrants"]
+    alice = next(t for t, n in entrants.items() if n == "Alice")
+    assert send(a, "vote", id=alice).status_code == 200
+    assert send(a, "leave").status_code == 200
+    assert send(a, "join").status_code == 200
+    assert send(a, "vote", id=alice).status_code == 409
+    send(b, "forget", profile="Jo")
+    assert send(a, "status").json["joined"]
+    send(a, "forget", profile="Jo")
+    assert not send(a, "status").json["joined"]
+    a.set_cookie("user", "Alice")
+    assert send(a, "status").json["joined"]

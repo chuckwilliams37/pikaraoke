@@ -321,6 +321,7 @@
     window.setIdentity = function (name) {
       var changed = getUserCookie() !== name;
       Cookies.set("user", name, { expires: 3650, path: window.pikaraokeConfig.cookiePath });
+      window.clubFamily?.remember(name);
       window.setCurrentUser(name);
       return changed;
     };
@@ -330,12 +331,15 @@
     // dialog (which writes the cookie). Rejects on dismissal, so nothing queues.
     // ignoreKjField skips the field for a favourite, which belongs to this
     // device's cookie singer -- the identity its stars are drawn from.
-    function resolveSinger(ignoreKjField) {
+    function resolveSinger(ignoreKjField, track) {
       var d = $.Deferred();
       // Non-admins have no field; trim guards a stray space stored as a name.
       var singer = ($("#singer-name").val() || "").trim();
       if (singer && !ignoreKjField) {
         return d.resolve(singer);
+      }
+      if (!ignoreKjField && window.clubFamily?.names().length > 1) {
+        return window.clubFamily.choose(track);
       }
       var user = getUserCookie();
       if (user) {
@@ -525,11 +529,15 @@
     // proxy retry cannot queue a song unasked. Shared by the add links and the
     // row-options modal, so the two cannot drift.
     window.enqueueSong = function (encodedPath) {
-      resolveSinger().done(function (name, changed) {
+      var title = "";
+      try {
+        title = decodeURIComponent(encodedPath).split(/[\\/]/).pop().replace(/\.[^.]+$/, "");
+      } catch {}
+      resolveSinger(false, title).done(function (name, changed) {
         var body = "song_to_add=" + encodedPath + "&song_added_by=" + encodeURIComponent(name);
         $.post(window.pikaraokeConfig.enqueueUrl, body, function (data) {
           // {# MSG: Notification shown after trying to add a song to the queue. The song name comes after this string. #}
-          showNotification(data.success[1], data.success[0] ? "is-success" : "is-danger");
+          showNotification((data.success[0] ? "Queued for " + name + " · " : "") + data.success[1], data.success[0] ? "is-success" : "is-danger");
           if (changed && window.spaNavigation) {
             window.spaNavigation.rerender();
           }
@@ -926,6 +934,7 @@
         </div>
       </div>
     </nav>
+    {% include "partials/family.html" %}
 
     {% set session_name = active_session_name() or '' %}
     {# Always in the DOM, hidden when empty, so setSessionRibbon() can show and

@@ -1,5 +1,6 @@
 window.initBackstage = function () {
   const root = document.getElementById("party-tools");
+  const actor = getUserCookie() || "";
   const part = name => root.querySelector(`[data-part="${name}"]`);
   const api = window.pikaraokeConfig.basePath + "/api/";
   const message = text => { part("status").textContent = text; };
@@ -24,7 +25,7 @@ window.initBackstage = function () {
   async function call(endpoint, action, data = {}) {
     const response = await fetch(api + "party/" + endpoint, {
       method: "POST", headers: {"Content-Type":"application/json", "X-Party":"1"},
-      body: JSON.stringify({action, ...data})
+      body: JSON.stringify({action, acting_as:actor, ...data})
     });
     const result = await response.json();
     if (!response.ok) throw Error(result.error || "Please refresh and try again.");
@@ -112,8 +113,9 @@ window.initBackstage = function () {
   function renderRemote(s) {
     remote.hidden = !s.remote;
     const grid = remote.querySelector(".remote-grid");
-    if (grid.dataset.host === String(s.host)) return;
-    grid.dataset.host = String(s.host);
+    const flags = [s.host,s.videos].join("-");
+    if (grid.dataset.host === flags) return;
+    grid.dataset.host = flags;
     const report = remote.querySelector("[role=status]");
     grid.replaceChildren();
     const actions = [
@@ -134,10 +136,14 @@ window.initBackstage = function () {
       ["reel_next","Next video","film-strip"],
       ["reel_full","Video full / back","corners-out"],
       ["reel_pause","Pause / resume video","pause-circle"],
-      ["cheer","Fireworks","confetti"]
+      ["cheer","Fireworks","confetti"],
+      ["jazz","Lounge jazz","piano-keys"],
+      ["bossa","Bossa nova","guitar"],
+      ["rotate_music","Shuffle music","shuffle"]
     ];
     if (s.host) actions.push(["clear_local","Clear TV photos","trash"]);
     for (const [command,label,icon] of actions) {
+      if (!s.videos && command.startsWith("reel_")) continue;
       const control = button(label,async () => {
         if (["skip","restart","higher","lower","clear_local"].includes(command) &&
             !confirm(label + " on the shared TV?")) return;
@@ -179,7 +185,13 @@ window.initBackstage = function () {
   }
 
   function render(s) {
+    const duets = s.duets || [];
+    if (JSON.stringify(duets)!==JSON.stringify(window.clubDuets||[])) {
+      window.clubDuets=duets;
+      if (typeof lastNp!=="undefined" && lastNp) handleNowPlaying(lastNp);
+    }
     renderRemote(s);
+    window.clubFamily?.status(s);
     root.hidden = !s.host && !s.active;
     if (!s.host || !s.active) clearDraft();
     renderHost(s);
@@ -193,6 +205,16 @@ window.initBackstage = function () {
       (s.voting ? " · Air guitar live" : "");
     if (!s.active) return;
     if (s.winners.length) contest.append(element("h4", "Air Guitar Hero · " + s.winners.join(" & ")));
+    const family=window.clubFamily?.names() || [];
+    if (family.length>1 && actor) {
+      join.append(button("Join all "+family.length+" singers",()=>{
+        if (confirm("Show these stage names to everyone in Backstage? "+family.join(", ")))
+          return act("join_family",{names:family},"Family joined! Tap a name above to switch.");
+      }));
+      for(const [who,count] of Object.entries(s.family_inbox||{})){
+        if(who!==actor) join.append(element("p",who+" has "+count+" invitation(s). Tap their name above to answer."));
+      }
+    }
     if (!s.joined) {
       join.append(element("p", "Share your singer name with the room to vote and receive invitations. Keep Home open to stay connected."),
         button("Join the party", () => act("join"), true));
@@ -201,7 +223,7 @@ window.initBackstage = function () {
     join.append(element("h4", "Playing as " + s.name), button("Leave roster", () => act("leave")));
     for (const invite of s.inbox) {
       inbox.append(element("p", invite.sender + (invite.duet ? " wants a duet on " : " nominates you for ") + invite.title),
-        button("Accept & queue", () => act("accept", {id:invite.id}, "Added to queue!"), true),
+        button("Accept & queue for "+s.name, () => act("accept", {id:invite.id}, "Added to queue!"), true),
         button("Pass", () => act("decline", {id:invite.id}, "Passed privately.")));
     }
     const person = part("person"), previous = person.value;
@@ -212,7 +234,7 @@ window.initBackstage = function () {
     else join.append(element("p", "Waiting for another guest to join…"));
     if (s.voting) {
       contest.append(element("h4", "Air guitar showdown"),
-        element("p", "Play an imaginary solo, then vote for your favorite. One vote per browser."));
+        element("p", "Play an imaginary solo, then vote for your favorite. One vote per singer."));
       if (!s.entered) contest.append(button("I’ll perform", () => act("enter")));
       if (s.voted) contest.append(element("p", "Vote locked in!"));
       else for (const [id,name] of Object.entries(s.entrants)) {
@@ -227,6 +249,7 @@ window.initBackstage = function () {
     const data = await call("phone","status");
     if (id !== generation || !root.isConnected) return;
     const signature = JSON.stringify(data);
+    document.getElementById("phone-guide")?.update?.({party:data});
     if (signature !== previous) render(data);
     previous = signature;
   }
@@ -244,7 +267,11 @@ window.initBackstage = function () {
     return act("invite", {id:part("person").value, song:part("songs").value, duet}, "Invitation sent.");
   }
   part("send").append(button("Nominate", () => invite(false)), button("Ask for duet", () => invite(true)));
-  const poll = () => refresh().catch(() => message("Reconnecting…"));
+  const poll = () => refresh().catch(() => {
+    if (!root.isConnected) return;
+    document.getElementById("phone-guide")?.update?.({party:null});
+    message("Reconnecting…");
+  });
   poll();
   const timer = setInterval(() => {
     if (!root.isConnected) clearInterval(timer);
