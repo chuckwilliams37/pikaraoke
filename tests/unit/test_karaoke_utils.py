@@ -343,6 +343,7 @@ class TestRestart:
         pc.now_playing_filename = path
         pc.now_playing_user = "Alice"
         pc.now_playing_transpose = 3
+        pc.queue_phone = "original-phone"
         pc.is_playing = True
 
         result = k.restart()
@@ -350,6 +351,8 @@ class TestRestart:
         assert result is True
         assert k.queue_manager.queue[0]["file"] == path
         assert k.queue_manager.queue[0]["semitones"] == 3
+        assert k.queue_manager.queue[0].phone == "original-phone"
+        assert pc.queue_phone is None
         assert pc.skipped_reasons == ["restart"]
 
     def test_restart_replays_in_place_when_autoplay_on(self, mock_karaoke_with_songs):

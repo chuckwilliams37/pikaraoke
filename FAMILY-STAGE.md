@@ -2,7 +2,7 @@
 
 [Install or update on a Mac with an existing library](mac/README.md)
 
-Open [party-preview.html](party-preview.html) locally for a demo that starts muted with sample names and titles. It uses the files in this checkout. The preview skips the drum roll. Tap Jazz for music, again for bossa nova and again for silence. Try Your videos with local clips.
+Open [party-preview.html](party-preview.html) locally for a demo that starts muted with sample names and titles. It uses the files in this checkout. The preview skips the drum roll. Tap Jazz for music, again for bossa nova and again for silence. Try Your videos with local clips. **Geek Mode demo** uses sample results and never opens a mic.
 
 ## Sharing a phone
 
@@ -35,7 +35,7 @@ When adding a feature, include its current options in the phone guide and test t
 
 Cards change every ten seconds during idle time. The queue supplies the next singer's display name. When nobody is next, the TV alternates group games and song ideas. A selected photo gets every third turn. The TV samples up to eight titles about once per idle minute and when returning from longer playback. Newly indexed songs become eligible automatically. A refresh of the TV is unnecessary. Title selection is random, so a new addition may take several rounds to appear.
 
-The public song ideas endpoint returns display titles from the same library guests can browse. Review filenames and queue nicknames before family nights. There is no automatic content filter. The display uses no microphone, automatic camera access or personal photo service. The optional AI drafting feature is described below. Scores are random and measure no aspect of anyone's voice. Reduced motion follows the TV browser's system preference.
+The public song ideas endpoint returns display titles from the same library guests can browse. Review filenames and queue nicknames before family nights. There is no automatic content filter. The TV only asks for a microphone for a singer’s optional [Geek Mode](#geek-mode) turn. It never opens the camera or connects automatically to a personal photo service. The optional AI drafting feature is described below. Scores are random and measure no aspect of anyone's voice. Reduced motion follows the TV browser's system preference.
 
 ## When the queue is empty
 
@@ -123,6 +123,34 @@ Christmas is the first optional theme. For each new scene, include attachment po
 
 To add another holiday, register its ID and label in `SEASONS` in `pikaraoke/routes/party.py`. The phone builds its choices from that list. Register the matching module in `graphics/seasons.js`. Its concert, valley and skyway functions use `attach(parent)` for removable props and return a frame callback. Draw only inside these groups or override colors and poses that the base scene resets every frame. Add a static fallback in `score.css`, expose the new option in the standalone preview, and rebuild with `npm run build:stage`. Check the TV guide, singer cues, video, scores and reduced motion with each new theme.
 
+## Geek Mode
+
+**Off by default.** The host offers it for the current Backstage session. Each solo singer chooses separately for each song. Lucky Points always come from the same random draw. Neither the points nor the emcee use the estimates.
+
+1. Choose the singing microphone as the Mac browser’s default input. A direct USB mic or an isolated vocal input works best. Use the Club’s local TV window on the Mac. In a separate browser use [the local player](http://127.0.0.1:5555/splash) and keep it visible. Use one TV window for this feature.
+2. Sign in as host on the phone and open **Home → Backstage → Open Backstage** or **Open with remote locked**. Tap **Offer Geek Mode**. This makes the choice available without opening the mic.
+3. Queue a solo. On the same phone and browser select the singer who is on stage. When the song plays, open **Home → Geek Mode** or search for “Geek” in **What can I do now?** Pick English or Español. Ask the singer and anyone near the mic before starting. On a shared phone, confirm with the named singer.
+4. Leave the TV box unchecked for phone-only results. To share the three highlights and badge, check **Also show my highlights on TV with Lucky Points**. Tap **Start for** with the singer’s name. Approve the Mac browser and system microphone prompt if asked. Keep Home visible and the screen awake.
+5. Check the mic indicator on the TV. Pause releases the mic until the song resumes. **Stop & discard**, clicking the indicator, switching singers, leaving Home, locking the phone, losing contact, skipping or restarting cancels analysis. If the phone silently loses contact, the TV stops after about six seconds. A host can turn Geek Mode off for everyone.
+6. When the song ends, tap **Reveal for** on the phone to see private results. A shared phone has no individual PINs. Anyone holding it can tap Reveal. Tap **Clear** before handing it over. Results disappear after 90 seconds or sooner when another song starts or you leave. With Lucky Points off, only the phone gets results. Accepted duets, automatic random songs and requests without an originating phone are excluded.
+
+### What the numbers mean
+
+The TV estimates the pitch of steady sounds in short windows and counts holds of about a quarter second or more. With less than 1.2 seconds of steady tones it skips the badge. A band, another singer or a nearby speaker can change the estimates. No reference melody is used, so this cannot judge tuning, lyrics, singing quality or a person’s full vocal range.
+
+| On the phone | How to read it |
+| --- | --- |
+| Note range | Lowest to highest stable note detected during this turn |
+| Longest hold | Longest stretch near a single pitch |
+| Signature note | Note with the most total steady time, including repeats |
+| Different notes | Number of distinct stable pitches rounded to semitones |
+| Steady tones | Combined time in steady holds |
+| Semitone span | Distance between low and high notes. Twelve is one octave |
+
+The first three can appear with the fireworks. Badges include **Octave explorer** for a span of at least twelve semitones and **Note collector** for eight or more distinct notes. The card shows one badge per turn.
+
+**Privacy.** The TV browser analyzes live sound on the Mac. The app saves no recording, transcript or sequence of notes. It relays six final numbers through the local karaoke server to the requesting phone tab. It keeps no result history and sends nothing to AI. Use your trusted Wi-Fi. The indicators show when the mic is active even if results are private. This feature uses the default browser input independently of PiKaraoke’s optional microphone passthrough.
+
 ## Visuals and surprises
 
 Lucky Points are random. The five tiers begin at 0, 30, 60, 80 and 95. Higher scores bring faster dancing, more confetti and denser firework volleys. Reduced motion turns off the 3D and fireworks. Keep an eye on the tree line when the party is quiet.
@@ -161,4 +189,4 @@ The TV browser stores progress locally for each file and range. Use the same bro
 
 1. **Family Game Night** is the first priority for ages 7–16. The four cooperative games are ready for rehearsal. Future ideas include spotting visitors inside the actual 3D landscape and optional secret missions.
 2. **Talking emcee** is ready for a Mac rehearsal. Verify the installed voices, permission to say names and the optional OpenAI connection before the party.
-3. **Geek Mode** is planned. Each singer would opt in for a song and choose a private result on the phone or a TV card alongside Lucky Points. Keep range and pitch observations separate from the random draw. Shared phones need a privacy check before revealing results. No audio analysis or recording has been added.
+3. **Geek Mode** is ready for a Mac rehearsal. Test the chosen input with a solo before the party, including a pause and a private result.

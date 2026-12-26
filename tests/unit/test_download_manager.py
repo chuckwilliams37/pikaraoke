@@ -333,7 +333,7 @@ class TestDownloadManagerExecuteDownload:
         download_manager._execute_download(make_request(enqueue=True, user="TestUser"))
 
         queue_manager.enqueue.assert_called_once_with(
-            "/songs/Song---dQw4w9WgXcQ.mp4", "TestUser", log_action=False
+            "/songs/Song---dQw4w9WgXcQ.mp4", "TestUser", log_action=False, phone=None
         )
 
     @patch("flask_babel._", side_effect=lambda x: x)
@@ -919,4 +919,4 @@ class TestDownloadManagerSpecialCharacters:
             )
         )
 
-        queue_manager.enqueue.assert_called_once_with(file_path, "TestUser", log_action=False)
+        queue_manager.enqueue.assert_called_once_with(file_path, "TestUser", log_action=False, phone=None)

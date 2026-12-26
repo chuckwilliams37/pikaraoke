@@ -778,6 +778,7 @@
      * Cleanup old page resources before loading new content
      */
     function cleanupOldPage() {
+        document.getElementById("geek-mode")?.cleanup?.();
         // Remove old event handlers on elements that will be replaced
         $(config.contentSelector).off();
 

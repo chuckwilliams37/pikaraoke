@@ -6,7 +6,7 @@ from flask_smorest import Blueprint
 from marshmallow import Schema, ValidationError, fields, validate, validates_schema
 
 from pikaraoke.lib.auth import public
-from pikaraoke.lib.current_app import get_karaoke_instance
+from pikaraoke.lib.current_app import get_karaoke_instance, queue_phone
 from pikaraoke.lib.singer_manager import SINGER_NAME_MAX_LENGTH
 from pikaraoke.lib.youtube_dl import canonical_youtube_url, get_stream_url
 
@@ -81,6 +81,9 @@ def download(form):
     queue = form.get("queue", False)
 
     # Queue the download (processed serially by the download worker)
-    k.download_manager.queue_download(song, queue, user, title)
+    if queue:
+        k.download_manager.queue_download(song, queue, user, title, phone=queue_phone())
+    else:
+        k.download_manager.queue_download(song, queue, user, title)
 
     return jsonify({"status": "ok"})

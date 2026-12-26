@@ -12,6 +12,9 @@ button {font:inherit;color:white;padding:.7em 1em;border-radius:2em;background:#
 button:hover {background:#693b94}
 button[aria-pressed="true"] {background:#05604b;color:#fff4c8;border-color:#ffc854}
 * {box-sizing:border-box}
+#exit-geek{display:none;position:fixed;right:1vw;top:1vh;z-index:13;font-size:clamp(11px,1.1vw,17px)}
+#score.with-geek ~ nav {display:none}
+#score.with-geek ~ #exit-geek {display:block}
 @media(max-width:1000px) {
   nav{bottom:1.5%;padding:0 1vw}
   button{font-size:clamp(11px,1.5vw,14px);padding:.48em .6em;margin:.12em}
@@ -22,14 +25,17 @@ button[aria-pressed="true"] {background:#05604b;color:#fff4c8;border-color:#ffc8
 <div id="your-score-text">Lucky points · Random draw</div>
 <div id="score-number-text"></div>
 <div id="score-review-text"></div>
+<aside id="geek-reveal" hidden></aside>
 <canvas id="fireworks"></canvas>
 </div>
 <input hidden id="movie-picker" type="file" multiple accept="video/mp4,video/webm">
 <audio id="lounge"></audio>
+<button id="exit-geek" onclick="show({})">✕ Close demo</button>
 <nav>
 <button onclick="show({})">Open mic</button>
 <button onclick="show({up_next:'Demo',next_user:'Sam'})">Next singer</button>
 <button onclick="award()">Lucky draw</button>
+<button onclick="geekDemo()">Geek Mode demo</button>
 <button onclick="photos(false)">Choose photos</button>
 <button onclick="photos(true)">Clear photos</button>
 <button onclick="ceremony()">Nightly awards</button>
@@ -57,6 +63,7 @@ const scoreReviews = {
 <script src="pikaraoke/static/party.js"></script>
 <script src="pikaraoke/static/concert.js"></script>
 <script src="pikaraoke/static/fireworks.js"></script>
+<script src="pikaraoke/static/geek.js"></script>
 <script src="pikaraoke/static/score.js"></script>
 <script>
 const panel=document.querySelector('#score');
@@ -107,6 +114,7 @@ function show(state) {
  wipe?.();endMovie();
  partyStage.preview({show:null,banter:[],voting:false});
  LuckyShow.stop();
+ clearGeekHighlights();
  panel.hidden=true;
  partyStage.update(state,false);
 }
@@ -123,7 +131,12 @@ function photos(shiftKey) {
  show({});
  document.dispatchEvent(new KeyboardEvent('keydown',{key:'p',shiftKey}));
 }
+function geekDemo() {
+ award(96);
+ showGeekHighlights({stats:{low:52,high:69,count:5,favorite:57,hold:34,total:106},language:"en"},true);
+}
 function award(value) {
+ clearGeekHighlights();
  wipe?.();endMovie();
  partyStage.update({},true);
  clubWipe.sting();
@@ -142,6 +155,7 @@ function season(on) {
 if(window.partyStage) {
  if(new URLSearchParams(location.search).get("season")==="christmas") season(true);
  show({});
+ if(new URLSearchParams(location.search).get("geek")==="1") geekDemo();
 }
 document.addEventListener("keydown", e => {
   if(e.key==="?" && !e.repeat) partyStage.remote("visitor");

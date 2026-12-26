@@ -1,4 +1,6 @@
 {% extends 'base.html' %} {% block scripts %}
+<script src="{{ url_for('static', filename='geek.js') }}"></script>
+<script src="{{ url_for('static', filename='geek-phone.js') }}"></script>
 <script src="{{ url_for('static', filename='party-guide.js') }}"></script>
 <script src="{{ url_for('static', filename='reel-editor.js') }}"></script>
 <script src="{{ url_for('static', filename='game-night.js') }}"></script>
@@ -104,6 +106,7 @@
 	// test on the payload: playing, loading (buffering), cued, or nothing.
 	function handleNowPlaying(np) {
 		lastNp = np;
+		document.getElementById("geek-mode")?.update?.(np);
 		window.clubFamily?.queue(np.next_user);
 		// Buffering before it starts; up_next already names the song behind it.
 		var loading = !!np.now_loading;
@@ -934,6 +937,22 @@
 	</div>
 </div>
 
+<details class="box mt-4" id="geek-mode" hidden>
+  <summary><i class="ph ph-waveform" aria-hidden="true"></i> Geek Mode · <span></span> <b></b></summary>
+  <select class="input mt-2" aria-label="Geek Mode language">
+    <option value="en">English</option><option value="es">Español</option>
+  </select>
+  <fieldset class="mt-3">
+    <p data-geek-copy></p>
+    <label><input type="checkbox" autocomplete="off"><span></span></label>
+    <button type="button" data-geek-start class="button is-primary is-fullwidth"></button>
+  </fieldset>
+  <button type="button" data-geek-reveal hidden class="button is-fullwidth mt-3"></button>
+  <div data-geek-report hidden></div>
+  <p role="status" class="my-2"></p>
+  <button type="button" data-geek-stop hidden class="button is-danger is-fullwidth"></button>
+  <button type="button" data-geek-clear hidden class="button is-fullwidth"></button>
+</details>
 {% include "partials/party.html" %}
 <details class="box mt-4" id="selfie-panel" hidden>
   <summary class="has-text-weight-bold">Party selfies</summary>

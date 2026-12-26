@@ -3,6 +3,7 @@
 import logging
 from typing import Any
 from urllib.parse import unquote
+from uuid import uuid4
 
 from flask import current_app, g, request, session
 from flask_socketio import emit
@@ -29,6 +30,13 @@ def notify_media_change(event: str) -> None:
 def get_wipe_ms() -> int:
     """Shared transition length, including for TVs joining during playback."""
     return current_app.extensions.get("club_wipe_ms", 1500)
+
+
+def queue_phone() -> str | None:
+    """A private browser identity for one or more singers sharing a phone."""
+    if not current_app.secret_key:
+        return None
+    return session.setdefault("party_id", uuid4().hex)
 
 
 def current_singer_name() -> str | None:

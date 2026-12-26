@@ -142,10 +142,11 @@ const endSong = async (reason = null, showScore = false) => {
   // Claim the playback up front: the score screen below can run for seconds, and
   // the server must be told which song ended, not which one is current by then.
   const endedPlaybackId = currentPlaybackId;
+  const geekResult = window.geekTV?.finish(endedPlaybackId, reason === "complete", !PikaraokeConfig.disableScore);
   currentPlaybackId = null;
   if (showScore && !PikaraokeConfig.disableScore) {
     window.clubWipe?.sting?.();
-    await startScore(withBasePath("/static/"));
+    await startScore(withBasePath("/static/"), geekResult);
   }
   // A song that started during the score screen has loaded itself into the
   // player already; tearing down now would leave the screen black.
@@ -446,7 +447,9 @@ const setNowPlayingSinger = (user) => {
 };
 
 const handleNowPlayingUpdate = (np) => {
+  if (np.playback_id !== nowPlaying.playback_id) window.clearGeekHighlights?.();
   nowPlaying = np;
+  window.geekTV?.update(np);
   window.partyStage?.update(np, PikaraokeConfig.hideOverlay);
   if (np.session_name !== sessionName) {
     sessionName = np.session_name;
@@ -887,6 +890,9 @@ const setupSocketEvents = () => {
     const categoryClass = notification.length > 1 ? notification[1] : "is-primary";
     flashNotification(message, categoryClass);
   });
+  for (const event of ["geek_clear", "disconnect", "restart", "skip"]) {
+    socket.on(event, () => window.clearGeekHighlights?.());
+  }
   socket.on("emcee_update", data => window.partyStage?.emceeUpdate(data.stop));
   socket.on("family_game", () => {
     idleTime = 0;

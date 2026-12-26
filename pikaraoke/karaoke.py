@@ -885,7 +885,9 @@ class Karaoke:
         user = self.playback_controller.now_playing_user
         if filename is None or user is None:
             return False
-        queued, message = self.queue_manager.enqueue(filename, user, semitones, True)
+        queued, message = self.queue_manager.enqueue(
+            filename, user, semitones, True, phone=self.playback_controller.queue_phone
+        )
         if not queued:
             # Skipping a refused requeue would strand the singer with nothing to restart.
             self.log_and_send(str(message), "danger")
@@ -1124,6 +1126,7 @@ class Karaoke:
                         song = self.queue_manager.pop_next()
                         if song:
                             self.playback_controller.claim(song["file"], song["user"])
+                            self.playback_controller.queue_phone = getattr(song, "phone", None)
                     if not song:
                         continue
                     # Show the claimed song as loading: play_file blocks on the

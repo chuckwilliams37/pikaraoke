@@ -14,7 +14,7 @@ from gevent import Greenlet, spawn
 from pikaraoke.lib.events import EventSystem
 from pikaraoke.lib.get_platform import is_windows
 from pikaraoke.lib.preference_manager import PreferenceManager
-from pikaraoke.lib.queue_manager import QueueManager
+from pikaraoke.lib.queue_manager import QueueManager, SongRequest
 from pikaraoke.lib.song_manager import SongManager
 from pikaraoke.lib.youtube_dl import (
     PATH_PREFIX,
@@ -231,6 +231,7 @@ class DownloadManager:
             enqueue=entry["enqueue"],
             user=entry["user"],
             title=entry["title"],
+            phone=getattr(entry, "phone", None),
         )
         return True
 
@@ -264,6 +265,7 @@ class DownloadManager:
         enqueue: bool = False,
         user: str = "Pikaraoke",
         title: str | None = None,
+        phone: str | None = None,
     ) -> None:
         """Queue a video for download.
 
@@ -274,6 +276,7 @@ class DownloadManager:
             enqueue: Whether to add to playback queue after download.
             user: Username to attribute the download to.
             title: Display title (defaults to URL if not provided).
+            phone: Private queue attribution for optional live mic estimates.
         """
         from flask_babel import _
 
@@ -302,14 +305,17 @@ class DownloadManager:
         if not self._is_downloading and self.download_queue.empty():
             self._events.emit("download_started")
 
-        download_data = {
-            "video_url": video_url,
-            "enqueue": enqueue,
-            "user": user,
-            "title": title,
-            "display_title": displayed_title,
-            "attempts": 0,
-        }
+        download_data = SongRequest(
+            {
+                "video_url": video_url,
+                "enqueue": enqueue,
+                "user": user,
+                "title": title,
+                "display_title": displayed_title,
+                "attempts": 0,
+            },
+            phone,
+        )
 
         # Add to the download queue and shadow list
         self.download_queue.put(download_data)
@@ -519,14 +525,17 @@ class DownloadManager:
                 "notification", _("Error downloading song: ") + displayed_title, "danger"
             )
             self.download_errors.append(
-                {
-                    "id": str(uuid.uuid4()),
-                    "title": displayed_title,
-                    "url": video_url,
-                    "user": user,
-                    "enqueue": enqueue,
-                    "error": _summarise_ytdl_failure(output),
-                }
+                SongRequest(
+                    {
+                        "id": str(uuid.uuid4()),
+                        "title": displayed_title,
+                        "url": video_url,
+                        "user": user,
+                        "enqueue": enqueue,
+                        "error": _summarise_ytdl_failure(output),
+                    },
+                    getattr(request, "phone", None),
+                )
             )
             self._sync_download_alert()
         else:
@@ -537,7 +546,9 @@ class DownloadManager:
             if enqueue:
                 # MSG: Message shown after the download is completed and queued
                 self._events.emit(
-                    "notification", _("Downloaded and queued: %s") % displayed_title, "success"
+                    "notification",
+                    _("Downloaded and queued: %s") % displayed_title,
+                    "success",
                 )
             else:
                 # MSG: Message shown after the download is completed but not queued
@@ -565,7 +576,12 @@ class DownloadManager:
 
             if enqueue:
                 if song_path:
-                    self._queue_manager.enqueue(song_path, user, log_action=False)
+                    self._queue_manager.enqueue(
+                        song_path,
+                        user,
+                        log_action=False,
+                        phone=getattr(request, "phone", None),
+                    )
                 else:
                     # MSG: Message shown after the download is completed but the adding to queue fails
                     self._events.emit(

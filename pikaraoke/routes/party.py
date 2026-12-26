@@ -21,7 +21,7 @@ from pikaraoke.lib.current_app import (
     is_admin,
 )
 from pikaraoke.lib.singer_manager import SINGER_NAME_MAX_LENGTH, normalize_name
-from pikaraoke.routes import controller
+from pikaraoke.routes import controller, geek
 from pikaraoke.routes.queue_api import _do_enqueue
 from pikaraoke.routes.reels import playlist
 from pikaraoke.routes.selfies import _room, _session
@@ -45,6 +45,8 @@ def _state():
         or state["expires"] <= now
         or not get_admin_auth().is_password_set()
     ):
+        if state and state.get("geek"):
+            geek.close()
         state = store["family_stage"] = {
             "sid": sid,
             "expires": now + 14400,
@@ -213,12 +215,18 @@ def host():
     elif action in ("lock", "share") and state["active"]:
         state["shared"] = action == "share"
     elif action == "close":
+        geek.close()
         current_app.extensions.pop("family_stage", None)
         current_app.extensions.pop("family_night", None)
         broadcast_event("emcee_update", {"stop": True})
         broadcast_event("family_game", {})
     elif not state["active"]:
         return _error("Open the party first.")
+    elif action in ("geek_on", "geek_off"):
+        state["geek"] = action == "geek_on"
+        if not state["geek"]:
+            geek.close()
+        broadcast_event("party_change", {})
     elif action in ("voice", "voice_test"):
         options = data.get("options")
         if (
@@ -404,6 +412,8 @@ def interact():
     seats = state["seats"]
     name = normalize_name(current_singer_name() or "")
     me = seats.get((device, name.casefold()))
+    if action == "geek_start":
+        return geek.authorize(state, name, data)
     if action == "game":
         return _game_move(state, data)
     if action == "forget":
@@ -433,6 +443,7 @@ def interact():
             "wipe_ms": get_wipe_ms(),
             "seasons": SEASONS,
             "game": _game_view(state),
+            "geek": geek.status(state, name),
             "stars": _night(state)["stars"],
             "shared": state["shared"],
             "videos": protected and playlist()["enabled"],
@@ -567,7 +578,7 @@ def interact():
                 if len(name) > SINGER_NAME_MAX_LENGTH:
                     return _error("Duet names together must fit in 30 characters.")
             del invites[key]
-            response = _do_enqueue(invite["path"], name)
+            response = _do_enqueue(invite["path"], name, duet=invite["duet"])
             payload = (
                 response[0] if isinstance(response, tuple) else response
             ).get_json()

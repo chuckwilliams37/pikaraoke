@@ -1207,3 +1207,28 @@ td {
 .club-voice input[type="range"] {display:block;width:100%;height:2rem;}
 .club-voice output {color:#80f1d3;}
 .club-voice [data-speaker] {color:#ffd882;}
+
+#geek-mode {
+  padding:1rem; color:#f9f6ff; border:1px solid #55dacf80;
+  background:linear-gradient(120deg,#142745,#1b1634 65%,#321c4a);
+}
+#geek-mode [hidden], #geek-mode[hidden] {display:none!important}
+#geek-mode summary {cursor:pointer;font-weight:750;overflow-wrap:anywhere}
+#geek-mode summary i, #geek-mode summary b, #geek-mode [role=status] {color:#89f4e1}
+#geek-mode summary b {font-size:.84rem;margin-left:.35rem}
+#geek-mode [data-geek-reveal] {background:#8bf5de;color:#142745;font-weight:bold}
+#geek-mode :is([data-geek-start],[data-geek-stop]) {font-weight:bold}
+#geek-mode .geek-meaning {font-size:.84rem;color:#dbdeff;margin-bottom:1rem}
+#geek-mode :is(button,select,fieldset) {box-sizing:border-box;min-width:0;max-width:100%}
+#geek-mode fieldset {margin-inline:0;padding:0;border:0}
+#geek-mode select {height:2.7rem;appearance:auto;color:#fff;background:#1b1835;border-color:#c7c3fd7a}
+#geek-mode :is(fieldset,p) {font-size:.93rem;line-height:1.4}
+#geek-mode label {cursor:pointer;display:flex;align-items:center;gap:.7rem;margin:.75rem 0}
+#geek-mode input {width:1.35rem;height:1.35rem;flex:none;accent-color:#6cf2d7}
+#geek-mode button {white-space:normal;height:auto;min-height:2.8rem;overflow-wrap:anywhere}
+#geek-mode .geek-card {margin-top:.85rem;text-align:center}
+#geek-mode .geek-card strong {color:#ffe199;font-size:1.2rem}
+#geek-mode .geek-card > div {display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin:.65rem 0}
+#geek-mode .geek-card > div > div {background:#050b2399;border-radius:.7rem;padding:.55rem .15rem}
+#geek-mode .geek-card b {display:block;color:white;font-size:clamp(1rem,5vw,1.35rem);line-height:1.2}
+#geek-mode .geek-card small {color:#c2caff;font-size:.8rem}

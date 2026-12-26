@@ -282,6 +282,7 @@ window.initBackstage = function () {
     }
   }
 
+  const geek = window.initGeekPhone(call, () => refresh().catch(()=>{}));
   function renderHost(s) {
     const admin = part("admin");
     admin.replaceChildren();
@@ -298,6 +299,10 @@ window.initBackstage = function () {
       s.voting ? hostButton("Finish voting", "finish", "Round closed. Preview the awards.")
         : hostButton("Start air guitar round", "contest", "Ask guests to join and volunteer."),
       button("Preview local script", () => preview("draft")));
+    admin.append(element("p", "Geek Mode · " + (s.geek.ready ? "Local TV ready." : "Open the TV locally on the Mac.") +
+      " Use the Mac’s default mic. Each solo singer decides during their song. No recordings. The Mac may ask for permission on first use."),
+      s.geek.enabled ? hostButton("Turn off Geek Mode", "geek_off", "Geek Mode closed.")
+        : hostButton("Offer Geek Mode", "geek_on", "Singers can opt in on the phone that queued their solo."));
     if(s.chatgpt) {
       const usage=element("a","Manage usage");
       usage.href="https://chatgpt.com/settings/usage";
@@ -384,6 +389,7 @@ window.initBackstage = function () {
     }
   }
 
+  let offerGeek=false, lastTurn;
   let previous, generation = 0, pending, retry, failures=0;
   const connection=document.querySelector("#phone-guide [data-connection]");
   async function refresh() {
@@ -399,6 +405,8 @@ window.initBackstage = function () {
     failures=0;
     clearTimeout(retry);
     connection.hidden=true;
+    offerGeek=!!data.geek?.enabled;
+    geek(data.geek);
     const signature = JSON.stringify(data);
     if (signature !== previous) render(data);
     document.getElementById("phone-guide")?.update?.({party:data,offline:false});
@@ -449,8 +457,10 @@ window.initBackstage = function () {
   window.onPageSocket("family_remote",command=>{
     if(command.startsWith("wipe:") || command.startsWith("season:")) schedule();
   });
-  window.onPageSocket("now_playing",()=>{
-    if (document.querySelector("#game-night .gn-card, #game-night [data-move=end]")) schedule();
+  window.onPageSocket("now_playing",np=>{
+    const turn=JSON.stringify([np.playback_id,np.now_playing_user]);
+    if ((offerGeek && lastTurn!==turn) || document.querySelector("#game-night .gn-card, #game-night [data-move=end]")) schedule();
+    lastTurn=turn;
   });
   poll();
   const timer = setInterval(() => {

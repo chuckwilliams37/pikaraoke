@@ -49,6 +49,14 @@ Quit the server first. **Update Karaoke Club.command** fetches the latest family
 
 To return to standard PiKaraoke at any time, stop the Club and start your original app as usual.
 
+## Optional Geek Mode
+
+Choose the singing microphone as the Mac’s default input and check Chrome’s microphone selection. Use the launcher’s TV window or open [the local TV page](http://127.0.0.1:5555/splash) on this Mac. Keep a single local player visible. No API key or extra audio software is needed.
+
+On a signed-in host phone, open **Home → Backstage**, open the party and tap **Offer Geek Mode**. During a solo, use the phone that queued it, select the singer, and open **Home → Geek Mode**. Results default to this phone. Opt into TV highlights before starting if desired. Keep Home open and the phone awake. The first time, check for microphone permission prompts on the Mac.
+
+See [Geek Mode](../FAMILY-STAGE.md#geek-mode) for the privacy controls, the six estimates and what to expect in a noisy room. You can also try **Geek Mode demo** in [the offline preview](../party-preview.html) without using a microphone.
+
 ## Optional ChatGPT connection
 
 The host can use voice announcements, local emcee scripts, awards and games without signing in to OpenAI. To write jokes with a ChatGPT plan, use the new installer in this kit. If you updated with an older launcher and **Connect ChatGPT.command** is missing, run the current installer once. It preserves the current Club profile as described above.

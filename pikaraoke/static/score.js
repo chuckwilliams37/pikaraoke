@@ -65,7 +65,29 @@ async function rotateScore(scoreTextElement, duration) {
   }
 }
 
-async function startScore(staticPath) {
+function showGeekHighlights(report, sample = false) {
+  const reveal = document.getElementById("geek-reveal");
+  if (!reveal) return;
+  const heading = document.createElement("header");
+  heading.textContent = sample ? "Geek Mode  /  Sample results" :
+    report.language === "es" ? "Geek Mode  /  Estimaciones" : "Geek Mode  /  Mic estimates";
+  reveal.replaceChildren(heading, ClubGeek.card(report.stats, report.language, true));
+  reveal.hidden = false;
+  document.getElementById("score").classList.add("with-geek");
+}
+
+let geekRevision = 0;
+function clearGeekHighlights() {
+  geekRevision++;
+  const reveal = document.getElementById("geek-reveal");
+  if (!reveal) return;
+  reveal.hidden = true;
+  reveal.replaceChildren();
+  document.getElementById("score").classList.remove("with-geek");
+}
+
+async function startScore(staticPath, geekResult = null) {
+  const revision = geekRevision;
   try {
     const r = await fetch(PikaraokeConfig.scorePhrasesUrl, {signal: AbortSignal.timeout(2500)});
     scoreReviews = await r.json();
@@ -98,11 +120,16 @@ async function startScore(staticPath) {
     await rotateScore(scoreTextElement, drumDuration);
   }
   try {
+    const report = await geekResult;
+    if (report && revision === geekRevision && report.play === nowPlaying.playback_id) {
+      showGeekHighlights(report);
+    }
     await Promise.all([
       new Promise(resolve => setTimeout(resolve, 4500)),
       showFinalScoreWithAudio(scoreTextElement, scoreValue, scoreReviewElement, scoreData, applause)
     ]);
   } finally {
+    clearGeekHighlights();
     window.LuckyShow.stop();
     scoreReviewElement.text("");
     scoreElement.hide();

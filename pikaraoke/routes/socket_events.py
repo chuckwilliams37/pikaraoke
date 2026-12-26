@@ -8,6 +8,7 @@ from functools import wraps
 from flask import current_app, request
 
 from pikaraoke.lib.current_app import get_karaoke_instance, is_admin
+from pikaraoke.routes import geek
 
 # Track connected splash screen clients, the elected master, when each client
 # last proved it was alive, and which playback each last reported.
@@ -204,6 +205,10 @@ def setup_socket_events(socketio):
         if old_report != speakers.get(selected):
             socketio.emit("party_change", {})
 
+    @open_to_room("geek_signal")
+    def geek_signal(data=None):
+        return geek.signal(data, request.sid in splash_connections)
+
     @open_to_room("emcee_ready")
     def emcee_ready(data=None):
         sid = request.sid
@@ -305,6 +310,7 @@ def setup_socket_events(socketio):
         """Handle Socket.IO client disconnection and clear the client's liveness."""
         global master_splash_id
         sid = request.sid
+        geek.disconnect(sid)
         watch_connections.discard(sid)
         if sid in splash_connections:
             update_speaker(sid, None)

@@ -21,6 +21,14 @@ from pikaraoke.lib.preference_manager import PreferenceManager
 PLACEHOLDER_SINGERS = frozenset({"pikaraoke", "randomizer"})
 
 
+class SongRequest(dict):
+    """Phone attribution travels with the request, outside its public JSON keys."""
+
+    def __init__(self, fields: dict, phone: str | None):
+        super().__init__(fields)
+        self.phone = phone
+
+
 class QueueManager:
     """Manages the song queue: enqueueing, editing, reordering, and fair queue logic."""
 
@@ -118,6 +126,7 @@ class QueueManager:
         semitones: int = 0,
         add_to_front: bool = False,
         log_action: bool = True,
+        phone: str | None = None,
     ) -> list[bool | str]:
         """Add a song to the queue. Returns [success, message]."""
         title = self._resolve_title(song_path)
@@ -137,12 +146,15 @@ class QueueManager:
                 _("You reached the limit of %s song(s) from an user in queue!") % (str(limit)),
             ]
 
-        queue_item = {
-            "user": user,
-            "file": song_path,
-            "title": title,
-            "semitones": semitones,
-        }
+        queue_item = SongRequest(
+            {
+                "user": user,
+                "file": song_path,
+                "title": title,
+                "semitones": semitones,
+            },
+            phone,
+        )
         if add_to_front:
             # MSG: Message shown after the song is added to the top of the queue
             self._events.emit(

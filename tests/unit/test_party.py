@@ -74,8 +74,10 @@ def test_private_invite(broadcast, room, duet):
         k.queue_manager.enqueue.assert_not_called()
         assert send(b, answer, id=invite["id"]).status_code == 200
         assert send(b, "accept", id=invite["id"]).status_code == 409
+    with b.session_transaction() as browser:
+        device = browser["party_id"]
     k.queue_manager.enqueue.assert_called_once_with(
-        "/music/private.mp4", "Alice & Bob" if duet else "Bob", semitones=0
+        "/music/private.mp4", "Alice & Bob" if duet else "Bob", semitones=0, phone=None if duet else device
     )
     broadcast.assert_called_once()
 
@@ -196,7 +198,7 @@ def test_family_phone_separate_seats(broadcast, room):
     assert send(a, "accept", id=invite["id"], acting_as="Alice").status_code == 409
     assert send(a, "accept", id=invite["id"], acting_as="Jo").status_code == 200
     k.queue_manager.enqueue.assert_called_once_with(
-        "/music/private.mp4", "Alice & Jo", semitones=0
+        "/music/private.mp4", "Alice & Jo", semitones=0, phone=None
     )
     k.queue_manager.queue = [{"user": "Alice & Jo"}]
     assert a.post("/api/play").status_code == 200

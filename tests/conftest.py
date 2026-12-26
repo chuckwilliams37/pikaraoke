@@ -146,6 +146,7 @@ class MockPlaybackController:
     now_playing: str | None = None
     now_playing_filename: str | None = None
     now_playing_user: str | None = None
+    queue_phone: str | None = None
     now_playing_transpose: int = 0
     now_playing_duration: int | None = None
     now_playing_url: str | None = None
@@ -181,6 +182,7 @@ class MockPlaybackController:
         self.now_playing = None
         self.now_playing_filename = None
         self.now_playing_user = None
+        self.queue_phone = None
         self.now_playing_url = None
         self.now_playing_subtitle_url = None
         self.is_paused = True

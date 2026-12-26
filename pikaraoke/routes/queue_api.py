@@ -12,6 +12,7 @@ from pikaraoke.lib.current_app import (
     broadcast_event,
     get_karaoke_instance,
     is_song_owner,
+    queue_phone,
 )
 from pikaraoke.lib.singer_manager import SINGER_NAME_MAX_LENGTH, normalize_name
 
@@ -156,7 +157,7 @@ def queue_pitch(query):
     return jsonify({"success": success})
 
 
-def _do_enqueue(song: str, user: str) -> Response | tuple[Response, int]:
+def _do_enqueue(song: str, user: str, *, duet: bool = False) -> Response | tuple[Response, int]:
     k = get_karaoke_instance()
     if song not in k.song_manager.songs:
         return (
@@ -177,7 +178,9 @@ def _do_enqueue(song: str, user: str) -> Response | tuple[Response, int]:
         message = _("This name was merged into %(name)s. Set your name to continue.", name=survivor)
         return jsonify({"song": user, "success": [False, message]})
     semitones = k.singer_manager.get_saved_key(user, song)
-    rc = k.queue_manager.enqueue(song, user, semitones=semitones)
+    # An accepted duet is a shared turn. Neither phone can consent for both.
+    phone = None if duet else queue_phone()
+    rc = k.queue_manager.enqueue(song, user, semitones=semitones, phone=phone)
     broadcast_event("queue_update")
     song_title = k.song_manager.display_name_from_path(song)
     return jsonify({"song": song_title, "success": rc})

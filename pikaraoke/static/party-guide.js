@@ -119,9 +119,10 @@ window.initPartyGuide = () => {
       "reel-editor",["Background","Sky theater","Full screen","Play videos between songs","Save rotation"]);
   }
 
-  let np, party, gallery, signature, watch=false, draft=false, offline=false;
+  let np, party, gallery, signature, geek, watch=false, draft=false, offline=false;
   panel.update = data => {
     if (data.np) np=data.np;
+    if ("geek" in data) geek=data.geek;
     if ("watch" in data) watch=data.watch;
     if ("offline" in data) offline=data.offline;
     if ("draft" in data) draft=data.draft;
@@ -129,7 +130,7 @@ window.initPartyGuide = () => {
     if ("gallery" in data) gallery=data.gallery;
     const name=getUserCookie();
     const song=np?.now_playing, next=np?.next_user;
-    const state=JSON.stringify([name,song,np?.now_playing_user,np?.up_next,next,
+    const state=JSON.stringify([geek,name,song,np?.now_playing_user,np?.up_next,next,
       np?.now_loading,np?.autoplay,np?.next_after,np?.next_after_user,party,gallery,watch,draft,offline,
       draft && labels("#emcee-draft button")]);
     if (signature===state) return;
@@ -163,6 +164,14 @@ window.initPartyGuide = () => {
     panel.querySelector("small").textContent=label;
     item("music-notes-plus",name?"Add your song":"Pick your singer name",(name?"":"Tap Join in to sing. ")+"Browse the songbook or search, star favorites, add a song, then check Queue for your turn.");
     item("users-three","Sharing this phone?", "Use Selected singer to add, switch, edit or forget names. Choose Queue for when adding a song. Tap Using phone for a handoff. Votes and controls follow the singer.","family-strip");
+    if(geek) item("waveform","Geek Mode · "+name,geek.text+
+      " Estimated note range, longest hold and signature note. Lucky Points stay random.","geek-mode",geek.controls);
+    else if(party?.geek?.enabled) item("waveform","Geek Mode · optional",
+      "Select the solo singer on the phone that queued the song. Open Geek Mode during playback for private mic estimates or show highlights with Lucky Points. No recording.",
+      "family-strip");
+    else if(party?.geek) item("waveform","Geek Mode · off",
+      party.host?"Open Backstage and choose Offer Geek Mode. Each solo singer can opt in during their song.":"Ask the host to offer Geek Mode for optional pitch and note range estimates.",
+      party.host?"host-desk":null);
     if(party){
       games(party);
       remote(party,song);
