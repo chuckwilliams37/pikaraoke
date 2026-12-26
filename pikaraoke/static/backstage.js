@@ -205,7 +205,12 @@ window.initBackstage = function () {
     }));
   }
 
+  const renderGame = window.ClubGames.phone(document.getElementById("game-night"), async fields => {
+    try { return await call("phone", "game", fields); }
+    finally { await refresh(); }
+  });
   function render(s) {
+    renderGame(s);
     const duets = s.duets || [];
     if (JSON.stringify(duets)!==JSON.stringify(window.clubDuets||[])) {
       window.clubDuets=duets;
@@ -292,6 +297,10 @@ window.initBackstage = function () {
     if (!root.isConnected) return;
     document.getElementById("phone-guide")?.update?.({party:null});
     message("Reconnecting…");
+  });
+  window.onPageSocket("family_game",poll);
+  window.onPageSocket("now_playing",()=>{
+    if (document.querySelector("#game-night .gn-card, #game-night [data-move=end]")) poll();
   });
   poll();
   const timer = setInterval(() => {

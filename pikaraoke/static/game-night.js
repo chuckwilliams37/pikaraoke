@@ -1,0 +1,232 @@
+// Both screens use the same clue and numbered positions. Kids can call out a
+// number in either language without joining the roster or borrowing a phone.
+window.ClubGames = (() => {
+  const kinds = {
+    quest:["binoculars","Critter Quest","Busca el animal"],
+    bingo:["squares-four","Picture Bingo","Bingo de dibujos"],
+    freeze:["sneaker-move","Freeze Dance","Estatuas"],
+    mystery:["dice-five","Mystery Challenge","Reto sorpresa"]
+  };
+  // IDs and deck sizes match lib/game_night.py. The short bilingual riddles
+  // have one answer among the twelve pictures, even on the larger board.
+  const critters = [
+    ["cat","Cat","Gato","I purr and chase yarn.","Ronroneo y persigo ovillos."],
+    ["dog","Dog","Perro","I fetch and bark.","Traigo la pelota y ladro."],
+    ["fish","Fish","Pez","Fins, scales and no feet.","Aletas, escamas y ni un pie."],
+    ["butterfly","Butterfly","Mariposa","I used to be a caterpillar.","Antes era una oruga."],
+    ["cow","Cow","Vaca","I chew grass and moo.","Como pasto y hago muu."],
+    ["bird","Bird","Pájaro","My band wears feathers.","Mi banda lleva plumas."],
+    ["rabbit","Rabbit","Conejo","Long ears, little tail, big hops.","Orejas largas, cola corta, grandes saltos."],
+    ["horse","Horse","Caballo","I gallop and neigh.","Galopo y relincho."],
+    ["shrimp","Shrimp","Camarón","I swim with a curly tail and ten legs.","Nado con la cola curva y diez patas."],
+    ["bug-beetle","Beetle","Escarabajo","My wings hide under hard armor.","Mis alas se esconden bajo una armadura."],
+    ["alien","Alien","Extraterrestre","I parked my saucer outside.","Dejé mi platillo volador afuera."],
+    ["robot","Robot","Robot","I dance until my batteries die.","Bailo hasta que se me agotan las pilas."]
+  ];
+  const dance = [
+    ["robot","Robot arms","Brazos de robot","Move one joint at a time.","Mueve una articulación a la vez."],
+    ["guitar","Air guitar","Guitarra imaginaria","Switch hands every four beats.","Cambia de mano cada cuatro tiempos."],
+    ["moon-stars","Moon walk","Paseo lunar","Float in slow motion.","Flota en cámara lenta."],
+    ["bird","Flap your wings","Bate las alas","Mirror a partner.","Imita a alguien como en un espejo."],
+    ["piano-keys","Invisible piano","Piano invisible","Play two tunes at once.","Toca dos melodías a la vez."],
+    ["hand-waving","Wave to your fans","Saluda a tus fans","Make a wave around the room.","Hagan una ola por toda la sala."],
+    ["sunglasses","Disco pose","Pose de discoteca","Change poses on every beat.","Cambia de pose en cada tiempo."],
+    ["fish","Swim to the beat","Nada al ritmo","Alternate fast and slow.","Alterna entre rápido y lento."]
+  ];
+  const mystery = [
+    ["microphone-stage","Announce a concert on Mars.","Anuncia un concierto en Marte.","Do it like a sports announcer.","Hazlo como comentarista deportivo."],
+    ["cat","Make up a cat chorus.","Inventa un coro de gatos.","Add a second harmony.","Añade una segunda voz."],
+    ["hand-waving","Clap a beat for us to copy.","Da palmadas para que te imitemos.","Now echo it backwards.","Ahora repítanlo al revés."],
+    ["mask-happy","Mime a mystery instrument.","Imita un instrumento sin hablar.","Switch instruments halfway.","Cambia de instrumento a la mitad."],
+    ["robot","Give a robot a stage name.","Ponle un nombre artístico a un robot.","Invent its signature dance.","Inventa su baile más famoso."],
+    ["guitar","Play a tiny air guitar.","Toca una miniguitarra imaginaria.","Grow it to the size of a bus.","Hazla crecer hasta el tamaño de un autobús."],
+    ["crown","Take a royal bow.","Haz una reverencia real.","Stay in character for the applause.","Sigue en personaje durante los aplausos."],
+    ["alien","Teach us an alien greeting.","Enséñanos un saludo extraterrestre.","Make it a call and response.","Convierte el saludo en un diálogo."]
+  ];
+  // Both halves are always printed. Nobody needs to be the translator.
+  const bilingualMystery=mystery.slice();
+  bilingualMystery[0]=["microphone-stage","Call “Ready?” Echo “¡Listos!”","Di “Ready?” Respondan “¡Listos!”","Trade roles in robot voices.","Cambien de papel con voces de robot."];
+  bilingualMystery[2]=["hand-waving","Clap “one, two.” Echo “uno, dos.”","Aplaudan “one, two”. Repitan “uno, dos”.","Add a third beat and switch languages.","Añadan un tercer tiempo y cambien de idioma."];
+  bilingualMystery[4]=["robot","Say “Dance!” Move. Say “¡Alto!” Freeze.","Di “Dance!” y bailen. Di “¡Alto!” y paren.","Take turns leading the band.","Túrnense para dirigir la banda."];
+  bilingualMystery[6]=["crown","Call “Encore!” Echo “¡Otra!”","Di “Encore!” Respondan “¡Otra!”","Whisper first, then cheer.","Primero susurren, luego animen."];
+  const el = (tag,cls,text="")=>{
+    const n=document.createElement(tag);
+    n.className=cls;
+    n.textContent=text;
+    return n;
+  };
+  function icon(name) {
+    const i=el("i","ph ph-"+name);
+    i.setAttribute("aria-hidden","true");
+    return i;
+  }
+  function btn(label,click) {
+    const b=el("button","gn-button",label);
+    b.type="button";
+    b.onclick=click;
+    return b;
+  }
+  function pair(en,es,cls,bilingual){
+    const block=el("div",cls);
+    const line=el("div","",en);
+    line.lang="en";
+    block.append(line);
+    if(bilingual) {
+      const spanish=el("div","gn-es",es);
+      spanish.lang="es";
+      block.append(spanish);
+    }
+    return block;
+  }
+  function meter(stars) {
+    const box=el("div","gn-meter");
+    const lit=stars && stars%5===0 ? 5 : stars%5;
+    box.append(el("span","gn-lit","★".repeat(lit)),el("span","","☆".repeat(5-lit)),el("b","",String(stars)));
+    box.setAttribute("aria-label","Team stars / Estrellas del equipo · "+stars);
+    return box;
+  }
+  function board(g,pick) {
+    const grid=el("div","gn-board");
+    grid.style.setProperty("--cols",g.kind==="bingo"?3:g.challenge?5:4);
+    g.board.forEach((code,i)=>{
+      const [glyph,en,es]=critters[code];
+      const marked=g.marks.includes(code) || (g.phase==="won" && g.target===code);
+      const tile=pick ? btn("",()=>pick(i)) : el("div","");
+      tile.className="gn-tile"+(marked?" marked":"");
+      tile.style.setProperty("--hue",String((code*137+148)%360));
+      tile.append(el("span","gn-num",String(i+1)),icon(glyph));
+      tile.setAttribute("aria-label",(i+1)+" · "+en+(g.bilingual?" / "+es:"")+(marked?" ✓":""));
+      if (marked) tile.append(el("span","gn-tick","✓"));
+      if (pick) tile.disabled=marked || g.phase!=="play";
+      grid.append(tile);
+    });
+    return grid;
+  }
+  function card(g,pick) {
+    const duo=g.bilingual;
+    const copy=(en,es,cls="gn-clue")=>pair(en,es,cls,duo);
+    const [symbol,title,titulo]=kinds[g.kind];
+    const frame=el("div","gn-card");
+    const head=el("div","gn-head");
+    head.append(icon(symbol),copy(title,titulo,"gn-title"),meter(g.stars));
+    frame.append(head);
+    const body=el("div","gn-body");
+    const prompt=el("div","gn-prompt");
+    frame.append(body);
+    body.append(prompt);
+    const won=g.phase==="won", jackpot=won && g.stars%5===0;
+    const draw=g.board.length>0;
+    const deck=draw ? critters : g.kind==="freeze" ? dance : duo ? bilingualMystery : mystery;
+    const [glyph,en,es,hard,dificil]=deck[g.target];
+    if(won || g.phase==="hit") {
+      const msg=jackpot?["Star party!","¡Fiesta de estrellas!"]:g.kind==="bingo" && won?
+        ["Bingo!","¡Bingo!"]:won?["Team star!","¡Estrella en equipo!"]:["Got it!","¡Acertaron!"];
+      prompt.append(icon(won?"confetti":"seal-check"),copy(...msg));
+      if (draw) prompt.append(copy(en,es,"gn-hint"));
+      frame.classList.add("gn-success");
+    } else if (g.phase==="freeze") {
+      prompt.append(icon("pause-circle"),copy("Freeze!","¡Estatuas!"));
+      frame.classList.add("gn-frozen");
+    } else if(draw) {
+      if(!g.challenge) prompt.append(icon(glyph));
+      prompt.append(copy(...(g.challenge?[hard,dificil]:[en,es])));
+      const hint=g.kind==="bingo" ? ["Find it. Three in a row wins!","Encuéntralo. ¡Tres en línea para ganar!"] :
+        ["Call out the number!","¡Di el número en voz alta!"];
+      prompt.append(copy(...hint,"gn-hint"));
+    } else {
+      prompt.append(icon(glyph),copy(en,es));
+      if(g.challenge) prompt.append(copy(hard,dificil,"gn-hint"));
+    }
+    if(draw) body.append(board(g,pick));
+    return frame;
+  }
+
+  function phone(root,send) {
+    const panel=root.querySelector(".gn-panel"), report=root.querySelector("[role=status]");
+    const summary=root.querySelector("summary");
+    let previous, duo=false, challenge=false;
+    function render(s) {
+      const g=s.game;
+      const key=JSON.stringify([s.remote,g,s.stars]);
+      if(key===previous) return;
+      previous=key;
+      if(g) {duo=g.bilingual;challenge=g.challenge;}
+      root.hidden=!g && !s.remote;
+      summary.textContent=g ? "Family Game Night · "+kinds[g.kind][1] : "Family Game Night";
+      summary.prepend(icon("game-controller"));
+      panel.replaceChildren();
+      report.textContent="";
+      if(root.hidden) return;
+      const tr=(en,es)=>duo ? en+" / "+es : en;
+      let busy=false;
+      async function move(action,fields={}) {
+        if (busy) return;
+        busy=true;
+        try {
+          const result=await send({id:g?.id,move:action,...fields});
+          if(result.retry) report.textContent=tr("Try another picture!","¡Prueba otro dibujo!");
+        } catch(e) {report.textContent=e.message;}
+        finally {busy=false;}
+      }
+      if (!g) {
+        const options=el("div","gn-options");
+        function option(label,checked,update) {
+          const line=el("label","");
+          const box=el("input","");
+          box.type="checkbox";box.checked=checked;
+          box.onchange=()=>update(box.checked);
+          line.append(box,document.createTextNode(" "+label));options.append(line);
+        }
+        option("English + Español",duo,value=>duo=value);
+        option("Challenge · Nivel difícil",challenge,value=>challenge=value);
+        panel.append(meter(s.stars||0),options,pair("One team. Five stars for fireworks! Games wait for an empty queue.",
+          "¡Cinco estrellas para los fuegos artificiales! Jueguen cuando la cola esté vacía.","gn-note",true));
+        const menu=el("div","gn-menu");
+        for(const [kind,[glyph,en,es]] of Object.entries(kinds)){
+          const b=btn("",()=>move("start",{kind,bilingual:duo,challenge}));
+          b.dataset.kind=kind;
+          b.append(icon(glyph),pair(en,es,"",true));
+          menu.append(b);
+        }
+        panel.append(menu);
+        return;
+      }
+      if(g.pause) {
+        const paused={
+          song:["Waiting for an empty queue.","Esperando a que se vacíe la cola."],
+          awards:["Clear awards to play.","Cierra los premios para jugar."],
+          vote:["Waiting for voting to end.","Esperando a que termine la votación."]
+        };
+        panel.append(meter(g.stars),pair(...paused[g.pause],"gn-note",duo));
+      } else {
+        panel.append(card(g,i=>move("pick",{tile:i})));
+        if(g.kind==="freeze" && g.phase==="play")
+          panel.append(el("div","gn-note",tr("Follow the move. The leader taps Freeze now to mute the lobby music.","Sigan el paso. Quien dirige toca ¡Estatuas! para silenciar la música.")));
+        if(g.phase==="play" && g.board.length)
+          panel.append(el("div","gn-note",tr("Tap the picture your team spots.","Toca el dibujo que encuentre tu equipo.")));
+      }
+      function control(action,en,es,main=false) {
+        const b=btn(tr(en,es),()=>move(action));
+        b.dataset.move=action;
+        if(main) b.classList.add("gn-main");
+        panel.append(b);
+      }
+      if(!s.remote) {
+        panel.append(el("div","gn-note",tr("The host leads the rounds.","El anfitrión dirige las rondas.")));
+        return;
+      }
+      if(!g.pause) {
+        if(g.phase==="hit") control("next","Next clue","Otra pista",true);
+        else if(g.phase==="won") control("next","Play again","Otra ronda",true);
+        else {
+          if(g.kind==="freeze" && g.phase==="play") control("freeze","Freeze now!","¡Estatuas!",true);
+          else if(!g.board.length) control("done","We did it!","¡Lo logramos!",true);
+          control("skip","Pass","Pasar");
+        }
+      }
+      control("end","End game","Terminar juego");
+    }
+    return render;
+  }
+  return {card,phone};
+})();

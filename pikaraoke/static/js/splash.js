@@ -884,6 +884,10 @@ const setupSocketEvents = () => {
     const categoryClass = notification.length > 1 ? notification[1] : "is-primary";
     flashNotification(message, categoryClass);
   });
+  socket.on("family_game", () => {
+    idleTime = 0;
+    window.partyStage?.refreshStage();
+  });
   socket.on("family_remote", (command) => {
     idleTime = 0;
     if (["jazz","bossa","rotate_music"].includes(command)) {

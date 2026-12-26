@@ -70,6 +70,36 @@
     document.documentElement.dataset.clubSeason = season;
   }
   if (PikaraokeConfig.stageSeason) setSeason(PikaraokeConfig.stageSeason);
+  const gameScreen = document.createElement("div");
+  gameScreen.className="gn-screen";
+  root.append(gameScreen);
+  let gameId=null, lastWin=null, mutedByGame=false;
+  function displayGame(g) {
+    const id=g?.id || null;
+    if(id===gameId) return;
+    const music=document.getElementById("background-music");
+    if (music && mutedByGame) {music.muted=false;mutedByGame=false;}
+    const starting=!gameId;
+    gameId=id;
+    root.classList.toggle("game-night",!!g);
+    root.classList.toggle("gn-duo",!!g?.bilingual);
+    gameScreen.replaceChildren();
+    if (!g) return;
+    if (starting) {
+      photo.hidden=true;
+      root.classList.remove("ceremony");
+      setScene(3+sceneNumber%3);
+    }
+    if (music && !music.muted && g.phase==="freeze") {
+      music.muted=true;
+      mutedByGame=true;
+    }
+    gameScreen.append(window.ClubGames.card(g));
+    if (g.phase==="won" && g.stars%5===0 && id!==lastWin) {
+      lastWin=id;
+      window.LuckyShow?.cheer(root);
+    }
+  }
   function cue(data) {
     if (data.season) setSeason(data.season);
     const fresh = data.banter.length && data.banter.join("\n") !== banter.join("\n");
@@ -81,7 +111,10 @@
     show = data.show;
     if (changed) index = -1;
     if (root.hidden || queued) return;
-    if (changed) {
+    const wasGame=!!gameId;
+    displayGame(!data.game?.pause && !data.show && !data.voting ? data.game : null);
+    if (gameId) return;
+    if (changed || wasGame) {
       clearInterval(timer);
       rotate();
       timer = setInterval(rotate, 10000);
@@ -105,7 +138,7 @@
       const data = await response.json();
       if (version === stageRequest) cue(data);
     } catch {
-      if (version === stageRequest && show) cue({show:null, banter:[], voting:false});
+      if (version === stageRequest && (show || gameId)) cue({show:null, banter:[], voting:false});
     }
   }
 
@@ -160,6 +193,7 @@
   }
 
   function rotate() {
+    if (gameId) return;
     if (!queued && show && index + 1 < show.cards.length) {
       index++;
       displayAward();
@@ -233,6 +267,7 @@
   }
   const reelCommand = api && window.startReels?.(root,reelScene);
   window.partyStage = {
+    refreshStage,
     ...(api ? {} : {preview: cue, reelScene}),
     remote(command) {
       if (command.startsWith("season:")) {
@@ -240,6 +275,7 @@
         setSeason(command.slice(7));
         return;
       }
+      if (gameId && ["next","visitor","photos","nature","mix"].includes(command)) return;
       if (reelCommand) reelCommand(command);
       if (command === "clear_local") {
         clearPhotos();
@@ -277,6 +313,7 @@
         "Starting soon  •  "+(singer || state.up_next || "");
       if (visible === !root.hidden && singer === next && queued === !!state.up_next) return;
       queued = !!state.up_next;
+      if (!visible || queued) displayGame(null);
       root.classList.toggle("lobby", visible && !queued);
       next = singer;
       clearInterval(timer);

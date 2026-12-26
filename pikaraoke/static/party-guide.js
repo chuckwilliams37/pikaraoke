@@ -55,6 +55,9 @@ window.initPartyGuide = () => {
     status.textContent=label;
     item("music-notes-plus",name?"Add your song":"Pick your singer name", (name?"":"Tap Join in to sing. ")+"Browse the songbook or search, add a song, then check Queue for your turn.");
     item("users-three","Sharing this phone?", "Tap Selected singer to add family names. Choose who sings each song. Tap Using phone to hand it over. Stars, votes and controls follow the selected singer.","family-strip");
+    if(party?.remote || party?.game) item("game-controller","Family Game Night",
+      party.game ? "Call out a number or tap a tile. Songs take priority." :
+        "Try picture games, dance or team challenges. Choose English + Español for both languages.","game-night");
     if(party?.remote) {
       const hint=party.videos ? " Video buttons control intermissions." : "";
       item("television","TV remote", (song?"Pause, volume and key affect everyone. Check with the singer first.":"Switch scenes, choose seasonal decorations or launch fireworks between songs.")+hint,"tv-remote");

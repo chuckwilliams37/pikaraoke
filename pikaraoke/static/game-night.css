@@ -1,0 +1,78 @@
+/* Same tile numbering and color cues on TV and phone. */
+#game-night summary i {color:#8ff6cf;margin-right:.5em}
+#game-night .gn-panel {margin-top:.75rem;color:#f3f7ff}
+.gn-card,.gn-meter,.gn-options,.gn-button,.gn-tile {box-sizing:border-box}
+.gn-card {
+  background:linear-gradient(138deg,#13284df5,#191034f7);
+  color:#fff9ee;border:1px solid #98dfff75;border-radius:1.1em;
+  box-shadow:0 .4em 1.8em #01092355; padding:.75em;
+}
+.gn-head,.gn-meter,.gn-body,.gn-options,.gn-prompt,.gn-button,.gn-tile {
+  display:flex;align-items:center;justify-content:center;
+}
+.gn-head {gap:.55em;line-height:1.12;text-align:left;font-weight:750}
+.gn-head>.ph {font-size:1.65em;color:#73f1d4}
+.gn-meter {color:#aabfd9;font-size:1.18em;letter-spacing:.08em;white-space:nowrap}
+.gn-meter .gn-lit {color:#ffdc72;text-shadow:0 0 .5em #ffa80180}
+.gn-meter b {color:white;font-size:.8em;padding-left:.35em}
+.gn-head .gn-meter {margin-left:auto}
+.gn-body,.gn-prompt,.gn-menu button {flex-direction:column}
+.gn-body {gap:.6em;margin-top:.65em}
+.gn-prompt {line-height:1.15;text-align:center;gap:.38em;text-wrap:balance}
+.gn-prompt>.ph {font-size:2.4em;color:#ffdd84}
+.gn-title {font-size:1em}
+.gn-clue {font-size:1.18em;font-weight:800}
+.gn-hint {color:#e2e6ff;font-size:.91em}
+.gn-es {font-size:.9em;color:#84f0d4;margin-top:.15em}
+.gn-board {width:100%;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:.35em}
+.gn-tile {
+  position:relative;min-height:48px;border-radius:.7em;
+  background:linear-gradient(150deg,hsl(var(--hue) 73% 38%),hsl(var(--hue) 66% 18%));
+  color:white;border:1px solid #ffffff52;padding:.5em .1em .15em;
+  box-shadow:inset 0 -.2em .25em #04092445;
+  font:inherit;
+}
+.gn-num {position:absolute;left:.4em;top:.12em;font-size:.72em;font-weight:800;text-shadow:0 1px 2px #000}
+.gn-tile .ph {font-size:1.85em;filter:drop-shadow(0 .055em .05em #00132770)}
+.gn-tile.marked {background:#164532;color:#8fffd6;border:2px solid #76e8c5}
+.gn-tick {position:absolute;top:0;right:.16em;font-weight:900;color:#ffdb65}
+.gn-tile:not(:disabled):is(button),.gn-button {cursor:pointer;touch-action:manipulation}
+.gn-success .gn-clue {color:#ffe487}
+.gn-frozen {background:linear-gradient(140deg,#2247b7f5,#072849f7)}
+.gn-frozen .gn-clue {font-size:1.8em}
+.gn-options {align-items:stretch;gap:.45em}
+.gn-options label {flex:1;padding:.65em .3em;font-size:.87em;cursor:pointer}
+.gn-options input {height:1.2em;width:1.2em;vertical-align:middle;accent-color:#1bd4b8}
+.gn-note {line-height:1.35;margin:.55em 0;font-size:.91em}
+.gn-menu {display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.gn-button {border:1px solid #7aa3cb7a;border-radius:.8em;padding:.7em .45em;background:#162945;color:white;font:inherit;font-weight:700;gap:.3em;min-height:46px}
+.gn-menu .ph {font-size:1.8em;color:#ffda77}
+.gn-menu .gn-button {line-height:1.2}
+.gn-panel>.gn-button {margin:.55em 0;width:100%}
+.gn-panel>.gn-main {background:#98f4d7;color:#092538}
+.gn-tile:focus-visible,.gn-button:focus-visible {outline:3px solid #ffe596}
+.gn-button:active,button.gn-tile:active {transform:scale(.97)}
+.gn-screen {display:none}
+#party.game-night :is(.portal,.band,.club-sign,section) {display:none}
+#party.game-night .gn-screen {
+  display:grid;place-items:center;position:absolute;z-index:2;inset:3vh 0 28vh;
+  font-size:min(2.95vh,2.3vw);
+}
+.gn-screen .gn-card {width:min(78vw,122vh);padding:1em 1.25em}
+.gn-screen .gn-body {flex-direction:row;justify-content:space-evenly;margin-top:1em}
+.gn-screen .gn-prompt {flex:1;gap:.68em;padding:.45em}
+.gn-screen .gn-prompt>.ph {font-size:3.6em}
+.gn-screen .gn-clue {font-size:1.53em}
+.gn-screen .gn-prompt:only-child .gn-clue {font-size:2em}
+.gn-screen .gn-board {width:52%;height:15em}
+.gn-screen .gn-tile {min-height:0;padding:.45em 0 0 .3em}
+.gn-screen .gn-tile .ph {font-size:1.93em}
+.gn-screen .gn-num {font-size:.83em;left:.26em;top:.05em}
+@media(prefers-reduced-motion:no-preference) {
+  .gn-success .gn-prompt>.ph {animation:gn-pop .64s ease-out}
+  @keyframes gn-pop {0% {transform:rotate(-24deg) scale(.4)}55% {transform:rotate(10deg) scale(1.15)}}
+}
+#party-guide .gn-join, #party.game-night ~ #bottom-container #party-guide > :not(.gn-join),
+#party:not(.gn-duo) ~ #bottom-container .gn-join [lang="es"] {display:none}
+#party.game-night ~ #bottom-container .gn-join {display:flex;flex-direction:column}
+.gn-join [lang="es"] {color:#84f0d4}

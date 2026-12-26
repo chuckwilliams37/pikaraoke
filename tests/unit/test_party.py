@@ -237,3 +237,53 @@ def test_season_shared_between_remotes_and_reloaded_tvs(broadcast, room):
     assert tv.get("/api/party/stage").json["season"] == "christmas"
     assert send(host, "remote", command="season:off").status_code == 200
     assert tv.get("/api/party/stage").json["season"] == "off"
+
+
+@patch("pikaraoke.routes.party.broadcast_event")
+def test_team_game_guest_answer_lock_and_resume(broadcast, room):
+    host, a, b, _, k = room
+    k.queue_manager.queue = []
+    k.playback_controller.now_playing = None
+    k.playback_controller.now_playing_filename = None
+    stage = "/api/party/stage"
+    send(host, "lock", True)
+    assert send(a, "game", move="start", kind="quest").status_code == 403
+    assert (
+        send(
+            host, "game", move="start", kind="quest", bilingual=True, challenge=True
+        ).status_code
+        == 200
+    )
+    broadcast.assert_called_with("family_game", {})
+    game = a.get(stage).json["game"]
+    assert game == send(b, "status").json["game"]
+    assert game["bilingual"] and len(game["board"]) == 20
+    assert game["board"].count(game["target"]) == 1
+    correct = game["board"].index(game["target"])
+    pick = {"move": "pick", "tile": correct, "id": game["id"]}
+    assert send(a, "game", move="end", id=game["id"]).status_code == 403
+    assert send(a, "game", **{**pick, "tile": -1}).status_code == 409
+    assert send(a, "game", **{**pick, "tile": (correct + 1) % 20}).json["retry"]
+    k.queue_manager.queue = [{"user": "Jo"}]
+    assert a.get(stage).json["game"]["pause"] == "song"
+    assert send(b, "game", **pick).status_code == 409
+    k.queue_manager.queue = []
+    k.playback_controller.now_playing_filename = "sample"
+    assert send(b, "game", **pick).status_code == 409
+    k.playback_controller.now_playing_filename = None
+    send(host, "contest", True)
+    assert a.get(stage).json["game"]["pause"] == "vote"
+    send(host, "finish", True)
+    assert a.get(stage).json["game"] == game
+    assert send(a, "game", **pick).status_code == 200
+    assert send(b, "game", **pick).status_code == 409
+    winner = a.get(stage).json["game"]
+    assert winner["phase"] == "won" and winner["stars"] == 1
+    send(host, "game", move="end", id=winner["id"])
+    assert a.get(stage).json["game"] is None
+    send(host, "share", True)
+    assert send(b, "game", move="start", kind="freeze").status_code == 200
+    assert a.get(stage).json["game"]["stars"] == 1
+    send(host, "close", True)
+    assert a.get(stage).json["game"] is None
+    assert send(a, "status").json["stars"] == 0

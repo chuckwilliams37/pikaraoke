@@ -9,7 +9,7 @@ import requests
 from flask import abort, current_app, jsonify, request, session
 from flask_smorest import Blueprint
 
-from pikaraoke.lib import emcee
+from pikaraoke.lib import emcee, game_night
 from pikaraoke.lib.auth import public
 from pikaraoke.lib.current_app import (
     broadcast_event,
@@ -76,6 +76,75 @@ def _state():
     return state
 
 
+def _night(state):
+    # Standalone display activities also work without a Backstage login. When
+    # there is no password, _state() deliberately drops all identity data.
+    store = current_app.extensions
+    night = store.get("family_night")
+    if (
+        not night
+        or (night["sid"] and night["sid"] != state["sid"])
+        or monotonic() >= night["expires"]
+    ):
+        night = store["family_night"] = {
+            "game": None,
+            "stars": 0,
+            "expires": monotonic() + 3600,
+        }
+    night["sid"] = state["sid"]
+    return night
+
+
+def _game_view(state):
+    game = _night(state)["game"]
+    if not game:
+        return None
+    k = get_karaoke_instance()
+    player = k.playback_controller
+    pause = None
+    if state["show"]:
+        pause = "awards"
+    elif state["voting"]:
+        pause = "vote"
+    elif player.now_playing or player.now_playing_filename or k.queue_manager.queue:
+        pause = "song"
+    return {**{k: v for k, v in game.items() if k != "deck"}, "pause": pause}
+
+
+def _game_move(state, data):
+    night = _night(state)
+    game = night["game"]
+    move = data.get("move")
+    if move != "pick" and not (is_admin() or state["shared"]):
+        abort(403)
+    if data.get("id") != (game["id"] if game else None):
+        return _error("The game changed. / El juego cambió.")
+    if move == "start" and not game:
+        kind = data.get("kind")
+        if kind not in game_night.KINDS:
+            abort(400)
+        night["game"] = game_night.start(
+            kind,
+            data.get("bilingual") is True,
+            data.get("challenge") is True,
+            night["stars"],
+        )
+    elif move == "end" and game:
+        night["game"] = None
+    elif not game or _game_view(state)["pause"]:
+        return _error("Game paused. / Juego en pausa.")
+    else:
+        outcome = game_night.play(game, move, data.get("tile"))
+        if outcome == "retry":
+            return jsonify(retry=True)
+        if outcome != "ok":
+            return _error("Try another move. / Prueba otra opción.")
+        night["stars"] = game["stars"]
+    night["expires"] = monotonic() + 3600
+    broadcast_event("family_game", {})
+    return jsonify(ok=True)
+
+
 def _photos():
     room = _room()
     return [key for key, (_, ok) in room["photos"].items() if ok] if room else []
@@ -120,6 +189,7 @@ def stage():
         banter=state["banter"],
         voting=state["voting"],
         season=get_stage_season(),
+        game=_game_view(state),
     )
 
 
@@ -139,6 +209,8 @@ def host():
         state["shared"] = action == "share"
     elif action == "close":
         current_app.extensions.pop("family_stage", None)
+        current_app.extensions.pop("family_night", None)
+        broadcast_event("family_game", {})
     elif not state["active"]:
         return _error("Open the party first.")
     elif action == "contest":
@@ -240,6 +312,8 @@ def interact():
     seats = state["seats"]
     name = normalize_name(current_singer_name() or "")
     me = seats.get((device, name.casefold()))
+    if action == "game":
+        return _game_move(state, data)
     if action == "forget":
         profile = data.get("profile")
         if not isinstance(profile, str):
@@ -261,6 +335,8 @@ def interact():
             "remote": is_admin() or state["shared"],
             "season": get_stage_season(),
             "seasons": SEASONS,
+            "game": _game_view(state),
+            "stars": _night(state)["stars"],
             "shared": state["shared"],
             "videos": get_admin_auth().is_password_set() and playlist()["enabled"],
             "host": admin,

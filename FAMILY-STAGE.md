@@ -49,6 +49,25 @@ Sign in as host with an admin password. From **Home → Backstage**, tap **Open 
 - **Nominate** suggests a song from the local library to another connected guest. **Ask for duet** puts both names on the invitation. Neither adds a song until the recipient taps **Accept & queue**. **Pass** dismisses it privately. An invite expires after five minutes or when someone drops off the roster. The normal queue limits apply. Duets use one combined performer name of up to 30 characters including the separator.
 - **Start air guitar round** lets volunteers tap **I’ll perform**. Give each player a few seconds, then ask everyone to vote. One vote per joined singer, no self-votes. **Finish voting** names all tied favorites. The latest round supplies the Air Guitar Hero awards. A new round clears the previous winners and draft. This is a party game, and clearing cookies can reset a browser’s identity.
 
+## Family Game Night
+
+Open **Home → Family Game Night** on a phone with TV remote access. Turn on **English + Español** for side-by-side clues and bilingual call and response. Leave **Challenge** off to start with picture matching, or switch it on for riddles, a bigger Critter Quest board and extra dance or acting challenges. Tap a game to start. End the game to change options or pick another game.
+
+One phone can run the entire evening. Children can call out numbers, point or act out prompts. A parent taps on behalf of the team. Anyone on Home can answer picture clues while a game is running. Use **Backstage → Lock remote** to keep starting, passing, advancing and ending rounds with the host. No personal profiles, camera, microphone or AI credits are needed for the games.
+
+| Game | How to play |
+| --- | --- |
+| Critter Quest · Busca el animal | Find the picture on the numbered board. The person holding the phone taps the team's answer. Try again without losing stars. |
+| Picture Bingo · Bingo de dibujos | Find each clue on the shared card. Tap **Next clue** after a match. Three across, down or diagonally earn a star. |
+| Freeze Dance · Estatuas | Follow the move standing or seated. The leader taps **Freeze now** to show the stop cue and mute any playing lobby music. Tap **We did it!** to give the team a star and restore the music. |
+| Mystery Challenge · Reto sorpresa | Act out the prompt together. In bilingual mode the group can trade lines such as “Encore!” and “¡Otra!” Tap **We did it!** or **Pass**. |
+
+Every five team stars brings fireworks when motion is enabled. Participation is voluntary. The game uses a shared score and never grades a child's performance. Stars carry across games until Backstage closes, the karaoke session changes, the server restarts or no game moves are made for an hour.
+
+Games appear only while the queue is empty. The next singer, playback, air guitar voting and awards take priority. Clear the awards show to resume the game. The TV pauses intermission videos for games and resumes from the bookmark afterward.
+
+**En familia.** Abre **Family Game Night** y activa **English + Español**. Una sola persona puede manejar el teléfono. Los demás dicen el número del dibujo, señalan la respuesta o participan en el reto. Cada cinco estrellas hay fuegos artificiales. Si alguien pide una canción, el juego espera hasta que la cola se vacíe.
+
 ## Emcee and nightly awards
 
 1. Start with **Preview local script**. Edit the one-liners and **Publish lobby jokes**. The TV mixes them into idle cards and next-singer introductions. This is an on-screen emcee with no voice recording or speech playback.
@@ -121,3 +140,8 @@ For a continuous loop use one section with all three times blank and zero scene 
 The TV browser stores progress locally for each file and range. Use the same browser profile and address. Clearing browser storage or replacing a file resets its bookmark. The Mac launcher keeps the Club TV browser profile across updates. A different TV has independent timing. Videos are muted and do not change background music.
 
 **Privacy** — Anyone who can reach the karaoke server can retrieve the entire enabled file, including audio and footage outside the chosen ranges. Trim private material out of the source file before sharing. Removing a section leaves the original file on disk. Video sharing persists across restarts until disabled. Use only a trusted network.
+
+## Development priorities
+
+1. **Family Game Night** is the first priority for ages 7–16. The four cooperative games are ready for rehearsal. Future ideas include spotting visitors inside the actual 3D landscape and optional secret missions.
+2. **Talking emcee** comes next. Build on the existing host-reviewed scripts with optional spoken introductions, personalities, running jokes, song suggestions and a recap. Keep a text-only option and leave paid generation under host control.

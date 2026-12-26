@@ -11,7 +11,7 @@ window.startReels = (root, scene) => {
   const key = c => [c.file,c.start,c.end].join("/");
   const current = () => clips[index];
   const visible = () => !root.hidden && !document.hidden &&
-    !root.classList.contains("ceremony") &&
+    !root.classList.contains("ceremony") && !root.classList.contains("game-night") &&
     document.getElementById("score").style.display === "none" &&
     document.getElementById("screensaver").style.visibility !== "visible" &&
     !document.getElementById("permissions-modal").classList.contains("is-active");
