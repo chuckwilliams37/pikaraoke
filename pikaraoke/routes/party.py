@@ -777,7 +777,10 @@ def _remote(command):
             return controller.pause_song(k)
         if not k.queue_manager.queue:
             return _error("Choose a song first.")
-        player.request_start()
+        if player.now_playing_filename:
+            return _error("A song is already starting.")
+        head = k.queue_manager.queue[0]
+        player.request_start((head["file"], head["user"]))
     elif command == "restart" and player.now_playing:
         return controller.restart_song(k)
     elif command in ("higher", "lower") and player.now_playing:

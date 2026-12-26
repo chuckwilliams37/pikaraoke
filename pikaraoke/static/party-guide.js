@@ -22,6 +22,7 @@ window.initPartyGuide = () => {
   function jump(target){
     const dest=document.getElementById(target);
     if(!dest || dest.closest("[hidden]")) return;
+    if(target==="browse" || target==="settings") {dest.click();return;}
     if(target==="family-strip") {dest.querySelector("#family-select").click();return;}
     for(let el=dest;el;el=el.parentElement) if(el.tagName==="DETAILS") el.open=true;
     const focus=dest.tagName==="DETAILS"?dest.querySelector("summary"):dest;
@@ -177,13 +178,19 @@ window.initPartyGuide = () => {
       label="Up next · "+(next||np.up_next);
       if(np.autoplay) item("play","Starting automatically",np.up_next+" will start after the host’s delay.");
       else if(ownsFocusSong(next)) item("play","Ready to sing?","Tap Start when you have the mic."+(isAdmin?" Skip drops this turn.":"")+audio+mic,"focus-pending");
-      else item("hourglass","Waiting for the singer","Let the singer or host start the song when ready.");
+      else {
+        const button=document.getElementById("switch-for-turn");
+        if(button && !button.hidden) item("users-three","Waiting for the singer",button.textContent.trim()+
+          " on this phone, then tap Start when they have the mic.","switch-for-turn");
+        else item("hourglass","Waiting for the singer","Let the singer or host start the song when ready.");
+      }
     }
     const playing=song || np?.now_loading;
     const following=playing?np.up_next:np?.next_after;
     if(following) item("queue","Get ready · "+((playing?next:np.next_after_user)||"Next singer"),following,"next-song");
     panel.querySelector("small").textContent=label;
-    item("music-notes-plus",name?"Add your song":"Pick your singer name",(name?"":"Tap Join in to sing. ")+"Browse the songbook or search, star favorites, add a song, then check Queue for your turn.");
+    if(!name) item("user-circle","Pick your singer name","Add a stage name or choose someone on this phone.","family-strip");
+    item("music-notes-plus","Add your song","Open the songbook, star favorites or tap a song to queue it. Check Queue for your turn.","browse");
     item("users-three","Sharing this phone?", "Use Selected singer to add, switch, edit or forget names. Choose Queue for when adding a song. Tap Using phone for a handoff. Votes and controls follow the singer.","family-strip");
     if(geek) item("waveform","Geek Mode · "+name,geek.text+
       " Estimated note range, longest hold and signature note. Lucky Points stay random.","geek-mode",geek.controls);
@@ -211,7 +218,7 @@ window.initPartyGuide = () => {
       else item("images","Party selfies · "+(gallery.waiting||0)+" waiting","Approve for TV or remove a photo. Close and clear all ends uploads.",
         "selfie-panel",[gallery.watching?"Pause album imports":"Watch synced album"]);
     }
-    if(isAdmin) item("gear","Set the pace","Settings → Queue controls Autoplay. Set the delay in Playback and audio, or turn Autoplay off to wait for Start.");
+    if(isAdmin) item("gear","Set the pace","Settings → Queue controls Autoplay. Set the delay in Playback and audio, or turn Autoplay off to wait for Start.","settings");
     filter();
   };
   panel.update({np:typeof lastNp==="undefined"?null:lastNp});

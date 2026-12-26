@@ -1204,6 +1204,29 @@ td {
 .club-voice .buttons {margin-bottom:.5rem;}
 .club-voice [role=status] {color:#a9fce9;}
 #family-strip header strong {overflow-wrap:anywhere;}
+#focus-song, #up-next, #family-dialog [data-note] {overflow-wrap:anywhere;}
+#switch-for-turn[hidden] {display:none;}
+#switch-for-turn {min-height:46px; height:auto; max-width:100%; white-space:normal;}
+#switch-for-turn span {min-width:0; overflow-wrap:anywhere;}
+#start-song, #newcomer-join, #home-signpost a {min-height:44px;}
+#start-song {min-width:7rem;}
+#focus-slot #start-song, #focus-slot #switch-for-turn {
+  background:linear-gradient(110deg,#87f3da,#70d9ff); color:#0b2838; font-weight:750;
+}
+#focus-slot #start-song.is-loading {color:transparent;}
+#focus-slot #start-song.is-loading::after {border-left-color:#0b2838; border-bottom-color:#0b2838;}
+#focus-slot.my-turn #focus-pending > .box {
+  background:radial-gradient(ellipse at 0 0,#254d61,transparent 80%),#1b2440 !important;
+  box-shadow:inset 0 0 0 1px #81f1da7a;
+}
+#focus-slot.my-turn #start-song {background:linear-gradient(115deg,#fff2ac,#ffbc63);}
+@media (prefers-reduced-motion:no-preference) {
+  #focus-slot.my-turn #start-song:not(:disabled) {animation:club-your-turn .9s ease-out 2;}
+  @keyframes club-your-turn {
+    0% {box-shadow:0 0 0 0 #ffdb8699;}
+    100% {box-shadow:0 0 0 .65rem #ffdb8600;}
+  }
+}
 .club-voice input[type="range"] {display:block;width:100%;height:2rem;}
 .club-voice output {color:#80f1d3;}
 .club-voice [data-speaker] {color:#ffd882;}

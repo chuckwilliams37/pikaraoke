@@ -401,7 +401,8 @@ window.initBackstage = function () {
     }
     if (!s.joined) {
       join.append(element("p", "Share your singer name with the room to vote and receive invitations. Keep Home open to stay connected."),
-        button("Join the party", () => act("join"), true));
+        actor ? button("Join the party", () => act("join"), true) :
+          button("Choose a singer first", () => window.clubFamily.open(), true));
       return;
     }
     join.append(element("h4", "Playing as " + s.name), button("Leave roster", () => act("leave")));
@@ -487,10 +488,10 @@ window.initBackstage = function () {
     pending=setTimeout(poll,90);
   }
   connection.querySelector("button").onclick=poll;
-  const events=new AbortController();
-  window.addEventListener("online",schedule,{signal:events.signal});
-  window.addEventListener("offline",()=>{generation++;offline();},{signal:events.signal});
-  document.addEventListener("visibilitychange",schedule,{signal:events.signal});
+  const signal=window.pageSignal();
+  window.addEventListener("online",schedule,{signal});
+  window.addEventListener("offline",()=>{generation++;offline();},{signal});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden) schedule();},{signal});
   for (const event of ["connect","family_game","emcee_update","party_change","reels_change","preferences_update","preferences_reset","sync_finished","song_downloaded","alerts"]) {
     window.onPageSocket(event,schedule);
   }
@@ -506,11 +507,13 @@ window.initBackstage = function () {
   });
   poll();
   const timer = setInterval(() => {
-    if (!root.isConnected) {
-      events.abort();
-      clearTimeout(pending);
-      clearTimeout(retry);
-      clearInterval(timer);
-    } else if (!document.hidden && !failures) poll();
+    if (!document.hidden && !failures) poll();
   }, 12000);
+  signal.addEventListener("abort",()=>{
+    generation++;
+    clearTimeout(pending);
+    clearTimeout(retry);
+    clearInterval(timer);
+    if(window.clubLivePhone===live) window.clubLivePhone=null;
+  },{once:true});
 };

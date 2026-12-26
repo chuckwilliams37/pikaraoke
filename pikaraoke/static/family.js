@@ -145,15 +145,34 @@
     row.textContent=text.join("    /    ");
     if(next!==np.next_user){next=np.next_user;refresh();}
   }
+  // The sticky banner and Home share a single snapshot. A socket update
+  // supersedes any slower HTTP reply, including one from a previous page.
+  let revision=0, reading=false;
+  function applyTurn(np){
+    revision++;
+    reading=false;
+    updateTurn(np);
+    document.getElementById("focus-slot")?.showTurn?.(np);
+  }
+  function reloadTurn(){
+    if(reading) return;
+    const version=++revision;
+    reading=true;
+    $.ajax({url:window.pikaraokeConfig.basePath+"/api/now_playing",timeout:6000})
+      .done(data=>{if(version===revision) applyTurn(data);})
+      .always(()=>{if(version===revision) reading=false;});
+  }
   $(()=>{
-    let revision=0;
-    const reload=()=>{
-      const version=++revision;
-      $.get(window.pikaraokeConfig.basePath+"/api/now_playing",data=>{if(revision===version)updateTurn(data);});
-    };
-    window.socket?.on("now_playing",np=>{revision++;updateTurn(np);});
-    window.socket?.on("connect",reload);
-    reload();
+    window.socket?.on("now_playing",applyTurn);
+    window.socket?.on("connect",reloadTurn);
+    window.addEventListener("online",reloadTurn);
+    window.socket?.on("disconnect",()=>{revision++;reading=false;});
+    if(!document.getElementById("focus-slot")) reloadTurn();
+    document.addEventListener("visibilitychange",()=>{
+      if(document.hidden) return;
+      reloadTurn();
+      if(!window.socket?.connected) window.socket?.connect();
+    });
     // Keep shared participants available while a parent searches or browses.
     setInterval(async()=>{
       if(document.hidden || names().length<2 || document.getElementById("party-tools")) return;
@@ -170,12 +189,12 @@
     document.getElementById("current-user").click();
   };
   window.clubFamily={
-    names,refresh,operator,open,
+    names,refresh,operator,open,reloadTurn,
+    switchSinger(name){if(names().includes(name)) change(name);},
     remember(name){setOperator(operator()||name);if(saved.length && !saved.some(n=>fold(n)===fold(name)))persist(saved.concat(name));refresh();},
     replace(old,n){if(!n || fold(old)!==fold(n))leave(old);if(operator()===old)setOperator(n||"");persist(saved.filter(v=>fold(v)!==fold(old) && (!n||fold(v)!==fold(n))).concat(n?[n]:[]));},
     choose(track){const d=$.Deferred();open(d,false,track);return d;},
-    status(data){inbox=data.family_inbox||{};refresh();},
-    queue(n){if(next!==n){next=n;refresh();}}
+    status(data){inbox=data.family_inbox||{};refresh();}
   };
   window.addEventListener("storage",e=>{if(e.key===key || e.key===operatorKey) location.reload();});
   window.addEventListener("pageshow",()=>{if(shown!==active())location.reload();});

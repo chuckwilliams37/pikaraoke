@@ -70,7 +70,7 @@ export PIKARAOKE_DATA_DIR="$release/data"
 .venv/bin/python mac/copy_profile.py "$source_dir" "$PIKARAOKE_DATA_DIR"
 .venv/bin/pikaraoke --help >/dev/null
 if ! .venv/bin/pikaraoke set-admin-password --status; then
-  echo "Set a host password for Club photo approval, voting and optional AI. Blank keeps the room open to all admins."
+  echo "Set a host password to unlock Party readiness, breaks, reactions and photo review. If blank, everyone has admin access and those features stay off."
   .venv/bin/pikaraoke set-admin-password
 fi
 if [ -n "$current" ]; then printf '%s\n' "$current" > "$base/previous"; fi
@@ -101,3 +101,8 @@ printf '%s\n' "$release" > "$base/current.new"
 mv "$base/current.new" "$base/current"
 echo "Installed. Open Start Karaoke Club.command on your Desktop."
 echo "Your original PiKaraoke install and its database are unchanged."
+if .venv/bin/pikaraoke set-admin-password --status; then
+  echo "Scan the TV code on the same Wi-Fi. Sign in under Menu → Settings → Admin, then open Home → Party readiness."
+else
+  echo "To enable the host tools later, quit the Club and run the installer again to set a password."
+fi

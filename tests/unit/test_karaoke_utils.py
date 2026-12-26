@@ -602,3 +602,26 @@ def test_break_waits_for_current_song_and_preserves_manual_start(mock_karaoke):
     assert k.party_break
     k.set_party_break(False)
     assert not player.start_requested and not k.get_now_playing()["autoplay"]
+
+
+def test_manual_start_does_not_follow_a_reorder_into_the_next_tick(mock_karaoke_with_songs):
+    from unittest.mock import Mock
+
+    from pikaraoke.karaoke import Karaoke
+    from pikaraoke.lib.playback_controller import PlaybackController
+
+    k = mock_karaoke_with_songs
+    k.preferences.set("autoplay", False)
+    k.url = "http://localhost"
+    player = k.playback_controller
+    player.log_output = player.end_if_overran = Mock()
+    player.reset_now_playing = lambda: PlaybackController.reset_now_playing(player)
+    first, second = list(k.song_manager.songs)[:2]
+    k.queue_manager.enqueue(first, "Ana")
+    k.queue_manager.enqueue(second, "Ana")
+    PlaybackController.request_start(player, (first, "Ana"))
+    k.queue_manager.queue.reverse()
+    k.handle_run_loop = lambda: setattr(k, "running", False)
+    Karaoke.run(k)
+    assert [q["file"] for q in k.queue_manager.queue] == [second, first]
+    assert not player.start_requested and player.start_target is None

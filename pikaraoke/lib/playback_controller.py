@@ -75,6 +75,7 @@ class PlaybackController:
     is_playing: bool = False
     # Cleared in reset_now_playing so a stale press never carries into the next song.
     start_requested: bool = False
+    start_target: tuple[str, str] | None = None
     _deadline: float | None = None
     _paused_at: float | None = None
     # Start watchdog: set while play_file waits for the client to confirm a start.
@@ -370,8 +371,9 @@ class PlaybackController:
             logging.warning("Tried to pause, but no file is playing!")
             return False
 
-    def request_start(self) -> None:
-        """Arm the waiting song to start; the run loop pops it on the next tick."""
+    def request_start(self, target: tuple[str, str] | None = None) -> None:
+        """Bind a phone's Start tap to the specific file and singer it displayed."""
+        self.start_target = target
         self.start_requested = True
 
     def _hold_deadline_while_paused(self) -> None:
@@ -428,6 +430,7 @@ class PlaybackController:
         self.is_paused = True
         self.is_playing = False
         self.start_requested = False
+        self.start_target = None
         self.now_playing_transpose = 0
         self.now_playing_duration = None
         self.now_playing_position = None

@@ -529,20 +529,28 @@
     // survive a decode here. A POST, never a GET, so a prefetcher, link preview or
     // proxy retry cannot queue a song unasked. Shared by the add links and the
     // row-options modal, so the two cannot drift.
+    // A second tap on slow Wi-Fi must not submit the same request twice.
+    window.pendingSongAdds = window.pendingSongAdds || new Set();
     window.enqueueSong = function (encodedPath) {
+      if (window.pendingSongAdds.has(encodedPath)) return;
       var title = "";
       try {
         title = decodeURIComponent(encodedPath).split(/[\\/]/).pop().replace(/\.[^.]+$/, "");
       } catch {}
       resolveSinger(false, title).done(function (name, changed) {
         var body = "song_to_add=" + encodedPath + "&song_added_by=" + encodeURIComponent(name);
-        $.post(window.pikaraokeConfig.enqueueUrl, body, function (data) {
+        if (window.pendingSongAdds.has(encodedPath)) return;
+        window.pendingSongAdds.add(encodedPath);
+        $.ajax({url:window.pikaraokeConfig.enqueueUrl, method:"POST", data:body, timeout:10000}).done(function (data) {
           // {# MSG: Notification shown after trying to add a song to the queue. The song name comes after this string. #}
           showNotification((data.success[0] ? "Queued for " + name + " · " : "") + data.success[1], data.success[0] ? "is-success" : "is-danger");
           if (changed && window.spaNavigation) {
             window.spaNavigation.rerender();
           }
-        });
+        }).fail(function (xhr) {
+          const reason = xhr.responseJSON?.success?.[1];
+          showNotification(reason || "Couldn’t confirm the request for " + name + ". Check Queue before adding it again.", "is-warning", 5500);
+        }).always(function () { window.pendingSongAdds.delete(encodedPath); });
       });
     };
 

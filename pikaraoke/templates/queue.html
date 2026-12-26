@@ -27,15 +27,17 @@
 
   // Define global queue functions
   window.queuePage_getQueue = function() {
-    if ($('#auto-refresh').length === 0) {
-      return;
-    }
+    const view = document.getElementById('auto-refresh');
+    if (!view) return;
+    // A queue edit often emits both queue_update and now_playing.
+    const version = view.version = (view.version || 0) + 1;
 
     // Fetch both queue and now_playing data
     $.when(
       $.get('{{ url_for("queue_api.get_queue") }}'),
       $.get('{{ url_for("now_playing.now_playing") }}')
     ).done(function(queueResp, nowPlayingResp) {
+      if (!view.isConnected || version !== view.version) return;
       var newQueue = queueResp[0];
       var newNowPlaying = nowPlayingResp[0] || null;
 
@@ -271,11 +273,11 @@
       }
 
       // Stop if we left the page
-      if ($('#downloads-section').length === 0) {
-          return;
-      }
+      const section = document.getElementById("downloads-section");
+      if (!section) return;
 
       $.get('{{ url_for("queue_api.get_current_downloads") }}', function(status) {
+          if (!section.isConnected) return;
           var html = "";
 
           if (status.pending && status.pending.length > 0) {
@@ -470,7 +472,12 @@
 
   // Start the waiting head song (autoplay off).
   window.executeManualStart = function() {
-      $.post(window.pikaraokeConfig.basePath + "/api/play");
+      $.post(window.pikaraokeConfig.basePath + "/api/play", {
+          song: window.currentSongOptions.file, singer: window.currentSongOptions.user
+      }).fail(function(xhr) {
+          showNotification(xhr.responseJSON?.error || "Check the queue before trying again.", "is-warning");
+          window.queuePage_getQueue();
+      });
       window.closeSongOptions();
   };
 
@@ -479,6 +486,7 @@
       // Store song info for AJAX actions
       window.currentSongOptions = {
           index: index,
+          user: window.queuePageState.queue[index]?.user,
           file: file,
           title: title
       };
@@ -512,12 +520,32 @@
 
   window.closeSongOptions = function() {
       $('#song-options-modal').removeClass('is-active');
-  }
+  };
 
-  // Socket listeners setup (same as before)
-  // Socket listeners - refresh on queue or now_playing changes
-  window.onPageSocket("queue_update", window.queuePage_getQueue);
-  window.onPageSocket("now_playing", window.queuePage_getQueue);
+  // Combine paired queue/playback broadcasts. Catch up after the phone
+  // sleeps, even if the queue changed while its socket was disconnected.
+  (function () {
+    const signal = window.pageSignal();
+    let timer;
+    function schedule() {
+      if (document.hidden || timer) return;
+      timer = setTimeout(function () {
+        timer = null;
+        window.queuePage_getQueue();
+      }, 65);
+    }
+    window.onPageSocket("queue_update", schedule);
+    window.onPageSocket("now_playing", schedule);
+    window.onPageSocket("connect", schedule);
+    document.addEventListener("visibilitychange", schedule, {signal});
+    window.addEventListener("online", schedule, {signal});
+    signal.addEventListener("abort", function () {
+      clearTimeout(timer);
+      clearTimeout(window.downloadPollTimer);
+      window.downloadPollTimer = null;
+      document.getElementById("auto-refresh")?.sortableInstance?.destroy();
+    }, {once:true});
+  })();
   window.queuePageState.previousQueue = null;
   window.queuePageState.previousNowPlaying = null;
 
@@ -554,13 +582,13 @@
     window.queuePage_getQueue();
 
       // Close modals on background click
-      $('.modal-background').click(function() {
+      $('#song-options-modal .modal-background, #now-playing-options-modal .modal-background').click(function() {
           window.closeSongOptions();
           window.closeNowPlayingOptions();
       });
 
       // Queue song options button (for queued songs)
-      $(document).on('click', '.queue-song-options-btn', function(e) {
+      $('#auto-refresh').on('click', '.queue-song-options-btn', function(e) {
           e.preventDefault();
           var $btn = $(this);
           var index = parseInt($btn.data('index'), 10);
@@ -570,15 +598,23 @@
       });
 
       // Now-playing options button
-      $(document).on('click', '.now-playing-options-btn', function(e) {
+      $('#auto-refresh').on('click', '.now-playing-options-btn', function(e) {
           e.preventDefault();
           openNowPlayingOptions();
       });
 
       // Autoplay toggle and manual start
-      $(document).on('change', '#queue-autoplay', function() {
-          $.post("{{ url_for('preferences.change_preferences') }}",
-              { pref: "autoplay", val: this.checked ? "True" : "False" });
+      $('#queue-autoplay').on('change', function() {
+          const toggle = this;
+          toggle.disabled = true;
+          $.ajax({method:"POST", url:"{{ url_for('preferences.change_preferences') }}",
+              data:{pref:"autoplay", val:toggle.checked ? "True" : "False"}, timeout:6000})
+              .fail(function () {
+                  toggle.checked = window.queuePageState.nowPlaying?.autoplay !== false;
+                  showNotification("Couldn’t confirm Autoplay. Check the queue before trying again.", "is-warning");
+                  window.queuePage_getQueue();
+              })
+              .always(function () {toggle.disabled = false;});
       });
   });
 
@@ -590,8 +626,6 @@
       }
   });
 
-  // Visibility handler (same as before)
-  // ... (Keep existing visibility logic here if needed) ...
 </script>
 
 <style>

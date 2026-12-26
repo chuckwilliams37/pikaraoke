@@ -99,3 +99,31 @@ class TestPlayingControlsWidenToThePlayingSinger:
         get_instance.return_value = _karaoke()
         response = _client(admin=True).post(path)
         assert response.status_code == 200
+
+
+@patch("pikaraoke.routes.controller.get_karaoke_instance")
+def test_manual_start_is_bound_to_the_turn_shown_on_the_phone(get_instance):
+    get_instance.return_value = k = _karaoke()
+    k.playback_controller.now_playing_filename = None
+    client = _client(cookie=CUED_USER)
+    turn = {"song": "/songs/a.mp4", "singer": CUED_USER}
+    assert client.post("/api/play", data=turn).status_code == 200
+    k.playback_controller.request_start.assert_called_once_with(("/songs/a.mp4", CUED_USER))
+
+
+@pytest.mark.parametrize("changed", ["song", "singer", "empty", "loading"])
+@patch("pikaraoke.routes.controller.get_karaoke_instance")
+def test_even_host_cannot_start_a_stale_turn(get_instance, changed):
+    get_instance.return_value = k = _karaoke()
+    k.playback_controller.now_playing_filename = None
+    turn = {"song": "/songs/a.mp4", "singer": CUED_USER}
+    if changed == "song":
+        k.queue_manager.queue[0]["file"] = "/songs/b.mp4"
+    elif changed == "singer":
+        k.queue_manager.queue[0]["user"] = "Ana"
+    elif changed == "empty":
+        k.queue_manager.queue.clear()
+    else:
+        k.playback_controller.now_playing_filename = "/songs/loading.mp4"
+    assert _client(admin=True).post("/api/play", data=turn).status_code == 409
+    k.playback_controller.request_start.assert_not_called()

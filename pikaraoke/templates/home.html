@@ -50,13 +50,6 @@
 		window.socket = io({ path: window.pikaraokeConfig.socketioPath });
 	}
 
-	function loadNowPlaying() {
-		console.log("Loading now playing data");
-		$.get('{{ url_for("now_playing.now_playing") }}', function (data) {
-			handleNowPlaying(data);
-		});
-	}
-
 	// Minutes and seconds, with an hours part only when a file needs one (a long
 	// background video, never a karaoke track). Unpadded minutes read better.
 	function formatTime(seconds) {
@@ -111,7 +104,6 @@
 		lastNp = np;
 		window.clubLivePhone?.turn(np);
 		document.getElementById("geek-mode")?.update?.(np);
-		window.clubFamily?.queue(np.next_user);
 		// Buffering before it starts; up_next already names the song behind it.
 		var loading = !!np.now_loading;
 		var playing = !loading && !!np.now_playing;
@@ -140,7 +132,12 @@
 		// The playback state in two registers: Title Case for when it is the main
 		// heading (a song is up and this device has joined), and a sentence for the
 		// secondary status line under the welcome. Idle is only ever the sub-line.
-		if (playing || gap) {
+		const ownTurn = manualWait && np.next_user && getUserCookie() &&
+			(foldName(np.next_user) === foldName(getUserCookie()) || (window.clubDuets || []).includes(np.next_user));
+		document.getElementById("focus-slot").classList.toggle("my-turn", !!ownTurn);
+		if (gap) {
+			currentStateTitle = currentStateLine = {{ _('Starting soon') | tojson }};
+		} else if (playing) {
 			currentStateTitle = {{ _('Now Playing') | tojson }};
 			currentStateLine = {{ _('Now playing') | tojson }};
 		} else if (loading) {
@@ -149,11 +146,14 @@
 		} else if (np.party_break) {
 			currentStateTitle = currentStateLine = "Party Break · En pausa";
 		} else if (manualWait) {
-			currentStateTitle = {{ _('Ready to Start') | tojson }};
+			currentStateTitle = ownTurn ? {{ _('You’re up!') | tojson }} :
+				isAdmin ? {{ _('Ready to Start') | tojson }} : {{ _('Up next') | tojson }};
 			currentStateLine = {{ _('Ready to start') | tojson }};
 		} else {
 			currentStateTitle = {{ _('Nothing Playing') | tojson }};
-			currentStateLine = {{ _('Nothing is playing') | tojson }};
+			currentStateLine = window.clubFamily?.names().length > 1
+				? "Pick a song, then choose who’s singing."
+				: "Sharing a phone? Add names under Selected singer.";
 		}
 		currentlyIdle = idle;
 		applyHeading();
@@ -188,7 +188,17 @@
 		$("#focus-playing")
 			.toggle((playing || gap) && ownsFocusSong(playingOwner))
 			.toggleClass("is-inert", gap);
-		$("#focus-pending").toggle(manualWait && ownsFocusSong(np.next_user));
+		const canStart = manualWait && ownsFocusSong(np.next_user);
+		$("#focus-pending").toggle(canStart);
+		// A parent may have queued this for someone other than the active singer.
+		const waiting = manualWait && !canStart && np.next_user &&
+			window.clubFamily.names().find(n => foldName(n) === foldName(np.next_user));
+		const handoff = document.getElementById("switch-for-turn");
+		handoff.hidden = !waiting;
+		if (waiting) {
+			handoff.querySelector("span").textContent = "Switch to " + waiting;
+			handoff.onclick = () => window.clubFamily.switchSinger(waiting);
+		}
 
 		// The ways-in: shown only on the idle screen, so a guest has somewhere to go.
 		$("#home-signpost").toggle(idle);
@@ -523,16 +533,29 @@
 			togglePausePlayButton();
 		});
 
-		// Start the cued song in the key set on the pending slider, so the one
-		// transcode runs in the chosen key.
-		$("#start-song").click(function () {
-			var basePath = window.pikaraokeConfig.basePath;
-			var semitones = $("#pending-transpose").val();
-			$.post(basePath + "/api/queue/pitch?song="
-				+ encodeURIComponent(focusPendingFile) + "&semitones=" + semitones)
-				.always(function () {
-					$.post(basePath + "/api/play");
-				});
+		// Most singers use the saved key. Start in a single request, and
+		// never follow a rejected key change with an unconditional Play.
+		$("#start-song").click(async function () {
+			if (this.disabled || !focusPendingFile || !lastNp || lastNp.party_break) return;
+			const turn = {song:focusPendingFile, singer:lastNp.next_user};
+			const api = window.pikaraokeConfig.basePath + "/api/";
+			const key = $("#pending-transpose").val();
+			this.disabled = true;
+			this.classList.add("is-loading");
+			try {
+				if (key != null && Number(key) !== lastNp.up_next_transpose) {
+					const result = await $.ajax({method:"POST", timeout:6000, url:api + "queue/pitch?song=" +
+						encodeURIComponent(turn.song) + "&semitones=" + key});
+					if (!result.success) throw new Error();
+				}
+				await $.ajax({method:"POST", url:api + "play", data:turn, timeout:6000});
+			} catch (xhr) {
+				showNotification(xhr.responseJSON?.error || "Check the queue and your connection before trying again.", "is-warning");
+				window.clubFamily.reloadTurn();
+			} finally {
+				this.disabled = false;
+				this.classList.remove("is-loading");
+			}
 		});
 
 		$("#vol-up").click(function () {
@@ -609,10 +632,9 @@
 		$.event.special.watchAlongTeardown = { remove: function () { teardownWatch(); } };
 		$("#watch-along").on("watchAlongTeardown", $.noop);
 
-		//for first time load of splash screen
-		loadNowPlaying();
-		//for pushed updates to now playing state
-		window.onPageSocket("now_playing", (np) => handleNowPlaying(np));
+		// The family banner keeps one listener across navigation and wakeups.
+		document.getElementById("focus-slot").showTurn = handleNowPlaying;
+		window.clubFamily.reloadTurn();
 		// The splash's video beacons its position to the room once a second; drive
 		// the bar from it between the coarser now_playing seeds, and keep the
 		// watch-along video in sync off the same beacon.
@@ -663,16 +685,6 @@
 			if (lastNp) renderWatchAlong(lastNp);
 		});
 
-		document.addEventListener("visibilitychange", function () {
-			if (document.visibilityState === "visible") {
-				loadNowPlaying();
-				if (!window.socket.connected) {
-					// Reconnect the existing socket; io() would orphan base.html's handlers.
-					window.socket.connect();
-				}
-			}
-		});
-
 		{% if admin and mic_available %}
 		// Mic volume controls (live adjustment for enabled mics)
 		window.onPageSocket("mic_devices_state", function(devices) {
@@ -714,7 +726,7 @@
 			}
 		});
 
-		$(document).on("input", ".mic-live-volume", debounce(function() {
+		$("#focus-slot").on("input", ".mic-live-volume", debounce(function() {
 			var deviceId = $(this).data("device-id");
 			var label = $(this).data("label");
 			var volume = parseFloat($(this).val());
@@ -798,7 +810,7 @@
 		</a>
 		{# A rule separating the welcome from the section below, in every state. #}
 		<hr class="mt-4 mb-0" />
-		<p id="newcomer-state" class="is-size-5 has-text-weight-semibold mt-4 mb-0"></p>
+		<p id="newcomer-state" class="mt-3 mb-0"></p>
 	</div>
 
 	<div id="focus-song"><p class="is-size-4 has-text-warning mb-1">&nbsp;</p></div>
@@ -901,6 +913,9 @@
 	   inline because Start plays in it. No Restart - nothing has played to restart.
 	   Rendered for everyone but shown by JS only to the cued song's singer and the
 	   admin; Skip stays the admin's. #}
+	<button id="switch-for-turn" type="button" class="button is-primary mt-3" hidden>
+		<i class="ph ph-users-three mr-2" aria-hidden="true"></i><span></span>
+	</button>
 	<div id="focus-pending" style="display: none">
 		<div class="box has-background-dark mt-3">
 			<div class="focus-pending-actions is-flex is-align-items-center is-justify-content-space-between">
@@ -936,7 +951,7 @@
 		<a class="button is-fullwidth is-justify-content-flex-start" href="{{ url_for('search.search') }}">
 			<span class="icon"><i class="ph ph-music-notes-plus"></i></span>
 			{# MSG: Idle-screen link to the page used to get new songs into the library. #}
-			<span>{% trans %}Add a song{% endtrans %}</span>
+			<span>{% trans %}Search for a new song{% endtrans %}</span>
 		</a>
 		{# No Join in here: the newcomer welcome above owns joining, so a guest is
 		   never shown two Join buttons at once. #}

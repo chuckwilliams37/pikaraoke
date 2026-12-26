@@ -1,6 +1,6 @@
 """Playback control routes for skip, pause, volume, and transpose."""
 
-from flask import jsonify
+from flask import jsonify, request
 from flask_smorest import Blueprint
 
 from pikaraoke.lib.auth import public, refuse
@@ -67,7 +67,20 @@ def play():
         return refuse()
     if k.party_break is True:
         return jsonify(error="The host will resume the queue after the break."), 409
-    k.playback_controller.request_start()
+    expected = request.form.get("song")
+    if expected is None:
+        # Older clients send an empty POST.
+        k.playback_controller.request_start()
+    else:
+        queue = k.queue_manager.queue
+        target = (expected, request.form.get("singer", ""))
+        if (
+            k.playback_controller.now_playing_filename
+            or not queue
+            or (queue[0]["file"], queue[0]["user"]) != target
+        ):
+            return jsonify(error="The turn changed. Check who’s up next."), 409
+        k.playback_controller.request_start(target)
     return jsonify({"success": True})
 
 

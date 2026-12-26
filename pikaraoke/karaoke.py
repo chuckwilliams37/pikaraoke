@@ -1002,6 +1002,7 @@ class Karaoke:
             self.party_break = hold
             self._break_revision += 1
             self.playback_controller.start_requested = False
+            self.playback_controller.start_target = None
         self.update_now_playing_socket()
 
     def get_now_playing(self) -> dict[str, Any]:
@@ -1126,6 +1127,7 @@ class Karaoke:
                     and (autoplay or self.playback_controller.start_requested)
                 ):
                     revision = self._break_revision
+                    target = None if autoplay else self.playback_controller.start_target
                     self.reset_now_playing()
                     # Splash delay between songs, skipped for the human-driven manual wait
                     if autoplay:
@@ -1144,6 +1146,12 @@ class Karaoke:
                             continue
                         if autoplay and not self.preferences.get_or_default("autoplay"):
                             continue
+                        # A reorder or skip can land between the tap and this tick.
+                        # Never carry that tap over to a different turn.
+                        if target is not None:
+                            queue = self.queue_manager.queue
+                            if not queue or target != (queue[0]["file"], queue[0]["user"]):
+                                continue
                         song = self.queue_manager.pop_next()
                         if song:
                             self.playback_controller.claim(song["file"], song["user"])

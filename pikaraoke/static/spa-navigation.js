@@ -58,6 +58,9 @@
     // Page-scoped socket listeners, dropped on the next navigation. The SPA
     // re-runs each page's script, so a plain bind would stack duplicates.
     let pageSocketSubs = [];
+    let pageLifetime = new AbortController();
+    // For DOM listeners and timers that should live exactly as long as the page.
+    window.pageSignal = () => pageLifetime.signal;
 
     // Subscribe to a socket event for the current page only. base.html's
     // permanent handlers use window.socket.on instead.
@@ -548,8 +551,11 @@
                 // Cleanup old scripts and event handlers
                 cleanupOldPage();
 
-                // Update the content
-                $(config.contentSelector).html(newContent.innerHTML);
+                // querySelectorAll captured the scripts in document order above.
+                // jQuery also runs scripts in .html(), which used to start two
+                // copies of every embedded panel. Run them only in executeScripts.
+                newContent.querySelectorAll('script').forEach(script => script.remove());
+                $(config.contentSelector).first().html(newContent.innerHTML);
 
                 // Update page title
                 if (newTitle) {
@@ -778,6 +784,8 @@
      * Cleanup old page resources before loading new content
      */
     function cleanupOldPage() {
+        pageLifetime.abort();
+        pageLifetime = new AbortController();
         document.getElementById("geek-mode")?.cleanup?.();
         // Remove old event handlers on elements that will be replaced
         $(config.contentSelector).off();

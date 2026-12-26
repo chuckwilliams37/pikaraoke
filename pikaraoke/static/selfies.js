@@ -138,9 +138,11 @@ window.initPartySelfies = function () {
   window.onPageSocket("connect",schedule);
   update();
   const poll = setInterval(() => {
-    if (!panel.isConnected) {
-      clearInterval(poll);
-      reset();
-    } else if (!document.hidden) update();
+    if (!document.hidden) update();
   }, 8000);
+  window.pageSignal().addEventListener("abort",()=>{
+    clearTimeout(next);
+    clearInterval(poll);
+    reset();
+  },{once:true});
 };
