@@ -45,6 +45,8 @@ EXPECTED_PUBLIC_ENDPOINTS = {
     "sessions_api.get_plays",
     "party.interact",
     "party.stage",
+    "reels.stage",
+    "reels.media",
     "selfies.gallery",
     "selfies.photo",
     "selfies.submit",

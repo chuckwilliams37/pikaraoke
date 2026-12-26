@@ -12,6 +12,7 @@
   let summoned = false;
   const animate = window.makePartyScenes?.(root.querySelector(".band")) || (() => {});
   function setScene(mode) {
+    if (root.classList.contains("rolling")) mode = -1;
     root.classList.toggle("outdoors",mode>=3);
     if (mode < 0) {
       if (root.classList.contains("in-concert")) window.concert?.(null);
@@ -206,9 +207,14 @@
     else picker.click();
   });
 
+  const reelCommand = api && window.startReels?.(root, playing => {
+    if (playing) setScene(-1);
+    else if (!root.hidden && !queued && photo.hidden && !root.classList.contains("ceremony")) setScene(3 + sceneNumber % 3);
+  });
   window.partyStage = {
     ...(api ? {} : {preview: cue}),
     remote(command) {
+      if (reelCommand) reelCommand(command);
       if (command === "clear_local") {
         clearPhotos();
         return;

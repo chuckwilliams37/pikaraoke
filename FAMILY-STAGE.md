@@ -70,3 +70,19 @@ Tap the little star under the phone remote three times quickly during an empty q
 </details>
 
 Developers can run `npm ci` and `npm run build:stage` to rebuild the offline bundle from `graphics/`. The display never downloads models or scripts from a CDN.
+
+## Intermission videos
+
+1. Save a permitted copy of the shared Google Drive video to **Karaoke Club Videos** inside your Mac home folder. Keep this folder separate from the songbook. You can also set `PIKARAOKE_VIDEOS` in the server environment to a dedicated, locally available sync folder. Drive sharing links are not video files. No Google credentials or public links are needed.
+2. Sign in as host with a password. On **Home → Intermission videos**, upload one or more files from the phone (up to 2 GiB each), or use **Add section** to choose from the Mac folder. Refresh Home after copying new files. H.264 MP4 is recommended. WebM and M4V depend on browser codec support. A missing or unplayable file gives way to the next turn.
+3. Choose a start, stop and time per turn in seconds, minutes:seconds or hours:minutes:seconds. Leave Start blank to begin at zero, Stop blank for the end of the video, and Per turn blank to keep playing until the section ends. Select **Full screen** to show the whole frame without captions or QR while the queue is empty. Otherwise the TV crops and dims the video behind the normal cards and selfies. Next-singer prompts take priority.
+4. Add more sections, order them with Earlier and Later, and set the time for normal scenes between turns (zero for continuous videos). Check **Play videos between songs** and tap **Save rotation**. Allow about five seconds for the TV to update. Keep the overlay enabled. Set the screensaver timeout to zero for uninterrupted lobby playback.
+5. Use **TV remote** to skip to the next video, pause/resume the rotation or switch the current turn between full screen and background. Guests get these controls when the host shares the remote. To stop sharing, uncheck **Play videos between songs** and save.
+
+### Example for a 22-minute family film
+
+For a continuous loop use one section with all three times blank and zero scene time. To mix it with the show, try a 45-second turn and 15 seconds of regular scenes. If a song starts 12 seconds in, those 12 seconds count toward the turn. After the song and scoring, the film resumes with 33 seconds left in that turn. To skip certain parts, add the same file twice, for example 0:30–4:10 and 12:00–18:45. Each distinct range has its own bookmark and loops back to its start after reaching its end.
+
+The TV browser stores progress locally for each file and range. Use the same browser profile and address. Clearing browser storage or replacing a file resets its bookmark. The Mac launcher keeps the Club TV browser profile across updates. A different TV has independent timing. Videos are muted and do not change background music.
+
+**Privacy** — Anyone who can reach the karaoke server can retrieve the entire enabled file, including audio and footage outside the chosen ranges. Trim private material out of the source file before sharing. Removing a section leaves the original file on disk. Video sharing persists across restarts until disabled. Use only a trusted network.

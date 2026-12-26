@@ -48,3 +48,7 @@ For extra startup options create a plain text file at `~/Library/Application Sup
 Quit the server first. **Update Karaoke Club.command** fetches the latest family-stage branch and copies the current Club profile. **Roll Back Karaoke Club.command** switches between the two most recent Club installations and their respective saved profiles. Each update retains the earlier release on disk. Open **Start Karaoke Club.command** after switching.
 
 To return to standard PiKaraoke at any time, stop the Club and start your original app as usual.
+
+## Family videos
+
+The installer creates `~/Karaoke Club Videos`. Copy a downloaded Google Drive video there or use the host phone’s **Home → Intermission videos** uploader. Keep this folder separate from the song library. The [rotation guide](../FAMILY-STAGE.md#intermission-videos) covers playback, section times, privacy and remote controls. The Mac launcher shares the Club TV browser profile across Club versions, so browser bookmarks and cookies remain current even after rollback.

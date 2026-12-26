@@ -1,0 +1,119 @@
+window.initReelEditor = () => {
+  const panel = document.getElementById("reel-editor");
+  if (!panel) return;
+  const api = window.pikaraokeConfig.basePath + "/api/reels/";
+  const get = name => panel.querySelector("[data-reel=" + name + "]");
+  const list = get("list"), status = get("status"), enabled = get("enabled");
+  let files, busy = false;
+  const headers = {"X-Club-Reels":"1"};
+  const node = (tag,text,cls="") => {
+    const n = document.createElement(tag);
+    n.textContent = text;
+    n.className = cls;
+    return n;
+  };
+  async function request(url, options) {
+    const res = await fetch(api+url,options);
+    if (res.status === 403) throw Error("Set a host password and sign in first.");
+    if (res.status === 413) throw Error("Over 2 GiB. Copy this file into the Mac folder instead.");
+    if (!res.ok) throw Error("Check the video format and section times, then try again.");
+    return res.json();
+  }
+  async function run(task) {
+    if (busy) return;
+    busy = true;
+    get("controls").disabled = true;
+    status.textContent = "One moment…";
+    try { status.textContent = await task(); }
+    catch (e) { status.textContent = e.message; }
+    finally { busy = false; get("controls").disabled = false; }
+  }
+  function seconds(text) {
+    const values = text.trim().split(":");
+    if (!text.trim()) return 0;
+    if (values.length > 3 || values.some((v,i) => !/^\d+$/.test(v) || (i && +v>59)))
+      throw Error("Enter seconds or a time like 2:30 or 1:02:30.");
+    return values.reduce((a,n) => a*60 + Number(n),0);
+  }
+  const clock = s => Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+  function add(c) {
+    const row = node("div","","box p-3 mb-3");
+    const select = node("select","","input mb-2");
+    select.setAttribute("aria-label","Video");
+    for (const [id,name] of Object.entries(files)) select.add(new Option(name,id));
+    if (c.file && !files[c.file]) select.add(new Option("Missing file • replace or remove",c.file));
+    if (!select.options.length) throw Error("Upload a video or add one to the folder first.");
+    select.value = c.file || select.options[0].value;
+    row.append(select);
+    const times = node("div","","reel-times");
+    function field(label,value) {
+      const wrap = node("label",label);
+      const input = node("input","","input");
+      input.placeholder = "0:00";
+      input.value = value ? clock(value) : "";
+      wrap.append(input);
+      times.append(wrap);
+      return input;
+    }
+    const start = field("Start",c.start), end = field("Stop",c.end), turn = field("Per turn",c.turn);
+    const label = node("label"," Full screen");
+    const full = document.createElement("input");
+    full.type = "checkbox";
+    full.checked = !!c.full;
+    label.prepend(full);
+    row.append(times,label);
+    const buttons = node("div","","mt-2");
+    function button(text,fn) {
+      const b = node("button",text,"button is-small mr-2");
+      b.type = "button";
+      b.onclick = fn;
+      buttons.append(b);
+    }
+    button("↑ Earlier",() => row.previousElementSibling?.before(row));
+    button("↓ Later",() => row.nextElementSibling?.after(row));
+    button("Remove",() => row.remove());
+    row.append(buttons);
+    row.read = () => {
+      const clip = {file:select.value,start:seconds(start.value),end:seconds(end.value),
+        turn:seconds(turn.value),full:full.checked};
+      if (clip.end && clip.end <= clip.start) throw Error("Stop must be later than start.");
+      return clip;
+    };
+    list.append(row);
+  }
+  panel.ontoggle = () => {
+    if (!panel.open || files) return;
+    run(async () => {
+      const data = await request("edit");
+      files = data.files;
+      enabled.checked = data.enabled;
+      get("gap").value = clock(data.gap);
+      get("folder").textContent = data.folder;
+      data.clips.forEach(add);
+      get("controls").hidden = false;
+      return "Choose a video and save to update the TV.";
+    });
+  };
+  get("add").onclick = () => run(() => { add({turn:30}); return "Section added. Save when ready."; });
+  get("upload").onchange = e => run(async () => {
+    const input = e.target;
+    for (const file of input.files) {
+      status.textContent = "Uploading " + file.name + "…";
+      const result = await request("upload?name="+encodeURIComponent(file.name),
+        {method:"POST",headers,body:file});
+      files = (await request("edit")).files;
+      const id = Object.keys(files).find(k => files[k] === result.name);
+      for (const select of list.querySelectorAll("select")) select.add(new Option(result.name,id));
+      add({file:id,turn:30});
+    }
+    input.value = "";
+    return "Uploaded. Check your sections and save to share.";
+  });
+  get("save").onclick = () => run(async () => {
+    const clips = Array.from(list.children,row => row.read());
+    if (!clips.length && enabled.checked) throw Error("Add a section or uncheck Play videos.");
+    await request("save",{method:"POST",headers:{...headers,"Content-Type":"application/json"},
+      body:JSON.stringify({enabled:enabled.checked,gap:seconds(get("gap").value),clips})});
+    return enabled.checked ? "Saved. Videos will play between songs." : "Saved. Video sharing is off.";
+  });
+};

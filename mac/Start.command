@@ -4,6 +4,8 @@ umask 077
 export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"
 base="$HOME/Library/Application Support/Karaoke Club"
 release=$(cat "$base/current")
+# Keep TV playback positions across updates without copying a running browser.
+export PIKARAOKE_BROWSER_PROFILE="$base/browser_profile"
 export PIKARAOKE_DATA_DIR="$release/data"
 songs=$(cat "$PIKARAOKE_DATA_DIR/club-songs.txt")
 if [ ! -d "$songs" ] || [ ! -r "$songs" ] || [ ! -x "$songs" ]; then

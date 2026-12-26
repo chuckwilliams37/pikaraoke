@@ -36,7 +36,9 @@ class Browser:
         self.window_size = window_size
         self.external_monitor = external_monitor
         self.browser_process: subprocess.Popen | None = None
-        self.browser_profile_dir = os.path.join(get_data_directory(), "browser_profile")
+        self.browser_profile_dir = os.getenv("PIKARAOKE_BROWSER_PROFILE") or os.path.join(
+            get_data_directory(), "browser_profile"
+        )
         # Loopback literal, not localhost (which can resolve to ::1, unserved by the
         # IPv4 bind), so the window survives an address change.
         self.splash_url = f"http://127.0.0.1:{self.karaoke.port}/splash"

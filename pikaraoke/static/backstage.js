@@ -131,6 +131,9 @@ window.initBackstage = function () {
       ["photos","Show a photo","images"],
       ["nature","Nature only","mountains"],
       ["mix","All scenes","shuffle"],
+      ["reel_next","Next video","film-strip"],
+      ["reel_full","Video full / back","corners-out"],
+      ["reel_pause","Pause / resume video","pause-circle"],
       ["cheer","Fireworks","confetti"]
     ];
     if (s.host) actions.push(["clear_local","Clear TV photos","trash"]);

@@ -29,6 +29,7 @@ from pikaraoke.routes.settings import settings_bp
 from pikaraoke.routes.singers import singers_bp
 from pikaraoke.routes.singers_api import singers_api_bp
 from pikaraoke.routes.party import party_bp
+from pikaraoke.routes.reels import reels_bp
 from pikaraoke.routes.selfies import selfies_bp
 from pikaraoke.routes.splash import splash_bp
 from pikaraoke.routes.stream import stream_bp
@@ -69,6 +70,7 @@ INTERNAL_BLUEPRINTS = [
     settings_bp,
     singers_bp,
     party_bp,
+    reels_bp,
     selfies_bp,
     splash_bp,
     batch_song_renamer_bp,

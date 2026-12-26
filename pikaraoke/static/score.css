@@ -240,3 +240,12 @@ canvas.concert { position: absolute; inset: 0; width: 100%; height: 100%; }
   color:#fffbdd; text-shadow:0 2px 5px #10072f,0 0 9px #10072f;
 }
 #party .club-sign:not(:empty)::before {content:"✦ ";color:#ffdb68;}
+
+#party .club-reel { position:absolute; inset:0; object-fit:cover; visibility:hidden; }
+#party.rolling .club-reel { visibility:visible; filter:brightness(.57); }
+#party.rolling .portal, #party.rolling canvas { display:none; }
+#party.cinema .club-reel { object-fit:contain; background:black; filter:none; }
+#party.cinema > :not(.club-reel),
+#party.cinema:not([hidden]) ~ :is(#bottom-container,#ap-container,#top-container) {
+  visibility:hidden !important;
+}

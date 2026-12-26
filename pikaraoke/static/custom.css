@@ -1129,3 +1129,8 @@ td {
 .remote-grid .button[data-command="clear_local"] { grid-column:1 / -1; flex-direction:row; min-height:3rem; }
 .remote-grid .button[data-command="clear_local"] .ph { color:#ff9eaa; font-size:1.2rem; }
 .remote-grid .button:active { transform:scale(.96); }
+#reel-editor { overflow-wrap:anywhere; }
+#reel-editor summary { cursor:pointer; }
+#reel-editor fieldset { min-width:0; }
+#reel-editor input, #reel-editor select { max-width:100%; }
+.reel-times { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; margin-bottom:.75rem; }

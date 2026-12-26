@@ -25,3 +25,23 @@
   <div data-part="contest"></div>
 </details>
 <script>window.initBackstage();</script>
+{% if admin %}
+<details class="box mt-4" id="reel-editor">
+  <summary class="has-text-weight-bold"><i class="ph ph-film-strip"></i> Intermission videos</summary>
+  <p role="status" class="my-3" data-reel="status"></p>
+  <fieldset data-reel="controls" hidden>
+    <p>Upload MP4 or WebM files up to 2 GiB each, or copy them on the server to <strong data-reel="folder"></strong> and refresh Home.</p>
+    <input class="my-3" type="file" aria-label="Upload videos" multiple accept=".mp4,.m4v,.webm" data-reel="upload">
+    <p class="mb-3">Playback is muted. Anyone on the karaoke network can access each enabled file in full, including audio and unused sections. Only share with permission.</p>
+    <label><input type="checkbox" data-reel="enabled"> Play videos between songs</label>
+    <label class="is-block my-3">3D scene time between turns
+      <input class="input" data-reel="gap" placeholder="0:10">
+    </label>
+    <p class="mb-3">Use minutes:seconds or seconds. Leave Stop blank for the end, or Per turn blank to play the entire remaining section. Add the same video again for another range.</p>
+    <div data-reel="list"></div>
+    <button type="button" class="button mb-2" data-reel="add">＋ Add section</button>
+    <button type="button" class="button is-primary mb-2" data-reel="save">Save rotation</button>
+  </fieldset>
+</details>
+<script>window.initReelEditor();</script>
+{% endif %}
