@@ -4,6 +4,7 @@ import {valley} from "./valley.js";
 // The same renderer moves between the idle stage and Lucky Points.
 // Coordinates use Y up. The central third stays open for TV captions.
 import * as T from "three";
+import {seasonLayer} from "./seasons.js";
 import {RoundedBoxGeometry} from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 function makeStage() {
@@ -92,6 +93,7 @@ function makeStage() {
     }
   }
 
+  const robots = [];
   function robot(side) {
     const accent = side<0 ? mint : pink, shell = enamel(accent), led = lamp(accent);
     const base = group(stage);
@@ -128,6 +130,7 @@ function makeStage() {
     mesh(head,new T.TubeGeometry(smile,12,.035,6,false),bulb);
     hoop(head,shell,.98,.085,0,0,-.06);
     const crown = group(head,0,.98,0);
+    robots.push({head,crown,side});
     for (let i=-1;i<=1;i++) {
       const tip = mesh(crown,new T.ConeGeometry(.27,.58,5),amber,i*.32,.21,0);
       tip.rotation.z=-i*.29;
@@ -179,6 +182,7 @@ function makeStage() {
   star(medal,enamel(0xff5a27),.65,0,0,.35);
   for(let j=0;j<18;j++) hoop(record,lamp(0x403161),.54+j*.04,.006,0,0,.089);
   props.push(saturn,record,medal);
+  const decorate = seasonLayer("concert",{stage,robots,arches,saturn,record,medal});
 
   const ribbons = new T.InstancedMesh(block,lamp(0xffffff),420);
   const pieces = Array.from({length:420},(_,i)=>{
@@ -252,6 +256,7 @@ function makeStage() {
       ribbons.setMatrixAt(i,pose.matrix);
     }
     ribbons.instanceMatrix.needsUpdate=true;
+    decorate(t,mode);
     showLights(t,mode,power);
     renderer.render(scene,camera);
   }

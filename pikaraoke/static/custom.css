@@ -1171,3 +1171,10 @@ td {
 #family-dialog section button:first-child {text-align:left; flex:1; background:#273951; border-radius:.55rem; color:#a8fff2; font-weight:bold;}
 #family-dialog section button+button {font-size:.85rem;}
 #family-dialog [data-roles] {color:#a8fff2;overflow-wrap:anywhere;}
+
+.season-picker .buttons {gap:.35rem;}
+.season-picker .buttons .button {flex:1;min-height:44px;}
+.season-picker .button[aria-pressed="true"]::before {content:"✓";margin-right:.5rem;font-weight:800;}
+.season-picker .button[aria-pressed="true"]:not([data-season="off"]) {
+  background:#075c4d; color:#fff4ca; border:1px solid #ffd585;
+}

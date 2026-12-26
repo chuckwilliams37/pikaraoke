@@ -9,6 +9,7 @@ nav {position:fixed;bottom:1.5%;width:100%;text-align:center;z-index:12;display:
 nav button {font-size:clamp(12px,1vw,17px);padding:.58em .8em}
 button {font:inherit;color:white;padding:.7em 1em;border-radius:2em;background:#170e36;border:1px solid #8782aa;cursor:pointer}
 button:hover {background:#693b94}
+button[aria-pressed="true"] {background:#05604b;color:#fff4c8;border-color:#ffc854}
 * {box-sizing:border-box}
 @media(max-width:1000px) {
   nav{bottom:1.5%;padding:0 1vw}
@@ -34,6 +35,7 @@ button:hover {background:#693b94}
 <button onclick="show({});partyStage.remote('next')">Next scene</button>
 <button onclick="document.querySelector('#movie-picker').click()">Your videos</button>
 <button onclick="transition()">Club wipe</button>
+<button id="christmas" aria-pressed="false" onclick="season(!this.matches('[aria-pressed=true]'))">Christmas off</button>
 <button onclick="music(this)">♫ Jazz</button>
 <button onclick="award(98)">Jackpot</button>
 </nav>
@@ -126,7 +128,16 @@ function award(value) {
  document.querySelector('#score-review-text').textContent=getScoreData(n).review;
  LuckyShow.play(n);
 }
-if(window.partyStage) show({});
+function season(on) {
+ const toggle=document.getElementById("christmas");
+ toggle.setAttribute("aria-pressed",String(on));
+ toggle.textContent="Christmas "+(on?"on":"off");
+ partyStage.remote("season:"+(on?"christmas":"off"));
+}
+if(window.partyStage) {
+ if(new URLSearchParams(location.search).get("season")==="christmas") season(true);
+ show({});
+}
 document.addEventListener("keydown", e => {
   if(e.key==="?" && !e.repeat) partyStage.remote("visitor");
 });

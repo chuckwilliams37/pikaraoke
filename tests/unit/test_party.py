@@ -219,3 +219,21 @@ def test_family_phone_separate_seats(broadcast, room):
     assert not send(a, "status").json["joined"]
     a.set_cookie("user", "Alice")
     assert send(a, "status").json["joined"]
+
+
+@patch("pikaraoke.routes.party.broadcast_event")
+def test_season_shared_between_remotes_and_reloaded_tvs(broadcast, room):
+    host, guest, other, _, _ = room
+    tv = host.application.test_client()
+    assert tv.get("/api/party/stage").json["season"] == "off"
+    assert send(guest, "remote", command="season:winter").status_code == 409
+    broadcast.assert_not_called()
+    assert send(guest, "remote", command="season:christmas").status_code == 200
+    broadcast.assert_called_once_with("family_remote", "season:christmas")
+    assert send(other, "status").json["season"] == "christmas"
+    assert send(host, "lock", True).status_code == 200
+    assert send(guest, "remote", command="season:off").status_code == 403
+    assert send(host, "close", True).status_code == 200
+    assert tv.get("/api/party/stage").json["season"] == "christmas"
+    assert send(host, "remote", command="season:off").status_code == 200
+    assert tv.get("/api/party/stage").json["season"] == "off"

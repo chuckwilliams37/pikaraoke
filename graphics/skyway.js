@@ -1,5 +1,6 @@
 // A drifting archipelago above the clouds. All resources are shared across trips.
 import * as T from "three";
+import {seasonLayer} from "./seasons.js";
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 export function skyway() {
@@ -193,6 +194,7 @@ export function skyway() {
     panel.material.map=texture;
     panel.material.needsUpdate=true;
   }
+  const decorate = seasonLayer("skyway",{world,islands,balloons,theater,panel});
   function draw(renderer,camera,t,night,video){
     clock.value=t; dusk.value=night;
     sky.position.copy(camera.position).z=-38;
@@ -249,6 +251,7 @@ export function skyway() {
       }
       lights.instanceMatrix.needsUpdate=true;
     }
+    decorate(t,night,video);
     renderer.render(world,camera);
   }
   return {draw,mount};

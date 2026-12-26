@@ -64,7 +64,14 @@
     root.querySelector("em").textContent = songs + "Tonight’s awards  " + (index+1) + " / " + show.cards.length;
   }
 
+  // Change the scenery in place, even during a video, song or score. The next
+  // stage poll also restores the selection after a TV reconnects.
+  function setSeason(season) {
+    document.documentElement.dataset.clubSeason = season;
+  }
+  if (PikaraokeConfig.stageSeason) setSeason(PikaraokeConfig.stageSeason);
   function cue(data) {
+    if (data.season) setSeason(data.season);
     const fresh = data.banter.length && data.banter.join("\n") !== banter.join("\n");
     if (fresh) joke = 0;
     banter = data.banter;
@@ -228,6 +235,11 @@
   window.partyStage = {
     ...(api ? {} : {preview: cue, reelScene}),
     remote(command) {
+      if (command.startsWith("season:")) {
+        stageRequest++; // Ignore any poll started before this live selection.
+        setSeason(command.slice(7));
+        return;
+      }
       if (reelCommand) reelCommand(command);
       if (command === "clear_local") {
         clearPhotos();

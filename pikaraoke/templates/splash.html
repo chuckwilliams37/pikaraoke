@@ -10,6 +10,7 @@
 <script>
   // Use this config object to pass data from the jinja2 template to the splash.js code
   const PikaraokeConfig = {
+    stageSeason: {{ stage_season | tojson }},
     clubTracks: {
       jazz: {{ url_for('static', filename='music/Moonlift.mp3') | tojson }},
       bossa: {{ url_for('static', filename='music/Palm-Deck.mp3') | tojson }}

@@ -71,6 +71,23 @@ Guests can play or pause, restart, skip, adjust the volume and key, switch waiti
 3. On a host phone, open **Party selfies → Open uploads for 4 hours → Watch synced album**. New JPEG, PNG and WebP files enter the same private review queue as phone uploads. Approve the ones you want. The watcher checks the top level every 12 seconds and imports up to four at a time, with a total gallery limit of 32. Files over 16 MiB or 25 megapixels and symbolic links are skipped. Export HEIC as JPEG first.
 4. **Pause album imports** stops the watcher. **Close and clear all** also clears party copies. Removing an original in the cloud does not withdraw the party copy. Remove it from Party selfies too. The app never deletes originals. Use a new folder each night to avoid reimporting previous events.
 
+## Seasonal decorations
+
+On a phone open **Home → TV remote → Seasonal decorations**. Tap **Christmas** to decorate every party TV. Tap **Off** to restore the regular scenes. The check mark shows the current choice. Anyone with the shared remote can switch it. Use **Backstage → Lock remote** to keep control with the host.
+
+The server starts with decorations off. The selection survives a TV refresh and closing Backstage, and resets when the server restarts. There is no automatic calendar schedule. Each change leaves the current song, queue, video position, music and awards running order alone.
+
+- The concert robots don Santa hats. Look for the ornament planet, vinyl wreath, star lights and gift boxes during Lucky Points.
+- All three lake scenes get gently falling snow, lighted firs and a pair of festive ducks.
+- Both floating island scenes get strings of lights and presents carried by balloons. Sky theater adds bows at the screen corners. Full-screen films stay clear.
+- Selfies, awards and reduced-motion screens get static hanging ornaments. Try **Christmas** and **Next scene** in the local preview.
+
+### Plan for future holidays
+
+Christmas is the first optional theme. For each new scene, include attachment points for decorations when building the scenery, then check the original view and every supported theme before release. Keep holiday visuals independent of the songbook, guest profiles, games, emcee and scores.
+
+To add another holiday, register its ID and label in `SEASONS` in `pikaraoke/routes/party.py`. The phone builds its choices from that list. Register the matching module in `graphics/seasons.js`. Its concert, valley and skyway functions use `attach(parent)` for removable props and return a frame callback. Draw only inside these groups or override colors and poses that the base scene resets every frame. Add a static fallback in `score.css`, expose the new option in the standalone preview, and rebuild with `npm run build:stage`. Check the TV guide, singer cues, video, scores and reduced motion with each new theme.
+
 ## Visuals and surprises
 
 Lucky Points are random. The five tiers begin at 0, 30, 60, 80 and 95. Higher scores bring faster dancing, more confetti and denser firework volleys. Reduced motion turns off the 3D and fireworks. Keep an eye on the tree line when the party is quiet.

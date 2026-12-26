@@ -9,7 +9,11 @@ from flask_smorest import Blueprint
 from pikaraoke.karaoke import Karaoke
 from pikaraoke.lib.auth import public
 from pikaraoke.lib.background_video import video_choices
-from pikaraoke.lib.current_app import get_karaoke_instance, get_site_name
+from pikaraoke.lib.current_app import (
+    get_karaoke_instance,
+    get_site_name,
+    get_stage_season,
+)
 
 _ = flask_babel.gettext
 
@@ -77,7 +81,9 @@ def _get_active_score_phrases(k: Karaoke) -> dict[str, list[str]]:
     result = {}
     for tier in ("low", "mid", "high"):
         stored = getattr(k, f"{tier}_score_phrases")
-        result[tier] = (_parse_stored_phrases(stored) if stored else []) or defaults[tier]
+        result[tier] = (_parse_stored_phrases(stored) if stored else []) or defaults[
+            tier
+        ]
     return result
 
 
@@ -101,6 +107,7 @@ def splash():
     return render_template(
         "splash.html",
         site_title=site_name,
+        stage_season=get_stage_season(),
         blank_page=True,
         url=k.url,
         hotspot=network.get("hotspot", False),
@@ -118,5 +125,7 @@ def splash():
         disable_bg_video=k.disable_bg_video,
         disable_score=k.disable_score,
         bg_music_volume=k.bg_music_volume,
-        bg_video_urls=[url_for("stream.stream_bg_video", file=name) for name in bg_videos],
+        bg_video_urls=[
+            url_for("stream.stream_bg_video", file=name) for name in bg_videos
+        ],
     )

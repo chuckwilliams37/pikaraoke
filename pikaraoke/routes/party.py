@@ -16,6 +16,7 @@ from pikaraoke.lib.current_app import (
     current_singer_name,
     get_admin_auth,
     get_karaoke_instance,
+    get_stage_season,
     is_admin,
 )
 from pikaraoke.lib.singer_manager import SINGER_NAME_MAX_LENGTH, normalize_name
@@ -25,6 +26,11 @@ from pikaraoke.routes.reels import playlist
 from pikaraoke.routes.selfies import _room, _session
 
 party_bp = Blueprint("party", __name__, url_prefix="/api/party")
+
+
+# A display choice shared by all TVs for this server run. It stays independent
+# of the expiring guest roster and never changes the host's saved preferences.
+SEASONS = {"off": "Off", "christmas": "Christmas"}
 
 
 def _state():
@@ -109,7 +115,12 @@ def stage():
                 for c in show["cards"]
             ],
         }
-    return jsonify(show=show, banter=state["banter"], voting=state["voting"])
+    return jsonify(
+        show=show,
+        banter=state["banter"],
+        voting=state["voting"],
+        season=get_stage_season(),
+    )
 
 
 @party_bp.route("/host", methods=["POST"])
@@ -248,6 +259,8 @@ def interact():
         result = {
             "active": state["active"],
             "remote": is_admin() or state["shared"],
+            "season": get_stage_season(),
+            "seasons": SEASONS,
             "shared": state["shared"],
             "videos": get_admin_auth().is_password_set() and playlist()["enabled"],
             "host": admin,
@@ -395,7 +408,13 @@ def _remote(command):
     """A shared transport can never invoke arbitrary routes or change saved preferences."""
     k = get_karaoke_instance()
     player = k.playback_controller
-    if command in (
+    if isinstance(command, str) and command.startswith("season:"):
+        season = command.removeprefix("season:")
+        if season not in SEASONS:
+            return _error("That seasonal theme is unavailable.")
+        current_app.extensions["family_season"] = season
+        broadcast_event("family_remote", command)
+    elif command in (
         "wake",
         "next",
         "photos",

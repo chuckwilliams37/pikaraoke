@@ -57,7 +57,7 @@ window.initPartyGuide = () => {
     item("users-three","Sharing this phone?", "Tap Selected singer to add family names. Choose who sings each song. Tap Using phone to hand it over. Stars, votes and controls follow the selected singer.","family-strip");
     if(party?.remote) {
       const hint=party.videos ? " Video buttons control intermissions." : "";
-      item("television","TV remote", (song?"Pause, volume and key affect everyone. Check with the singer first.":"Switch scenes or launch fireworks between songs.")+hint,"tv-remote");
+      item("television","TV remote", (song?"Pause, volume and key affect everyone. Check with the singer first.":"Switch scenes, choose seasonal decorations or launch fireworks between songs.")+hint,"tv-remote");
     } else if (party) item("lock","Remote locked","The host controls the TV. You can still manage your own turn.");
     if(party?.active){
       if(!party.joined) item("users","Join the party","Join Backstage to vote, invite a duet partner or receive nominations. Keep Home open.","party-tools");

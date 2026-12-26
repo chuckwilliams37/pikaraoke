@@ -13,6 +13,11 @@ from pikaraoke.lib.login_throttle import LoginThrottle
 from pikaraoke.lib.singer_manager import normalize_name
 
 
+def get_stage_season() -> str:
+    """The display theme for this server run, independent of the guest roster."""
+    return current_app.extensions.get("family_season", "off")
+
+
 def current_singer_name() -> str | None:
     """The singer named by this device's cookie, or None when unnamed.
 

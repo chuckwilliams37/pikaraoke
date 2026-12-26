@@ -112,6 +112,27 @@ window.initBackstage = function () {
   };
   function renderRemote(s) {
     remote.hidden = !s.remote;
+    const choices = remote.querySelector(".season-picker .buttons");
+    if (!choices.childElementCount) {
+      for (const [id,label] of Object.entries(s.seasons || {}).sort(([a],[b]) => Number(b==="off") - Number(a==="off"))) {
+        const option = button(label, async () => {
+          const status = remote.querySelector("[role=status]");
+          try {
+            await call("phone","remote",{command:"season:"+id});
+            status.textContent = "Seasonal decorations · " + label;
+            await refresh();
+          } catch (error) { status.textContent = error.message; }
+        });
+        option.className = "button";
+        option.dataset.season = id;
+        choices.append(option);
+      }
+    }
+    for (const option of choices.children) {
+      const selected = option.dataset.season === s.season;
+      option.setAttribute("aria-pressed", String(selected));
+      option.classList.toggle("is-primary", selected);
+    }
     const grid = remote.querySelector(".remote-grid");
     const flags = [s.host,s.videos].join("-");
     if (grid.dataset.host === flags) return;

@@ -1,5 +1,6 @@
 import {visitors} from "./visitors.js";
 import * as T from "three";
+import {seasonLayer} from "./seasons.js";
 import {mergeGeometries} from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 // Merge the static low-poly landscape into one vertex-coloured draw call.
@@ -234,6 +235,7 @@ export function valley() {
     [0x09082c,0x466999,0x071841,0x8a92ff]
   ];
   const visit=visitors(world);
+  const decorate = seasonLayer("valley",{world,ducks});
   return (renderer,camera,t,k,serial,forced)=>{
     visit(t,serial,forced);
     const [high,low,deep,light]=themes[k];
@@ -263,6 +265,7 @@ export function valley() {
         r.position.set(-s,.055,0);r.material.opacity=.54*(1-s);
       });
     });
+    decorate(t,k);
     // A real mirrored pass follows the camera and catches wildlife and sky.
     reflected.copy(camera);
     reflected.position.y*=-1;
