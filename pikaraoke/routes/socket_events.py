@@ -173,6 +173,10 @@ def setup_socket_events(socketio):
         """
         sid = request.sid
         splash_connections.add(sid)
+        if request.remote_addr in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
+            # A sound check must go to the computer wired to the karaoke machine.
+            # Output works independently of microphone permissions and Geek Mode.
+            current_app.extensions.setdefault("local_players", {})[sid] = True
         splash_liveness[sid] = time.monotonic()
         logging.info(f"Splash screen registered: {sid}")
         # Sync the network panel to this splash now, so one that missed a
@@ -310,6 +314,7 @@ def setup_socket_events(socketio):
         """Handle Socket.IO client disconnection and clear the client's liveness."""
         global master_splash_id
         sid = request.sid
+        current_app.extensions.get("local_players", {}).pop(sid, None)
         geek.disconnect(sid)
         watch_connections.discard(sid)
         if sid in splash_connections:

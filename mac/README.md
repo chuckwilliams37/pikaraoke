@@ -20,6 +20,19 @@ bash "$HOME/Downloads/Karaoke Club/mac/Install or Update.command"
 
 Check the printed settings, database and song paths. If the installer asks for the song folder, enter the full path without quotes. Set a host password when prompted to enable selfie moderation and Backstage controls. Keep the server on your trusted home network.
 
+## Separate karaoke machine over AUX
+
+Use this setup if the karaoke machine can mix its wired or wireless microphones with AUX or LINE IN. The machine handles the microphones, echo and speaker level. The Club can play music, introductions, effects and applause without any Mac microphone access.
+
+1. Connect the Mac to the TV for lyrics. Connect the Mac’s headphone output or a USB audio adapter to the machine’s **AUX IN** or **LINE IN**. When both ends are 3.5 mm, use a stereo 3.5 mm male-to-male cable. For red and white RCA inputs use a stereo 3.5 mm to dual RCA cable. Leave the machine’s mic sockets for microphones.
+2. Select AUX or LINE on the machine. Start with low volume. After the display is connected, choose **Headphones** or the adapter in [Mac Sound → Output](https://support.apple.com/guide/mac-help/change-the-sound-output-settings-mchlp2256/mac). Check this again if the TV starts playing sound.
+3. Start the Club. Keep one TV player open on the Mac. Sign in as host on the phone, open **Home → Backstage → AUX sound check** and tap **Play 2 seconds of applause**. You can do this before opening the party. The app checks that the Mac starts the clip. Listen to confirm it reaches the machine.
+4. Start a familiar song. Speak into each mic while the song plays. Balance the backing track with the Club volume and use the machine’s mic level and echo controls for the voices. If music plays but the mics are silent, check microphone pairing, mute, mic level and the machine’s support for mixing in AUX mode.
+
+Keep **Geek Mode** and **mic passthrough** off for an output-only setup. The default launcher leaves passthrough off. Remove any custom `--enable-mic-passthrough` argument and restart if the host panel warns it is enabled.
+
+A stereo AUX cable to the machine sends no vocals back. For optional vocal estimates, use a separate vocal feed that shows up as a [Mac audio input](https://support.apple.com/guide/mac-help/change-the-sound-input-settings-mchlp2567/mac), such as a supported USB audio output from the machine or a vocal line output into a USB audio interface. A USB charging or music-file port alone does not imply audio input support. A mixed output or a room microphone also picks up backing music, so it cannot isolate a singer.
+
 ## First song
 
 1. Open **Start Karaoke Club.command** on your Desktop. Leave Terminal open. If needed, open [the TV screen](http://localhost:5555/splash) in Chrome and click to enable audio.

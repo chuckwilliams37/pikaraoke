@@ -212,3 +212,16 @@ def test_emcee_prefers_bilingual_screen_and_passes_back_to_first():
     assert speakers[app.extensions["club_speaker"]]["es"] is True
     second.disconnect()
     assert speakers[app.extensions["club_speaker"]]["es"] is False
+
+
+def test_only_a_local_splash_is_registered_for_speaker_test():
+    app, io, _k = make_socket_app(admin=False)
+    tv, remote = io.test_client(app), io.test_client(app)
+    io.server.environ[tv.eio_sid]["REMOTE_ADDR"] = "127.0.0.1"
+    io.server.environ[remote.eio_sid]["REMOTE_ADDR"] = "192.168.1.50"
+    remote.emit("register_splash")
+    assert not app.extensions.get("local_players")
+    tv.emit("register_splash")
+    assert len(app.extensions["local_players"]) == 1
+    tv.disconnect()
+    assert not app.extensions["local_players"]

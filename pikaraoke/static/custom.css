@@ -1232,3 +1232,13 @@ td {
 #geek-mode .geek-card > div > div {background:#050b2399;border-radius:.7rem;padding:.55rem .15rem}
 #geek-mode .geek-card b {display:block;color:white;font-size:clamp(1rem,5vw,1.35rem);line-height:1.2}
 #geek-mode .geek-card small {color:#c2caff;font-size:.8rem}
+
+#aux-check {background:#15233a;color:#e9f3ff;border:1px solid #729cce66;border-radius:1rem;padding:.85rem;font-size:.92rem}
+#aux-check[hidden] {display:none!important}
+#aux-check summary {font-weight:750;font-size:1rem;color:#fff;cursor:pointer}
+#aux-check .aux-paths > div {display:flex;align-items:center;gap:.8rem;margin:.85rem 0}
+#aux-check .aux-paths i {font-size:1.75rem;color:#79e5d1}
+#aux-check b {color:#fff;display:block}
+#aux-check [data-aux-routing] {color:#ffdb8e}
+#aux-check button {box-sizing:border-box;min-height:44px;white-space:normal;height:auto;font-size:.96rem}
+#aux-check [role=status] {color:#91ebda}

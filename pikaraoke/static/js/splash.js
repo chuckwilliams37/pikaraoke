@@ -448,6 +448,7 @@ const setNowPlayingSinger = (user) => {
 
 const handleNowPlayingUpdate = (np) => {
   if (np.playback_id !== nowPlaying.playback_id) window.clearGeekHighlights?.();
+  if (np.now_playing || np.now_loading) endSoundCheck?.();
   nowPlaying = np;
   window.geekTV?.update(np);
   window.partyStage?.update(np, PikaraokeConfig.hideOverlay);
@@ -823,7 +824,50 @@ const applyNetworkUpdate = (data) => {
   });
 };
 
+// Exercise the same local media output as a song. Never open a microphone
+// or route any input to the speakers, even during an optional sound check.
+let endSoundCheck = null;
+const soundCheck = async (_data, reply) => {
+  const score = document.getElementById("score");
+  if (endSoundCheck || document.hidden || nowPlaying.now_playing || nowPlaying.now_loading ||
+      (score && !score.hidden && score.style.display !== "none") ||
+      document.querySelector("#party.game-night, #party.ceremony")) {
+    reply("busy");
+    return;
+  }
+  if (document.querySelector("#permissions-modal.is-active")) {
+    reply("blocked");
+    return;
+  }
+  const clip = new Audio(withBasePath("/static/sounds/applause-m.mp3"));
+  clip.volume = 0.3;
+  const finish = () => {
+    if (endSoundCheck !== finish) return;
+    endSoundCheck = null;
+    clearTimeout(deadline);
+    clip.pause();
+    clip.removeAttribute("src");
+    clip.load();
+  };
+  endSoundCheck = finish;
+  let deadline = setTimeout(finish, 2000);
+  clip.onended = finish;
+  try {
+    await clip.play();
+    if (endSoundCheck !== finish) {reply("busy"); return;}
+    clearTimeout(deadline);
+    deadline = setTimeout(finish, 2000);
+    reply("playing");
+  } catch {
+    finish();
+    reply("blocked");
+  }
+};
+
 const setupSocketEvents = () => {
+  socket.on("club_soundcheck", soundCheck);
+  socket.on("disconnect", () => endSoundCheck?.());
+  document.addEventListener("visibilitychange", () => { if (document.hidden) endSoundCheck?.(); });
   socket.on('connect', () => {
     console.log('Socket connected');
     socket.emit("register_splash");

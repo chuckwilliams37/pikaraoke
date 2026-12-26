@@ -282,6 +282,40 @@ window.initBackstage = function () {
     }
   }
 
+  const aux=document.getElementById("aux-check");
+  const testOutput=aux.querySelector("button");
+  const feedback=aux.querySelector("[role=status]");
+  let testing=false, auxBusy=false, auxSong=false;
+  function soundCheckState() {
+    testOutput.disabled=testing || auxBusy || auxSong;
+    if(auxBusy || auxSong) feedback.textContent="Wait for a break between songs and activities.";
+    else if(!testing && (!feedback.textContent || feedback.textContent.startsWith("Wait for a break"))) {
+      feedback.textContent="Listen at the karaoke machine. This test uses no mic.";
+    }
+  }
+  testOutput.onclick=async()=>{
+    if(testing || aux.hidden || auxBusy || auxSong) return;
+    testing=true;
+    feedback.textContent="Checking the Mac player…";
+    soundCheckState();
+    try {
+      await call("host","soundcheck");
+      feedback.textContent="The Mac started playback. If you heard applause from the machine, try speaking into each mic while a song plays.";
+    } catch(error) {feedback.textContent=error.message;}
+    finally {testing=false;soundCheckState();}
+  };
+  function renderSoundCheck(s) {
+    aux.hidden=!s.host;
+    if(aux.hidden) return;
+    auxBusy=!!(s.showing || s.voting || s.game);
+    auxSong=!!(window.lastNp?.now_playing || window.lastNp?.now_loading);
+    aux.querySelector("[data-aux-routing]").textContent=s.passthrough ?
+      "Mic passthrough is enabled. For AUX only, relaunch without --enable-mic-passthrough." :
+      s.geek.enabled ? "Geek Mode is offered. AUX sends no vocals back to the Mac. Turn off Geek Mode below for output only." :
+      "Output only · Geek Mode and mic passthrough are off.";
+    soundCheckState();
+  }
+
   const geek = window.initGeekPhone(call, () => refresh().catch(()=>{}));
   function renderHost(s) {
     const admin = part("admin");
@@ -300,7 +334,7 @@ window.initBackstage = function () {
         : hostButton("Start air guitar round", "contest", "Ask guests to join and volunteer."),
       button("Preview local script", () => preview("draft")));
     admin.append(element("p", "Geek Mode · " + (s.geek.ready ? "Local TV ready." : "Open the TV locally on the Mac.") +
-      " Use the Mac’s default mic. Each solo singer decides during their song. No recordings. The Mac may ask for permission on first use."),
+      " AUX only sends music out. Geek Mode uses the Mac browser’s input, which may pick up the whole room. Offer it for a separate vocal feed. Each solo singer opts in."),
       s.geek.enabled ? hostButton("Turn off Geek Mode", "geek_off", "Geek Mode closed.")
         : hostButton("Offer Geek Mode", "geek_on", "Singers can opt in on the phone that queued their solo."));
     if(s.chatgpt) {
@@ -340,6 +374,7 @@ window.initBackstage = function () {
     root.hidden = !s.host && !s.active;
     if (!s.host || !s.active) clearDraft();
     renderVoice(s);
+    renderSoundCheck(s);
     renderHost(s);
     const join = part("join"), inbox = part("inbox"), contest = part("contest");
     join.replaceChildren();
@@ -458,6 +493,8 @@ window.initBackstage = function () {
     if(command.startsWith("wipe:") || command.startsWith("season:")) schedule();
   });
   window.onPageSocket("now_playing",np=>{
+    auxSong=!!(np.now_playing || np.now_loading);
+    soundCheckState();
     const turn=JSON.stringify([np.playback_id,np.now_playing_user]);
     if ((offerGeek && lastTurn!==turn) || document.querySelector("#game-night .gn-card, #game-night [data-move=end]")) schedule();
     lastTurn=turn;

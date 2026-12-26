@@ -8,6 +8,7 @@ from uuid import uuid4
 import requests
 from flask import abort, current_app, jsonify, request, session
 from flask_smorest import Blueprint
+from socketio.exceptions import TimeoutError as SocketTimeout
 
 from pikaraoke.lib import chatgpt_plan, emcee, game_night
 from pikaraoke.lib.auth import public
@@ -200,6 +201,33 @@ def stage():
     )
 
 
+def _soundcheck(state):
+    player = get_karaoke_instance().playback_controller
+    if player.now_playing or player.now_playing_filename:
+        return _error("Wait until the song finishes.")
+    if _game_view(state) or state["show"] or state["voting"]:
+        return _error("Finish games, awards or voting first.")
+    store = current_app.extensions
+    local = store.get("local_players", {})
+    if not local:
+        return _error("Open the Club TV window on this Mac first.")
+    # The speaker list contains visible TVs. A plain splash with Party mode
+    # disabled can still play the test and checks its own visibility.
+    target = next((sid for sid in local if sid in store.get("club_speakers", {})), next(iter(local)))
+    if monotonic() < store.get("soundcheck_after", 0):
+        return _error("Wait for the previous sound check to finish.")
+    store["soundcheck_after"] = monotonic() + 3
+    try:
+        reply = store["socketio"].call("club_soundcheck", {}, to=target, timeout=3)
+    except SocketTimeout:
+        return _error("No reply from the Mac. Reload its TV screen and try again.")
+    if reply == "busy":
+        return _error("Keep the Mac TV screen visible and wait for a break.")
+    if reply != "playing":
+        return _error("Check audio permissions on the Mac. Click the TV window and retry.")
+    return jsonify(ok=True)
+
+
 @party_bp.route("/host", methods=["POST"])
 def host():
     if not get_admin_auth().is_password_set():
@@ -207,6 +235,8 @@ def host():
     data = _body()
     action = data.get("action")
     state = _state()
+    if action == "soundcheck":
+        return _soundcheck(state)
     if action in ("open", "open_locked"):
         if not state["active"]:
             state["expires"] = monotonic() + 14400
@@ -460,6 +490,7 @@ def interact():
         }
         if admin:
             result.update(
+                passthrough=get_karaoke_instance().enable_mic_passthrough is True,
                 ai=bool(os.getenv("OPENAI_API_KEY")),
                 chatgpt=chatgpt_plan.connected(),
                 showing=bool(state["show"]),

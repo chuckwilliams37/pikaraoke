@@ -402,3 +402,39 @@ def test_open_locked_allows_participation_without_granting_remote(room):
     assert not send(a, "status").json["remote"]
     assert send(a, "remote", command="play").status_code == 403
     assert send(host, "remote", command="wake").status_code == 200
+
+
+def test_aux_check_is_host_only_uses_one_local_tv_and_needs_no_mic(room):
+    host, guest, _, _, k = room
+    store = host.application.extensions
+    k.playback_controller.now_playing = None
+    k.playback_controller.now_playing_filename = None
+    assert send(host, "close", True).status_code == 200
+    assert send(guest, "soundcheck", True).status_code == 403
+    assert send(host, "soundcheck", True).status_code == 409
+    store["local_players"] = {"hidden": True, "visible": True}
+    store["club_speakers"] = {"remote": {}, "visible": {}}
+    with patch.object(store["socketio"], "call", return_value="playing") as check:
+        assert send(host, "soundcheck", True).status_code == 200
+        assert send(host, "soundcheck", True).status_code == 409
+        check.assert_called_once_with("club_soundcheck", {}, to="visible", timeout=3)
+    assert not k.sound_manager.method_calls
+    assert "geek_turn" not in store
+
+
+def test_aux_check_skips_live_music_and_reports_playback_failures(room):
+    from socketio.exceptions import TimeoutError as SocketTimeout
+
+    host, _guest, _, _, k = room
+    store = host.application.extensions
+    store["local_players"] = {"tv": True}
+    with patch.object(store["socketio"], "call", return_value="blocked") as check:
+        k.playback_controller.now_playing_filename = "loading.mp4"
+        assert send(host, "soundcheck", True).status_code == 409
+        check.assert_not_called()
+        k.playback_controller.now_playing = None
+        k.playback_controller.now_playing_filename = None
+        assert "permissions" in send(host, "soundcheck", True).json["error"]
+        store.pop("soundcheck_after")
+        check.side_effect = SocketTimeout
+        assert "No reply" in send(host, "soundcheck", True).json["error"]

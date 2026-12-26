@@ -123,6 +123,10 @@ Christmas is the first optional theme. For each new scene, include attachment po
 
 To add another holiday, register its ID and label in `SEASONS` in `pikaraoke/routes/party.py`. The phone builds its choices from that list. Register the matching module in `graphics/seasons.js`. Its concert, valley and skyway functions use `attach(parent)` for removable props and return a frame callback. Draw only inside these groups or override colors and poses that the base scene resets every frame. Add a static fallback in `score.css`, expose the new option in the standalone preview, and rebuild with `npm run build:stage`. Check the TV guide, singer cues, video, scores and reduced motion with each new theme.
 
+## Karaoke machine and external microphones
+
+For a one-cable audio setup, connect Mac headphone out to **AUX IN** on the machine and use the machine for mic volume and echo. On a signed-in host phone choose **Home → Backstage → AUX sound check** to play two seconds of applause on the idle Mac player. This never opens the microphone. Listen for applause, then test each mic during a song. See the [Mac setup guide](mac/README.md#separate-karaoke-machine-over-aux) for cable options and troubleshooting.
+
 ## Geek Mode
 
 **Off by default.** The host offers it for the current Backstage session. Each solo singer chooses separately for each song. Lucky Points always come from the same random draw. Neither the points nor the emcee use the estimates.

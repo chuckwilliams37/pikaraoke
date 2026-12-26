@@ -882,3 +882,29 @@ describe("CDG background", () => {
     expect(video.volume).toBe(0.85);
   });
 });
+
+describe("AUX output check", () => {
+  it("keeps the clip short and releases it if a song loads", async () => {
+    const clip = {play:vi.fn(async()=>{}), pause:vi.fn(), removeAttribute:vi.fn(), load:vi.fn()};
+    const reply = vi.fn();
+    vi.stubGlobal("Audio", class {constructor(url) {clip.url=url; return clip;}});
+    try {
+      socketStub.fire("club_soundcheck", {}, reply);
+      await Promise.resolve();
+      expect(clip.url).toBe("/static/sounds/applause-m.mp3");
+      expect(clip.volume).toBe(.3);
+      expect(reply).toHaveBeenCalledWith("playing");
+      socketStub.fire("club_soundcheck", {}, reply);
+      expect(reply).toHaveBeenLastCalledWith("busy");
+      vi.advanceTimersByTime(2000);
+      expect(clip.pause).toHaveBeenCalledOnce();
+      socketStub.fire("club_soundcheck", {}, reply);
+      await Promise.resolve();
+      splash.handleNowPlayingUpdate({now_loading:"Song", now_playing_user:"Guest"});
+      expect(clip.pause).toHaveBeenCalledTimes(2);
+      socketStub.fire("club_soundcheck", {}, reply);
+      expect(reply).toHaveBeenLastCalledWith("busy");
+      expect(clip.play).toHaveBeenCalledTimes(2);
+    } finally {vi.unstubAllGlobals();}
+  });
+});

@@ -104,6 +104,9 @@ window.initPartyGuide = () => {
         item("envelope","Family invitations","Tap a singer with an envelope to answer for them.","family-strip");
     }
     if(!party.host) return;
+    const aux=document.querySelector("#aux-check button");
+    if(aux) item("speaker-high","AUX sound check","External karaoke machine and microphones · Check the Mac speaker output before singing."+
+      (aux.disabled?" Wait for a break.":" The test uses no microphone."),"aux-check",aux.disabled?[]:labels("#aux-check button"));
     item("trophy","Host desk",party.active?"Share or lock the remote, run air guitar voting and review jokes and nightly awards before airing."+
       (party.chatgpt || party.ai ? " AI drafts use the selected account." : " For optional AI drafts, run Connect ChatGPT on the Mac."):
       "Open Backstage for invitations, voting, emcee and awards. Open locked to keep control of the TV.",

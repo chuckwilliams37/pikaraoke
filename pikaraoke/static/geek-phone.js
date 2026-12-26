@@ -42,8 +42,8 @@ window.initGeekPhone=(call,refresh)=>{
     reveal.textContent=say("Reveal for ","Mostrar a ")+actor;
     report.hidden=!report.childElementCount;
     q("[data-geek-copy]").textContent=say(
-      "For this solo only. Ask everyone near the Mac mic first. Live pitch estimates stay in the room. No audio saved or sent. Keep Home open and the screen awake.",
-      "Solo para esta canción. Pide permiso a quienes estén cerca del micrófono del Mac. No se guarda ni se envía audio. Mantén esta pantalla abierta y activa.");
+      "For this solo only. AUX doesn’t return vocals. The Mac browser’s mic may hear the whole room, so ask everyone nearby first. No audio saved or sent. Keep Home open and awake.",
+      "Solo para esta canción. AUX no devuelve las voces. El micrófono del Mac puede captar toda la sala. Pide permiso primero. No se guarda ni se envía audio. Mantén la pantalla abierta y activa.");
     q("label span").textContent=say("Also show my highlights on TV with Lucky Points","Mostrar mis datos en la TV con los puntos de la suerte");
     start.textContent=say("Start for ","Activar para ")+actor;
     stop.textContent=say("Stop & discard","Parar y borrar");
