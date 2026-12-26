@@ -225,3 +225,13 @@ def test_only_a_local_splash_is_registered_for_speaker_test():
     assert len(app.extensions["local_players"]) == 1
     tv.disconnect()
     assert not app.extensions["local_players"]
+
+
+def test_only_registered_displays_receive_live_cheers():
+    app, io, _ = make_socket_app(admin=False)
+    tv, phone = io.test_client(app), io.test_client(app)
+    tv.emit("register_splash")
+    tv.get_received()
+    io.emit("club_reaction", {"kind": "alien", "play": "live"}, to="club_tvs")
+    assert [event["name"] for event in tv.get_received()] == ["club_reaction"]
+    assert not phone.get_received()

@@ -283,6 +283,8 @@ class Karaoke:
         # Held across "pop the next song and claim it", and by rename_song, so a
         # rename cannot land on a song that has left the queue but is not yet claimed.
         self._playback_lock = threading.Lock()
+        self.party_break = False
+        self._break_revision = 0
 
         self.generate_qr_code()
 
@@ -992,6 +994,16 @@ class Karaoke:
         self.volume = self.preferences.get_or_default("volume")
         self.update_now_playing_socket()
 
+    def set_party_break(self, hold: bool) -> None:
+        """Hold future starts only. Never change a song, the queue or Autoplay."""
+        with self._playback_lock:
+            if self.party_break == hold:
+                return
+            self.party_break = hold
+            self._break_revision += 1
+            self.playback_controller.start_requested = False
+        self.update_now_playing_socket()
+
     def get_now_playing(self) -> dict[str, Any]:
         """Get the current playback state.
 
@@ -1010,6 +1022,7 @@ class Karaoke:
 
         return {
             **playback_state,
+            "party_break": self.party_break,
             "up_next": next_song["title"] if next_song else None,
             "next_user": next_song["user"] if next_song else None,
             # Drive the waiting-song panel: the control box when autoplay is off,
@@ -1109,20 +1122,28 @@ class Karaoke:
                 if (
                     len(self.queue_manager.queue) > 0
                     and not self.playback_controller.is_playing
+                    and not self.party_break
                     and (autoplay or self.playback_controller.start_requested)
                 ):
+                    revision = self._break_revision
                     self.reset_now_playing()
                     # Splash delay between songs, skipped for the human-driven manual wait
                     if autoplay:
                         splash_delay = self.preferences.get_or_default("splash_delay")
                         i = 0
-                        while i < (splash_delay * 1000):
+                        while i < (splash_delay * 1000) and revision == self._break_revision:
                             self.handle_run_loop()
                             i += self.loop_interval
 
                     # Pop song before playback to avoid UI flicker. Released
                     # before play_file, which sleeps for seconds while transcoding.
                     with self._playback_lock:
+                        # A host may have taken a break during the countdown.
+                        # Even a quick hold/resume gets a fresh delay.
+                        if self.party_break or revision != self._break_revision:
+                            continue
+                        if autoplay and not self.preferences.get_or_default("autoplay"):
+                            continue
                         song = self.queue_manager.pop_next()
                         if song:
                             self.playback_controller.claim(song["file"], song["user"])

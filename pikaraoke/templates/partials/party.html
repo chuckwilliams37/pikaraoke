@@ -1,3 +1,21 @@
+<details class="box mt-4" id="party-ready" hidden>
+  <summary><i class="ph ph-list-checks" aria-hidden="true"></i> Party readiness <small></small></summary>
+  <div class="ready-switches">
+    <button id="hold-next-song" type="button" data-break></button>
+    <p></p>
+    <button id="cheer-switch" type="button" data-reaction-switch hidden></button>
+    <p></p>
+  </div>
+  <small role="status"></small>
+  <div class="ready-list"></div>
+  <div class="ready-actions">
+    <button type="button" data-go="aux-check"><i class="ph ph-speaker-high"></i> AUX sound check</button>
+    <button type="button" data-check><i class="ph ph-arrows-clockwise"></i> Check again</button>
+    <button type="button" data-go="party-tools"><i class="ph ph-microphone-stage"></i> Backstage</button>
+    <a href="{{ url_for('settings.settings') }}"><i class="ph ph-gear"></i> Settings</a>
+  </div>
+  <p class="ready-note">Listen for applause at the machine. Then play a song and try each microphone. Only you can confirm the mix.</p>
+</details>
 <details id="phone-guide" class="box mt-4">
   <summary><i class="ph ph-compass"></i> What can I do now?<small></small></summary>
   <div data-connection hidden class="mt-2" role="alert">

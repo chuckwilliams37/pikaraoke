@@ -56,12 +56,18 @@ window.initPartyGuide = () => {
     if(!game && !party.remote) return;
     const kinds=window.ClubGames?.kinds || {};
     if(!game) {
-      item("game-controller","Family Game Night","Pick English + Español or Challenge. Play as one team when the queue is empty. Every five stars earn fireworks.",
+      item("game-controller","Family Game Night","Pick English + Español or Challenge. Play with an empty queue or during Party Break. Five stars earn fireworks.",
         "game-night",Object.values(kinds).map(([,en,es])=>en+" / "+es));
       return;
     }
     const title=kinds[game.kind]?.slice(1).join(" / ") || "Family Game Night";
-    const paused={song:"Wait for an empty queue.",vote:"Wait for voting to finish.",awards:"Wait for the host to clear awards."};
+    if(game.kind==="wheel"){
+      item("pinwheel",title,(game.pause?"Waiting for a break. ":"")+
+        "Choose Selected singer to volunteer on a shared phone. Names appear on TV. Pass anytime. No song is added.",
+        "game-night",labels("#game-night [data-move]"));
+      return;
+    }
+    const paused={song:"Wait for an empty queue or Party Break.",vote:"Wait for voting to finish.",awards:"Wait for the host to clear awards."};
     const hint=game.pause ? paused[game.pause] : game.phase==="won" ? "You earned a team star!" :
       game.phase==="hit" ? "Ready for the next clue!" :
       game.kind==="freeze" ? (game.phase==="freeze"?"Freeze! Hold your pose.":"Dance along until the leader calls Freeze!") :
@@ -79,7 +85,7 @@ window.initPartyGuide = () => {
     const all=Array.from(document.querySelectorAll(grid));
     const audio=["play","restart","skip","quieter","louder","lower","higher","music","jazz","bossa","rotate_music"];
     const options=classify=>all.filter(b=>classify(b.dataset.command)).map(b=>b.textContent.trim());
-    item("television","TV remote",song?"Check with the singer before changing playback.":"Play starts a queued song. Key and restart need a song playing.",
+    item("television","TV remote",song?"Check with the singer before changing playback.":np?.party_break?"The queue is held until the host resumes.":"Play starts a queued song. Key and restart need a song playing.",
       "tv-remote",options(id=>audio.includes(id)));
     item("shooting-star","Star transitions","Choose a speed for songs, games, awards and videos."+
       (party.wipe_ms===0?" Select a speed to enable the preview.":" Preview on an idle TV."),
@@ -104,12 +110,20 @@ window.initPartyGuide = () => {
         item("envelope","Family invitations","Tap a singer with an envelope to answer for them.","family-strip");
     }
     if(!party.host) return;
+    if(party.ready) {
+      item("list-checks","Party readiness","Check TV, Wi-Fi, singers, sound, song library, QR code, queue, Lucky Points and sleep settings.",
+        "party-ready",labels("#party-ready .ready-actions > :not([data-go=aux-check])"));
+      item("coffee","Party Break","Finish this song, hold the queue for games and resume with the same Autoplay setting.",
+        "hold-next-song",labels("#party-ready [data-break]"));
+      if(party.active) item("hands-clapping","Audience reaction controls","Allow or pause cheers for all phones, even with the remote locked.",
+        "cheer-switch",labels("#party-ready [data-reaction-switch]"));
+    }
     const aux=document.querySelector("#aux-check button");
     if(aux) item("speaker-high","AUX sound check","External karaoke machine and microphones · Check the Mac speaker output before singing."+
       (aux.disabled?" Wait for a break.":" The test uses no microphone."),"aux-check",aux.disabled?[]:labels("#aux-check button"));
     item("trophy","Host desk",party.active?"Share or lock the remote, run air guitar voting and review jokes and nightly awards before airing."+
       (party.chatgpt || party.ai ? " AI drafts use the selected account." : " For optional AI drafts, run Connect ChatGPT on the Mac."):
-      "Open Backstage for invitations, voting, emcee and awards. Open locked to keep control of the TV.",
+      "Open Backstage for audience reactions, invitations, voting, emcee and awards. Open locked to keep control of the TV.",
       "host-desk",labels("#host-desk button, #host-desk a"));
     if(party.active) {
       item("megaphone","Talking emcee · "+(party.voice?.enabled?"On":"Off"),
@@ -133,8 +147,8 @@ window.initPartyGuide = () => {
     if ("gallery" in data) gallery=data.gallery;
     const name=getUserCookie();
     const song=np?.now_playing, next=np?.next_user;
-    const state=JSON.stringify([geek,name,song,np?.now_playing_user,np?.up_next,next,
-      np?.now_loading,np?.autoplay,np?.next_after,np?.next_after_user,party,gallery,watch,draft,offline,
+    const state=JSON.stringify([geek,name,song,np?.playback_id,np?.now_playing_user,np?.up_next,next,
+      np?.now_loading,np?.autoplay,np?.party_break,np?.next_after,np?.next_after_user,party,gallery,watch,draft,offline,
       draft && labels("#emcee-draft button")]);
     if (signature===state) return;
     signature=state;
@@ -149,6 +163,10 @@ window.initPartyGuide = () => {
     const audio=document.querySelector("#transpose")?" Use the sliders icon to change key.":"";
     const mic=document.querySelector("#focus-playing .mic-live-panel")?" Adjust microphone levels there too.":"";
     if (!np) label="Connecting…";
+    else if(np.party_break && !np.now_loading && !song) {
+      label="Party Break · Queue held";
+      item("coffee","Queue on hold","Keep adding songs. The host resumes the queue from Party readiness.");
+    }
     else if(np.now_loading) label="Song loading";
     else if(song) {
       label="On stage · "+(np.now_playing_user || "Karaoke");
@@ -176,6 +194,13 @@ window.initPartyGuide = () => {
       party.host?"Open Backstage and choose Offer Geek Mode. Each solo singer can opt in during their song.":"Ask the host to offer Geek Mode for optional pitch and note range estimates.",
       party.host?"host-desk":null);
     if(party){
+      if(party.active) {
+        const available=party.reactions && song && np.playback_id && !np.now_loading;
+        item("heart","Audience reactions · Reacciones",!party.reactions?"Cheers are paused by the host." :
+          available?"Tap to cheer silently on TV. No name needed. One cheer per second.":
+          "Cheer during songs and Lucky Points. No need to join the roster.",
+          available?"audience":null,party.reactions?Object.values(window.ClubLive?.icons || {}).map(([,en,es])=>en+" / "+es):[]);
+      }
       games(party);
       remote(party,song);
       backstage(party,name,draft);

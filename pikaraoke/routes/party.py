@@ -20,6 +20,7 @@ from pikaraoke.lib.current_app import (
     get_stage_season,
     get_wipe_ms,
     is_admin,
+    queue_phone,
 )
 from pikaraoke.lib.singer_manager import SINGER_NAME_MAX_LENGTH, normalize_name
 from pikaraoke.routes import controller, geek
@@ -60,6 +61,9 @@ def _state():
             "votes": {},
             "entrants": {},
             "voting": False,
+            "reactions": True,
+            "cheers": {},
+            "phones": {},
             "winners": [],
             "draft": None,
             "show": None,
@@ -100,7 +104,7 @@ def _night(state):
     return night
 
 
-def _game_view(state):
+def _game_view(state, device=None, name=""):
     game = _night(state)["game"]
     if not game:
         return None
@@ -111,8 +115,12 @@ def _game_view(state):
         pause = "awards"
     elif state["voting"]:
         pause = "vote"
-    elif player.now_playing or player.now_playing_filename or k.queue_manager.queue:
+    elif player.now_playing or player.now_playing_filename or (
+        k.queue_manager.queue and k.party_break is not True
+    ):
         pause = "song"
+    if game["kind"] == "wheel":
+        return {**game_night.wheel_view(game, device, name), "pause": pause}
     return {**{k: v for k, v in game.items() if k != "deck"}, "pause": pause}
 
 
@@ -120,9 +128,13 @@ def _game_move(state, data):
     night = _night(state)
     game = night["game"]
     move = data.get("move")
-    if move != "pick" and not (is_admin() or state["shared"]):
+    volunteer = move in ("volunteer", "withdraw") and game and game["kind"] == "wheel"
+    if move != "pick" and not volunteer and not (is_admin() or state["shared"]):
         abort(403)
-    if data.get("id") != (game["id"] if game else None):
+    # Simultaneous volunteers can join the same wheel even when another
+    # phone's tap has already advanced the display revision.
+    same_wheel = volunteer and data.get("wheel") == game["wheel"]
+    if not same_wheel and data.get("id") != (game["id"] if game else None):
         return _error("The game changed. / El juego cambió.")
     if move == "start" and not game:
         kind = data.get("kind")
@@ -136,8 +148,18 @@ def _game_move(state, data):
         )
     elif move == "end" and game:
         night["game"] = None
-    elif not game or _game_view(state)["pause"]:
+    elif not game or (_game_view(state)["pause"] and not volunteer):
         return _error("Game paused. / Juego en pausa.")
+    elif game["kind"] == "wheel":
+        name = normalize_name(current_singer_name() or "")
+        if volunteer and (
+            not name or len(name) > SINGER_NAME_MAX_LENGTH or "<" in name or ">" in name
+            or name != normalize_name(str(data.get("acting_as", "")))
+        ):
+            return _error("Check your selected singer. / Revisa el nombre.")
+        problem = game_night.wheel_move(game, move, data.get("mode"), queue_phone(), name)
+        if problem:
+            return _error(problem)
     else:
         outcome = game_night.play(game, move, data.get("tile"))
         if outcome == "retry":
@@ -201,6 +223,54 @@ def stage():
     )
 
 
+def _readiness(state):
+    """Host-only snapshot. No filesystem walks, playback changes or mic access."""
+    k = get_karaoke_instance()
+    store = current_app.extensions
+    visible = store.get("club_speakers", {})
+    return {
+        "screens": len(visible),
+        "local": len(visible.keys() & store.get("local_players", {}).keys()),
+        "phones": len(state["phones"]),
+        "singers": len(state["people"]),
+        "songs": len(k.song_manager.songs),
+        "alerts": len(k.alerts.active()),
+        "queue": len(k.queue_manager.queue),
+        "autoplay": k.autoplay is True,
+        "delay": int(k.splash_delay),
+        "fair": k.enable_fair_queue is True,
+        "score": not k.disable_score,
+        "awake": k.keep_awake is True,
+        "qr": not (k.hide_overlay or k.hide_qr_code),
+        "screensaver": int(k.screensaver_timeout),
+        "break": k.party_break is True,
+    }
+
+
+def _reaction(state, data):
+    """Send only an approved icon and the current turn ID to registered displays."""
+    if not state["active"] or not state["reactions"]:
+        return _error("Cheers paused. / Pausa.")
+    kind = data.get("kind")
+    if kind not in ("heart", "clap", "fire", "star", "guitar", "alien"):
+        abort(400)
+    player = get_karaoke_instance().playback_controller
+    if not player.now_playing or not player.playback_id or data.get("play") != player.playback_id:
+        return _error("Wait for the next song. / Espera la próxima canción.")
+    now = monotonic()
+    device = queue_phone()
+    # One per browser and at most twelve across the whole room in a second.
+    recent = {key: t for key, t in state["cheers"].items() if now - t < 1}
+    if device in recent or len(recent) >= 12:
+        return jsonify(error="One second! / ¡Un segundo!"), 429
+    recent[device] = now
+    state["cheers"] = recent
+    current_app.extensions["socketio"].emit(
+        "club_reaction", {"kind": kind, "play": player.playback_id}, to="club_tvs"
+    )
+    return jsonify(ok=True)
+
+
 def _soundcheck(state):
     player = get_karaoke_instance().playback_controller
     if player.now_playing or player.now_playing_filename:
@@ -235,6 +305,12 @@ def host():
     data = _body()
     action = data.get("action")
     state = _state()
+    if action in ("break_on", "break_off"):
+        # A break is independent of Backstage. Closing the guest roster must
+        # never start music while the host is away from the room.
+        get_karaoke_instance().set_party_break(action == "break_on")
+        broadcast_event("family_game", {})
+        return jsonify(ok=True)
     if action == "soundcheck":
         return _soundcheck(state)
     if action in ("open", "open_locked"):
@@ -245,6 +321,7 @@ def host():
     elif action in ("lock", "share") and state["active"]:
         state["shared"] = action == "share"
     elif action == "close":
+        current_app.extensions["socketio"].emit("club_reaction", {}, to="club_tvs")
         geek.close()
         current_app.extensions.pop("family_stage", None)
         current_app.extensions.pop("family_night", None)
@@ -252,6 +329,11 @@ def host():
         broadcast_event("family_game", {})
     elif not state["active"]:
         return _error("Open the party first.")
+    elif action in ("reactions_on", "reactions_off"):
+        state["reactions"] = action == "reactions_on"
+        if not state["reactions"]:
+            current_app.extensions["socketio"].emit("club_reaction", {}, to="club_tvs")
+        broadcast_event("party_change", {})
     elif action in ("geek_on", "geek_off"):
         state["geek"] = action == "geek_on"
         if not state["geek"]:
@@ -442,6 +524,8 @@ def interact():
     seats = state["seats"]
     name = normalize_name(current_singer_name() or "")
     me = seats.get((device, name.casefold()))
+    if action == "react":
+        return _reaction(state, data)
     if action == "geek_start":
         return geek.authorize(state, name, data)
     if action == "game":
@@ -450,7 +534,13 @@ def interact():
         profile = data.get("profile")
         if not isinstance(profile, str):
             abort(400)
-        token = seats.get((device, normalize_name(profile).casefold()))
+        name = normalize_name(profile)
+        token = seats.get((device, name.casefold()))
+        game = _night(state)["game"]
+        if game and game["kind"] == "wheel" and not game_night.wheel_move(
+            game, "withdraw", None, device, name
+        ):
+            broadcast_event("family_game", {})
         if people.pop(token, None):
             broadcast_event("party_change", {})
         return jsonify(ok=True)
@@ -458,6 +548,14 @@ def interact():
         permitted = is_admin()
         protected = get_admin_auth().is_password_set()
         admin = permitted and protected
+        if protected:
+            # Count recent browsers, never the number of names on a shared device.
+            now = monotonic()
+            state["phones"] = {
+                key: t for key, t in state["phones"].items() if now - t < 45
+            }
+            device = queue_phone()
+            state["phones"][device] = now
         # Polling on Home keeps all explicitly joined singers on this phone
         # available. Only the active singer receives the invitation contents.
         here = {token: p for token, p in people.items() if p["device"] == device}
@@ -472,7 +570,8 @@ def interact():
             "season": get_stage_season(),
             "wipe_ms": get_wipe_ms(),
             "seasons": SEASONS,
-            "game": _game_view(state),
+            "game": _game_view(state, device, name),
+            "reactions": state["active"] and state["reactions"],
             "geek": geek.status(state, name),
             "stars": _night(state)["stars"],
             "shared": state["shared"],
@@ -490,6 +589,7 @@ def interact():
         }
         if admin:
             result.update(
+                ready=_readiness(state),
                 passthrough=get_karaoke_instance().enable_mic_passthrough is True,
                 ai=bool(os.getenv("OPENAI_API_KEY")),
                 chatgpt=chatgpt_plan.connected(),
@@ -633,6 +733,8 @@ def _remote(command):
     """A shared transport can never invoke arbitrary routes or change saved preferences."""
     k = get_karaoke_instance()
     player = k.playback_controller
+    if command in ("play", "skip") and k.party_break is True and not player.now_playing:
+        return _error("Party break. The host can resume the queue on Home.")
     if command in ("wipe:0", "wipe:750", "wipe:1500", "wipe:2000"):
         current_app.extensions["club_wipe_ms"] = int(command.removeprefix("wipe:"))
         broadcast_event("family_remote", command)

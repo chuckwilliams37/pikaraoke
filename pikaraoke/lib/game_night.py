@@ -1,9 +1,11 @@
 """One cooperative board per room. No profiles, sensor data or external services."""
 
 import random
+from time import monotonic
 from uuid import uuid4
 
-KINDS = ("quest", "bingo", "freeze", "mystery")
+KINDS = ("quest", "bingo", "freeze", "mystery", "wheel")
+SPIN_SECONDS = 3.2
 PICTURES = 12
 PROMPTS = 8
 LINES = (
@@ -54,8 +56,66 @@ def start(kind, bilingual, challenge, stars):
         "board": [],
         "deck": [],
     }
-    _round(game)
+    if kind == "wheel":
+        game.update(wheel=game["id"], entries={}, mode=None, winners=[], until=0)
+    else:
+        _round(game)
     return game
+
+
+def wheel_view(game, device=None, name=""):
+    """Share only opted-in names, never the browser IDs used for withdrawal."""
+    key = name.casefold()
+    entries = game["entries"]
+    return {
+        "kind": "wheel",
+        "wheel": game["wheel"],
+        "id": game["id"],
+        "stars": game["stars"],
+        "bilingual": game["bilingual"],
+        "names": [label for label, _ in entries.values()],
+        "joined": key in entries and entries[key][1] == device,
+        "mode": game["mode"],
+        "winners": game["winners"],
+        "remaining": max(0, round((game["until"] - monotonic()) * 1000)),
+    }
+
+
+def wheel_move(game, move, mode, device, name):
+    """One draw for all displays. A withdrawal invalidates a visible result."""
+    entries = game["entries"]
+    now = monotonic()
+    if move in ("volunteer", "withdraw"):
+        key = name.casefold()
+        if not name or not device:
+            return "Select a singer on Home first. / Elige un cantante."
+        if move == "withdraw":
+            if key not in entries or entries[key][1] != device:
+                return "Only the original phone can withdraw this name."
+            del entries[key]
+        elif key in entries or len(entries) >= 20:
+            return "Use a unique nickname. Up to 20 volunteers. / Máximo 20."
+        elif now < game["until"]:
+            return "Wait for the wheel to stop. / Espera a que pare."
+        else:
+            entries[key] = (name, device)
+        game.update(mode=None, winners=[], until=0)
+    elif move == "spin" and mode in ("solo", "duet", "challenge"):
+        if now < game["until"]:
+            return "Already spinning. / Ya está girando."
+        count = 2 if mode == "duet" else 1
+        size = PROMPTS if mode == "challenge" else len(entries)
+        if size < count:
+            return "Invite more volunteers. / Faltan voluntarios."
+        choices = list(range(size))
+        # Avoid repeating the last solo or challenge on consecutive spins.
+        if count == 1 and size > 1 and game["mode"] == mode:
+            choices.remove(game["winners"][0])
+        game.update(mode=mode, winners=random.sample(choices, count), until=now + SPIN_SECONDS)
+    else:
+        return "Choose a spin. / Elige un giro."
+    game["id"] = uuid4().hex
+    return None
 
 
 def play(game, move, tile=None):

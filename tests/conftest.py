@@ -299,6 +299,8 @@ class MockKaraoke:
         )
         self.playback_controller = MockPlaybackController()
         self._playback_lock = threading.Lock()
+        self.party_break = False
+        self._break_revision = 0
         self.play_history = MockPlayHistory()
         # A stand-in for the singers table; rename tests configure its find().
         self.singer_manager = MagicMock()
@@ -344,6 +346,7 @@ class MockKaraoke:
     # Bind the real methods to our mock class
     keep_awake = Karaoke.keep_awake
     get_now_playing = Karaoke.get_now_playing
+    set_party_break = Karaoke.set_party_break
     is_song_in_use = Karaoke.is_song_in_use
     rename_song = Karaoke.rename_song
     rename_singer = Karaoke.rename_singer

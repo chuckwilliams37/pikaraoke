@@ -79,6 +79,8 @@
   // Keep the Autoplay toggle in step with the live preference. The head song's
   // "Play now" option lives in its row menu, shown from the same state.
   window.queuePage_syncAutoplayToggle = function(np) {
+    $("#queue-break").toggle(!!np?.party_break);
+    if (np?.party_break) $("#opt-play").hide();
     if (!isAdmin) return;
     $('#queue-autoplay').prop('checked', !np || np.autoplay !== false);
   };
@@ -492,7 +494,7 @@
 
       // "Play now" only for the head song, and only while it waits (autoplay off).
       var np = window.queuePageState.nowPlaying;
-      var waiting = np && !np.now_playing && np.autoplay === false;
+      var waiting = np && !np.party_break && !np.now_playing && !np.now_loading && np.autoplay === false;
       $('#opt-play').toggle(index === 0 && !!waiting);
 
       // Hide "Up"/"Play Next" if first in queue (index 0)
@@ -617,6 +619,7 @@
 
 {% block content %}
 
+<p id="queue-break" class="notification is-warning" style="display:none">Party Break · New songs can join the queue. The host resumes playback from Home.</p>
 <table class="table is-striped" id="auto-refresh" style="margin-bottom: 30px">
 </table>
 

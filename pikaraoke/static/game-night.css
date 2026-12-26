@@ -76,3 +76,70 @@
 #party:not(.gn-duo) ~ #bottom-container .gn-join [lang="es"] {display:none}
 #party.game-night ~ #bottom-container .gn-join {display:flex;flex-direction:column}
 .gn-join [lang="es"] {color:#84f0d4}
+
+/* A single CSS rotation per spin. Individual wedges never run timers. */
+.gn-menu button[data-kind=wheel] {grid-column:1 / -1;background:linear-gradient(130deg,#6a2a67,#332760);border-color:#ffc465}
+.gn-menu button {min-width:0;overflow-wrap:anywhere}
+.gn-panel .gn-note,.gn-panel .gn-button {overflow-wrap:anywhere}
+.gn-panel .gn-button:disabled {opacity:.5;cursor:default}
+.gn-panel button[data-spin]:enabled {color:#182243;background:#ffda87}
+.gn-panel button[data-move=volunteer] {color:#082a33;background:#80efd6}
+.gn-card.destiny {
+  display:flex;flex-direction:column;align-items:center;gap:.95em;text-align:center;
+  background:radial-gradient(ellipse at 15% 0,#4a2664,#111735 62%,#0c112b);
+  overflow:hidden;line-height:1.2;position:relative;
+}
+.destiny .wheel-rim {
+  position:relative;flex:none;box-sizing:border-box;margin-top:.5em;
+  width:100%;max-width:17em;aspect-ratio:1;border-radius:50%;padding:5.1%;
+  background:repeating-conic-gradient(#ffdd80 0deg 5deg,#ffd35d 5deg 10deg);
+  box-shadow:inset 0 0 .35em .06em #a7521b,0 .45em .1em #8a3a2d,0 .7em 1.3em #050916;
+}
+.wheel-rim::before {
+  content:"";position:absolute;inset:2%;border-radius:50%;
+  background:#7d3a31;border:.36em dotted #fff2b6;
+}
+.wheel-rim .wheel-disc {
+  position:absolute;inset:6%;border-radius:50%;box-shadow:inset 0 0 1.1em #270347ad;
+  transform:rotate(var(--landing));container-type:inline-size;
+}
+.wheel-label {
+  display:flex;position:absolute;inset:0;justify-content:center;align-items:flex-start;
+  color:white;font-size:1.45em;text-shadow:0 .06em .1em #11204d;
+}
+.wheel-label i {margin-top:13%}
+.wheel-label b {
+  position:absolute;display:block;text-align:left;top:34%;left:50%;
+  transform:rotate(-90deg);transform-origin:left center;color:white;
+  white-space:nowrap;width:29%;overflow:hidden;text-overflow:ellipsis;
+  font-size:.45em;font-size:5.7cqi;line-height:1;
+}
+.wheel-disc.crowded b {font-size:5.1cqi}
+.wheel-hub {
+  position:absolute;inset:40%;display:grid;place-items:center;border-radius:50%;font-size:1.6em;
+  background:linear-gradient(155deg,#fffdda,#eaa54f);color:#801646;box-shadow:0 0 .1em .1em #793b20;
+}
+.wheel-pin {
+  position:absolute;top:-3%;left:43%;width:14%;height:20%;
+  background:linear-gradient(90deg,#fffee0 50%,#ffbd4f 50%);clip-path:polygon(0 0,100% 0,50% 100%);
+}
+.wheel-copy {width:100%;min-width:0;overflow-wrap:anywhere;display:grid;gap:.7em;align-items:center}
+.wheel-title {color:#ffe198;font-size:1.1em;font-weight:800}
+.wheel-result,.wheel-spinning {grid-column:1;grid-row:2}
+.wheel-winner,.wheel-spinning {font-size:1.3em;font-weight:850;text-wrap:balance}
+.wheel-winner.long-names {font-size:1.07em}
+.wheel-spinning {visibility:hidden}
+.wheel-note {font-size:.88em;color:#e1e7ff}
+.gn-screen .gn-card.destiny {flex-direction:row;padding:1em 1.45em 1.4em;gap:1.5em;max-height:64vh}
+.gn-screen .wheel-rim {width:46%;max-width:18em}
+.gn-screen .wheel-copy {font-size:1.14em}
+.gn-screen .wheel-winner {font-size:1.48em}
+.gn-screen .wheel-winner.long-names {font-size:1.04em}
+@media(prefers-reduced-motion:no-preference) {
+  .destiny.spinning .wheel-disc {animation:destiny-turn 3.2s cubic-bezier(.2,.7,.18,1) var(--start) both}
+  .destiny.spinning .wheel-result {animation:destiny-show 3.2s steps(1,end) var(--start) both}
+  .destiny.spinning .wheel-spinning {animation:destiny-hide 3.2s steps(1,end) var(--start) both}
+}
+@keyframes destiny-turn {from{transform:rotate(0deg)}to{transform:rotate(var(--landing))}}
+@keyframes destiny-show {from{visibility:hidden}to{visibility:visible}}
+@keyframes destiny-hide {from{visibility:visible}to{visibility:hidden}}

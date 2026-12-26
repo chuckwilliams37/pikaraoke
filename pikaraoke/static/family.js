@@ -138,6 +138,7 @@
     if (!np) return;
     const row=strip.querySelector("#family-turn");
     const text=[];
+    if(np.party_break) text.push(np.now_playing || np.now_loading ? "Break after song" : "Party Break");
     if (np.now_playing || np.now_loading) text.push((np.now_loading?"Loading · ":"On stage · ")+(np.now_playing_user||np.now_playing||np.now_loading));
     if(np.up_next) text.push("Up next · "+(np.next_user||np.up_next));
     row.hidden=!text.length;

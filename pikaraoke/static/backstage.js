@@ -27,7 +27,7 @@ window.initBackstage = function () {
     try {
       response = await fetch(api + "party/" + endpoint, {
         method: "POST", headers: {"Content-Type":"application/json", "X-Party":"1"},
-        body: JSON.stringify({action, acting_as:actor, ...data}),
+        body: JSON.stringify(action==="react" ? {action,...data} : {action, acting_as:actor, ...data}),
         signal: AbortSignal.timeout(["ai","chatgpt"].includes(action)?70000:6000)
       });
       result = await response.json();
@@ -322,7 +322,7 @@ window.initBackstage = function () {
     admin.replaceChildren();
     if (!s.host) return;
     if (!s.active) {
-      admin.append(element("p","Open Backstage to share playback and show controls with every phone. Open locked to let guests play along while you lead."),
+      admin.append(element("p","Open Backstage to share the TV remote or open locked to lead. Both allow silent audience reactions. Pause them in Party readiness."),
         hostButton("Open Backstage", "open", "Guests can now join and use the remote."),
         hostButton("Open with remote locked", "open_locked", "Guests can join. You control the TV."));
       return;
@@ -358,11 +358,14 @@ window.initBackstage = function () {
     }));
   }
 
+  const live = window.ClubLive.phone(call, refresh);
+  window.clubLivePhone = live;
   const renderGame = window.ClubGames.phone(document.getElementById("game-night"), async fields => {
     try { return await call("phone", "game", fields); }
     finally { await refresh(); }
   });
   function render(s) {
+    live.update(s);
     renderGame(s);
     const duets = s.duets || [];
     if (JSON.stringify(duets)!==JSON.stringify(window.clubDuets||[])) {
@@ -424,7 +427,7 @@ window.initBackstage = function () {
     }
   }
 
-  let offerGeek=false, lastTurn;
+  let offerGeek=false, hasGame=false, lastTurn;
   let previous, generation = 0, pending, retry, failures=0;
   const connection=document.querySelector("#phone-guide [data-connection]");
   async function refresh() {
@@ -441,6 +444,7 @@ window.initBackstage = function () {
     clearTimeout(retry);
     connection.hidden=true;
     offerGeek=!!data.geek?.enabled;
+    hasGame=!!data.game;
     geek(data.geek);
     const signature = JSON.stringify(data);
     if (signature !== previous) render(data);
@@ -465,6 +469,7 @@ window.initBackstage = function () {
   function offline(){
     if (!root.isConnected) return;
     previous=null;
+    live.update(null);
     remote.hidden=true;
     document.getElementById("game-night").hidden=true;
     root.hidden=true;
@@ -486,7 +491,7 @@ window.initBackstage = function () {
   window.addEventListener("online",schedule,{signal:events.signal});
   window.addEventListener("offline",()=>{generation++;offline();},{signal:events.signal});
   document.addEventListener("visibilitychange",schedule,{signal:events.signal});
-  for (const event of ["connect","family_game","emcee_update","party_change","reels_change"]) {
+  for (const event of ["connect","family_game","emcee_update","party_change","reels_change","preferences_update","preferences_reset","sync_finished","song_downloaded","alerts"]) {
     window.onPageSocket(event,schedule);
   }
   window.onPageSocket("family_remote",command=>{
@@ -496,7 +501,7 @@ window.initBackstage = function () {
     auxSong=!!(np.now_playing || np.now_loading);
     soundCheckState();
     const turn=JSON.stringify([np.playback_id,np.now_playing_user]);
-    if ((offerGeek && lastTurn!==turn) || document.querySelector("#game-night .gn-card, #game-night [data-move=end]")) schedule();
+    if (live.hostOpen() || hasGame || (offerGeek && lastTurn!==turn)) schedule();
     lastTurn=turn;
   });
   poll();

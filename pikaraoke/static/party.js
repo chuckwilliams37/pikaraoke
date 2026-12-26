@@ -359,26 +359,30 @@
     },
     update(state, hidden) {
       const visible = !(hidden || state.now_playing || state.now_loading || state.now_playing_url);
-      const singer = state.up_next && state.next_user || "";
+      // A held queue stays visible in Up next, but yields the stage to games.
+      const onBreak = visible && !!state.party_break;
+      root.classList.toggle("on-break",onBreak);
+      const pending = !state.party_break && !!state.up_next;
+      const singer = pending && state.next_user || "";
       if (initialized && !hidden) {
-        const entering = visible && (root.hidden || queued !== !!state.up_next);
+        const entering = visible && (root.hidden || queued !== pending);
         const loading = !root.hidden && state.now_loading && !state.now_playing_url;
         if (entering || loading) window.clubWipe?.sting?.();
       }
       initialized = true;
       const prompt=root.querySelector(".singer-cue");
-      prompt.hidden = !visible || !state.up_next;
-      prompt.textContent = state.autoplay === false ?
+      prompt.hidden = !visible || (!onBreak && !pending);
+      prompt.textContent = onBreak ? "Party Break  •  En pausa" : state.autoplay === false ?
         "Ready, "+(singer || "singer")+"? Tap Start on Home" :
         "Starting soon  •  "+(singer || state.up_next || "");
       // Short autoplay countdowns stay silent. Manual starts leave time for
       // a single introduction, even if the same singer has consecutive turns.
-      const key=visible && state.up_next && state.autoplay===false ?
+      const key=visible && pending && state.autoplay===false ?
         JSON.stringify([state.up_next_file || state.up_next,singer]) : "";
       if (key!==waitingKey) {waitingKey=key;introduced=false;voice?.stop();}
-      if (visible === !root.hidden && singer === next && queued === !!state.up_next) return;
+      if (visible === !root.hidden && singer === next && queued === pending) return;
       voice?.stop();
-      queued = !!state.up_next;
+      queued = pending;
       if (api && (!visible || queued)) awaitingShow=true;
       if (!visible || queued) displayGame(null,false);
       root.classList.toggle("lobby", visible && !queued);

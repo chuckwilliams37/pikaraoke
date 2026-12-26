@@ -310,7 +310,7 @@ const shouldBackgroundMediaPlay = () => {
   // A queued song with autoplay on is a brief splash-delay gap before it starts,
   // so hold the background off. With autoplay off that song waits indefinitely
   // for its singer, so play the background through the wait rather than go dark.
-  return !nowPlaying.up_next || !nowPlaying.autoplay;
+  return nowPlaying.party_break || !nowPlaying.up_next || !nowPlaying.autoplay;
 };
 
 // Asserts both media's desired state rather than acting on the one that moved,
@@ -447,7 +447,10 @@ const setNowPlayingSinger = (user) => {
 };
 
 const handleNowPlayingUpdate = (np) => {
-  if (np.playback_id !== nowPlaying.playback_id) window.clearGeekHighlights?.();
+  if (np.playback_id !== nowPlaying.playback_id) {
+    window.clearGeekHighlights?.();
+    window.ClubLive?.clear();
+  }
   if (np.now_playing || np.now_loading) endSoundCheck?.();
   nowPlaying = np;
   window.geekTV?.update(np);
@@ -760,6 +763,7 @@ const PREFERENCE_EFFECTS = {
   },
   hide_overlay:        (v) => {
     PikaraokeConfig.hideOverlay = v;
+    if (v) window.ClubLive?.clear();
     window.partyStage?.update(nowPlaying, v);
     // The hotspot panel sits outside #bottom-overlay-content, so it is never hidden.
     $("#bottom-overlay-content, #top-container").toggle(!v);
@@ -866,6 +870,8 @@ const soundCheck = async (_data, reply) => {
 
 const setupSocketEvents = () => {
   socket.on("club_soundcheck", soundCheck);
+  socket.on("club_reaction", data => window.ClubLive?.show(data, nowPlaying, PikaraokeConfig.hideOverlay));
+  for (const event of ["disconnect","skip","restart"]) socket.on(event, () => window.ClubLive?.clear());
   socket.on("disconnect", () => endSoundCheck?.());
   document.addEventListener("visibilitychange", () => { if (document.hidden) endSoundCheck?.(); });
   socket.on('connect', () => {

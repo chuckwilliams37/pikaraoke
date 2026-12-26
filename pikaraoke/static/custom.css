@@ -1242,3 +1242,52 @@ td {
 #aux-check [data-aux-routing] {color:#ffdb8e}
 #aux-check button {box-sizing:border-box;min-height:44px;white-space:normal;height:auto;font-size:.96rem}
 #aux-check [role=status] {color:#91ebda}
+
+/* Treat a cheer as a moment on the current song, separate from the TV remote. */
+#party-ready[hidden], #party-ready [hidden], #audience[hidden], #queue-hold[hidden] {display:none!important}
+#queue-hold {border-left:.25rem solid #ffc558;color:#ffdc8d;background:#302739;padding:.7em;margin:.7rem 0}
+#party-ready,#audience {
+  background:linear-gradient(135deg,#122d40,#1c1d3a);color:#f3f7ff;
+  border:1px solid #548b9d85;border-radius:1rem;padding:clamp(.65rem,3.8vw,1.2rem);
+}
+#party-ready summary {cursor:pointer;font-weight:750}
+#party-ready summary i {color:#80f2d1;margin-right:.3em}
+#party-ready summary small {display:block;color:#94e8de;padding-left:2.3rem}
+#party-ready.holding {border-color:#ffcc5e}
+#party-ready.holding summary small {color:#ffd67e}
+.ready-switches {margin-top:.85rem}
+.ready-list {margin:.75em 0}
+.ready-list>div {display:flex;gap:.75rem;align-items:center;padding:.6rem 0;border-top:1px solid #fff2}
+.ready-list .ph {color:#7de7cf;font-size:1.45rem}
+.ready-list .check .ph {color:#ffd172}
+.ready-list b,.ready-list span {display:block;line-height:1.4}
+.ready-list b {font-size:.96rem;color:#fff}
+.ready-list span,.ready-note,.ready-switches p {color:#c1d5ec;font-size:.85rem}
+.ready-actions {display:grid;grid-template-columns:1fr 1fr;gap:.45rem}
+#party-ready :is(button,a) {box-sizing:border-box;min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;
+  font:inherit;font-size:.9rem;font-weight:650;gap:.45em;touch-action:manipulation;cursor:pointer;
+  background:#263453;color:#fff;border:1px solid #4b6789;border-radius:.65rem;min-height:46px;padding:.5rem}
+#party-ready .ready-switches button {width:100%;font-size:1rem}
+#party-ready .ready-switches [data-break] {color:#152342;background:#ffcf72}
+#party-ready.holding .ready-switches [data-break] {background:#76f2d2}
+#party-ready button:disabled {opacity:.65}
+#party-ready p:not(:empty) {margin:.55em 0 .95em}
+#party-ready [role=status] {color:#90f4df}
+#party-ready :is(button,a) .ph {font-size:1.2rem}
+#party-ready button:focus-visible,#audience button:focus-visible {outline:3px solid #77dfff;outline-offset:2px}
+#audience {margin-top:1rem;max-width:38rem;text-align:center;padding:.68rem}
+#audience b {color:white}
+#audience [lang=es] {color:#9cddd9}
+#audience [role=status] {display:block;line-height:1.35;color:#b9cfe8;margin-top:.5rem;font-size:.82rem}
+.cheer-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;margin-top:.55rem}
+.cheer-grid button {display:flex;flex-direction:column;align-items:center;gap:.12rem;
+  color:white;padding:.48rem .1rem;cursor:pointer;touch-action:manipulation;min-height:48px;
+  border-radius:.8rem;border:1px solid #ffffff35;line-height:1.1;font-size:.91rem;
+  background:#293559;background:linear-gradient(155deg,color-mix(in srgb,var(--tint) 26%,#182140),#191932)}
+.cheer-grid button small {font-size:.78rem}
+.cheer-grid.cooling button:not(.sent) {opacity:.6}
+.cheer-grid button.sent {border-color:var(--tint);box-shadow:inset 0 0 .75em var(--tint)}
+.cheer-icon {display:grid;place-items:center;color:var(--tint);font-size:2rem;line-height:1.1}
+.cheer-icon i {display:block}
+@media(min-width:560px){.cheer-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){.cheer-grid button.sent .cheer-icon{animation:gn-pop .5s ease-out}}

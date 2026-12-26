@@ -550,3 +550,55 @@ class TestRegisterDownloadedSong:
             {"youtube_id": "abc12345678", "path": "/songs/Song---abc12345678.mp4"},
             namespace="/",
         )
+
+
+def test_break_during_autoplay_delay_never_claims_or_reorders_songs(mock_karaoke_with_songs):
+    from unittest.mock import Mock
+
+    from pikaraoke.karaoke import Karaoke
+
+    k = mock_karaoke_with_songs
+    p = k.playback_controller
+    k.preferences.set("autoplay", True)
+    k.preferences.set("splash_delay", 2)
+    k.loop_interval = 1000
+    k.url = "http://localhost"
+    songs = list(k.song_manager.songs)
+    for index, path in enumerate(songs[:2]):
+        k.queue_manager.enqueue(path, f"Singer {index}")
+    before = list(k.queue_manager.queue)
+    assert len(before) == 2
+    p.start_requested = False
+    p.log_output = p.end_if_overran = Mock()
+    ticks = []
+
+    def tick():
+        ticks.append(k.party_break)
+        if len(ticks) == 1:
+            k.set_party_break(True)
+        elif len(ticks) == 3:
+            k.running = False
+
+    k.handle_run_loop = tick
+    Karaoke.run(k)
+    assert ticks == [False, True, True]
+    assert k.party_break and k.get_now_playing()["party_break"]
+    assert k.queue_manager.queue == before
+    p.start_requested = True
+    k.set_party_break(False)
+    assert not p.start_requested and not k.party_break
+    assert k.preferences.get_or_default("autoplay") and k.queue_manager.queue == before
+
+
+def test_break_waits_for_current_song_and_preserves_manual_start(mock_karaoke):
+    k = mock_karaoke
+    k.preferences.set("autoplay", False)
+    player = k.playback_controller
+    player.is_playing = True
+    player.now_playing = "Big Finish"
+    k.set_party_break(True)
+    assert player.now_playing == "Big Finish" and player.is_playing
+    k.reset_now_playing()
+    assert k.party_break
+    k.set_party_break(False)
+    assert not player.start_requested and not k.get_now_playing()["autoplay"]

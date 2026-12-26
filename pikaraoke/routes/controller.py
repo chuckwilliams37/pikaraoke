@@ -26,6 +26,8 @@ def skip():
     Admin-only: ending a turn is a call about the running order, not one song.
     """
     k = get_karaoke_instance()
+    if k.party_break is True and not k.playback_controller.is_playing:
+        return jsonify(error="The queue is on a party break."), 409
     # Fade the splash video only when one is playing; a cued song has no player to stop.
     if k.playback_controller.is_playing:
         broadcast_event("skip", "user command")
@@ -63,6 +65,8 @@ def play():
     k = get_karaoke_instance()
     if not is_song_owner(_cued_song_user(k)):
         return refuse()
+    if k.party_break is True:
+        return jsonify(error="The host will resume the queue after the break."), 409
     k.playback_controller.request_start()
     return jsonify({"success": True})
 

@@ -36,9 +36,13 @@ A stereo AUX cable to the machine sends no vocals back. For optional vocal estim
 ## First song
 
 1. Open **Start Karaoke Club.command** on your Desktop. Leave Terminal open. If needed, open [the TV screen](http://localhost:5555/splash) in Chrome and click to enable audio.
-2. Scan the QR code on a phone on the same Wi-Fi. Compare your song count and favorites after scanning. Queue a familiar local track and check the TV, speakers and microphone.
+2. Scan the QR code on a phone on the same Wi-Fi. Open **Menu → Settings → Admin**, enter the host password and tap **Login**. Check **Home → Party readiness** for visible local TVs, recent connections and indexed songs. Compare favorites, run the AUX check and try both microphones during a familiar local track.
 3. In Settings, uncheck **Disable the score screen after each song** to see Lucky Points. Let the song finish. Try a selfie and approve it from the host phone.
 4. Press Control-C in the server Terminal to stop. See the [party guide](../FAMILY-STAGE.md) for optional features.
+
+## Party controls
+
+**Home → Backstage → Open with remote locked** lets guests send silent audience reactions during songs. Use **Home → Party readiness** for the reaction switch and **Party Break**. A break holds the next song and allows games with a full queue. Try **Family Game Night → Wheel of Destiny**. Each participant can volunteer from a shared phone. **Resume queue** returns to the configured Autoplay or manual start. See the [host guide](../FAMILY-STAGE.md#party-readiness-and-party-break).
 
 ## What carries over
 

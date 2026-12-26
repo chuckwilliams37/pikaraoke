@@ -5,7 +5,8 @@ window.ClubGames = (() => {
     quest:["binoculars","Critter Quest","Busca el animal"],
     bingo:["squares-four","Picture Bingo","Bingo de dibujos"],
     freeze:["sneaker-move","Freeze Dance","Estatuas"],
-    mystery:["dice-five","Mystery Challenge","Reto sorpresa"]
+    mystery:["dice-five","Mystery Challenge","Reto sorpresa"],
+    wheel:["pinwheel","Wheel of Destiny","Ruleta del destino"]
   };
   // IDs and deck sizes match lib/game_night.py. The short bilingual riddles
   // have one answer among the twelve pictures, even on the larger board.
@@ -102,7 +103,95 @@ window.ClubGames = (() => {
     });
     return grid;
   }
+  // Wedge zero is centred under the top pointer. Only the server chooses
+  // winners. A late phone joins the existing turn, never spins its own draw.
+  function wheel(g) {
+    const frame = el("div","gn-card destiny");
+    const puzzle = g.mode==="challenge" || !g.names.length;
+    const deck = g.bilingual ? bilingualMystery : mystery;
+    const entries = puzzle ? deck.map(row=>row[0]) : g.names;
+    const repeats = Math.ceil(6 / entries.length);
+    const labels = Array.from({length: repeats}, () => entries).flat();
+    const spinning = g.remaining > 0;
+    const winner = g.winners[0] ?? 0;
+    const step = 360 / labels.length;
+    const rim = el("div","wheel-rim"), disc = el("div","wheel-disc");
+    rim.setAttribute("aria-hidden","true");
+    const palette = ["#b72f62","#106e84","#5e3dac","#ac4b1f","#14715c","#2e55a1"];
+    const wedges = [];
+    labels.forEach((label,i)=>{
+      const col = i===labels.length-1 && i%6===0 ? "#306baa" : palette[i%6];
+      wedges.push(col+" "+(i*step)+"deg "+((i+1)*step-.6)+"deg","#ffeca1 0 "+((i+1)*step)+"deg");
+      const name = el("span","wheel-label");
+      name.style.transform="rotate("+i*step+"deg)";
+      if (puzzle) name.append(icon(label));
+      else name.append(el("b","",label));
+      disc.append(name);
+    });
+    disc.style.background = "conic-gradient(from "+(-step/2)+"deg,"+wedges.join(",")+")";
+    disc.style.setProperty("--landing",(1800-winner*step)+"deg");
+    frame.style.setProperty("--start",(g.remaining-3200)+"ms");
+    disc.classList.toggle("crowded",labels.length>12);
+    rim.append(disc, el("div","wheel-hub","★"),el("div","wheel-pin"));
+    const copy = el("div","wheel-copy");
+    const text=(en,es,cls)=>pair(en,es,cls,g.bilingual);
+    copy.append(text("Wheel of Destiny","Ruleta del destino","wheel-title"));
+    const result=el("div","wheel-result");
+    if (!g.mode) {
+      result.append(text(g.names.length+" volunteers",g.names.length+" en la ruleta","wheel-winner"),
+        text("Join on Home or try a team challenge.","Únete en Home o prueba un reto en equipo.","gn-hint"));
+    } else if (puzzle) {
+      const [,en,es]=deck[winner];
+      result.append(text(en,es,"wheel-winner"));
+    } else {
+      const names=g.winners.map(i=>g.names[i]);
+      result.append(text(names.length>1 ? "Duet!" : "Solo!",names.length>1 ? "¡Dúo!" : "¡Solista!","gn-hint"));
+      const title=el("div","wheel-winner",names.join(" + "));
+      if(title.textContent.length>22) title.classList.add("long-names");
+      result.append(title);
+    }
+    if (spinning) {
+      frame.classList.add("spinning");
+      copy.append(text("Spinning…","Girando…","wheel-spinning"));
+    }
+    result.setAttribute("role","status");
+    copy.append(result,text("Play or pass. Your queue stays put.","Juega o pasa. La cola no cambia.","wheel-note"));
+    frame.append(rim,copy);
+    return frame;
+  }
+
+  function wheelControls(panel,g,s,move,tr) {
+    const name=getUserCookie();
+    const delayed=[];
+    function action(label,command,fields={},disabled=false) {
+      const b=btn(label,()=>move(command,fields));
+      b.dataset.move=command;
+      if (fields.mode) b.dataset.spin=fields.mode;
+      b.disabled=disabled;
+      if(!disabled && g.remaining>0 && command!=="withdraw") {
+        b.disabled=true;
+        delayed.push(b);
+      }
+      panel.append(b);
+      return b;
+    }
+    if (g.names.length) panel.append(el("div","gn-note",g.names.join("  ·  ")));
+    if(name) {
+      const label=g.joined ? tr("Withdraw","Salir") : tr("Volunteer","Participar");
+      action(label+" · "+name,g.joined?"withdraw":"volunteer",{wheel:g.wheel});
+    } else panel.append(el("div","gn-note",tr("Choose a singer to volunteer.","Elige un nombre para participar.")));
+    panel.append(el("div","gn-note",tr("Your name goes on TV. Ask before adding someone on a shared phone.",
+      "Tu nombre saldrá en la tele. Pide permiso si compartes el teléfono.")));
+    if (s.remote && !g.pause) {
+      action(tr("Spin for solo","Girar para solista"),"spin",{mode:"solo"},g.names.length<1);
+      action(tr("Spin for duet","Girar para dúo"),"spin",{mode:"duet"},g.names.length<2);
+      action(tr("Team challenge","Reto en equipo"),"spin",{mode:"challenge"});
+    }
+    if(delayed.length) setTimeout(()=>delayed.forEach(b=>{b.disabled=false;}),g.remaining);
+  }
+
   function card(g,pick) {
+    if(g.kind==="wheel") return wheel(g);
     const duo=g.bilingual;
     const copy=(en,es,cls="gn-clue")=>pair(en,es,cls,duo);
     const [symbol,title,titulo]=kinds[g.kind];
@@ -148,7 +237,7 @@ window.ClubGames = (() => {
     function render(s) {
       const g=s.game;
       root.hidden=!g && !s.remote;
-      const key=JSON.stringify([s.remote,g,s.stars]);
+      const key=JSON.stringify([s.remote,g?.kind==="wheel"?{...g,remaining:0}:g,s.stars]);
       if(key===previous) return;
       previous=key;
       if(g) {duo=g.bilingual;challenge=g.challenge;}
@@ -179,8 +268,8 @@ window.ClubGames = (() => {
         }
         option("English + Español",duo,value=>duo=value);
         option("Challenge · Nivel difícil",challenge,value=>challenge=value);
-        panel.append(meter(s.stars||0),options,pair("One team. Five stars for fireworks! Games wait for an empty queue.",
-          "¡Cinco estrellas para los fuegos artificiales! Jueguen cuando la cola esté vacía.","gn-note",true));
+        panel.append(meter(s.stars||0),options,pair("One team. Five stars for fireworks! Play with an empty queue or during Party Break.",
+          "¡Cinco estrellas para los fuegos artificiales! Jueguen con la cola vacía o durante la pausa.","gn-note",true));
         const menu=el("div","gn-menu");
         for(const [kind,[glyph,en,es]] of Object.entries(kinds)){
           const b=btn("",()=>move("start",{kind,bilingual:duo,challenge}));
@@ -193,7 +282,7 @@ window.ClubGames = (() => {
       }
       if(g.pause) {
         const paused={
-          song:["Waiting for an empty queue.","Esperando a que se vacíe la cola."],
+          song:["Waiting for an empty queue or Party Break.","Esperando una pausa o que se vacíe la cola."],
           awards:["Clear awards to play.","Cierra los premios para jugar."],
           vote:["Waiting for voting to end.","Esperando a que termine la votación."]
         };
@@ -211,11 +300,12 @@ window.ClubGames = (() => {
         if(main) b.classList.add("gn-main");
         panel.append(b);
       }
+      if(g.kind==="wheel") wheelControls(panel,g,s,move,tr);
       if(!s.remote) {
         panel.append(el("div","gn-note",tr("The host leads the rounds.","El anfitrión dirige las rondas.")));
         return;
       }
-      if(!g.pause) {
+      if(!g.pause && g.kind!=="wheel") {
         if(g.phase==="hit") control("next","Next clue","Otra pista",true);
         else if(g.phase==="won") control("next","Play again","Otra ronda",true);
         else {

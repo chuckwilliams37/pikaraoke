@@ -6,6 +6,7 @@ from collections.abc import Callable
 from functools import wraps
 
 from flask import current_app, request
+from flask_socketio import join_room
 
 from pikaraoke.lib.current_app import get_karaoke_instance, is_admin
 from pikaraoke.routes import geek
@@ -173,6 +174,7 @@ def setup_socket_events(socketio):
         """
         sid = request.sid
         splash_connections.add(sid)
+        join_room("club_tvs")
         if request.remote_addr in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
             # A sound check must go to the computer wired to the karaoke machine.
             # Output works independently of microphone permissions and Geek Mode.

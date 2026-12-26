@@ -1,4 +1,5 @@
 {% extends 'base.html' %} {% block scripts %}
+<script src="{{ url_for('static', filename='club-live.js') }}"></script>
 <script src="{{ url_for('static', filename='geek.js') }}"></script>
 <script src="{{ url_for('static', filename='geek-phone.js') }}"></script>
 <script src="{{ url_for('static', filename='party-guide.js') }}"></script>
@@ -105,7 +106,10 @@
 	// The focus slot is one song at one point in its life. Four states, each a
 	// test on the payload: playing, loading (buffering), cued, or nothing.
 	function handleNowPlaying(np) {
+		// A late request or identity change can arrive after navigation to Queue.
+		if (!document.getElementById("focus-slot")) return;
 		lastNp = np;
+		window.clubLivePhone?.turn(np);
 		document.getElementById("geek-mode")?.update?.(np);
 		window.clubFamily?.queue(np.next_user);
 		// Buffering before it starts; up_next already names the song behind it.
@@ -114,9 +118,13 @@
 		var pending = !loading && !playing && !!np.up_next;
 		var idle = !loading && !playing && !np.up_next;
 		// Autoplay's ~2s gap between songs: a song is cued and arriving on its own.
-		var gap = pending && np.autoplay;
-		// A song waiting on a manual Start (autoplay off).
-		var manualWait = pending && !np.autoplay;
+		var gap = pending && np.autoplay && !np.party_break;
+		var manualWait = pending && !np.autoplay && !np.party_break;
+		var hold = document.getElementById("queue-hold");
+		hold.hidden = !np.party_break;
+		if (np.party_break) hold.textContent = playing || loading ?
+			"Party Break after this song · Pausa después de la canción" :
+			"Party Break · En pausa. Keep adding songs! The host will resume the queue.";
 
 		focusPendingFile = np.up_next_file;
 
@@ -138,6 +146,8 @@
 		} else if (loading) {
 			currentStateTitle = {{ _('Starting…') | tojson }};
 			currentStateLine = {{ _('The song is starting…') | tojson }};
+		} else if (np.party_break) {
+			currentStateTitle = currentStateLine = "Party Break · En pausa";
 		} else if (manualWait) {
 			currentStateTitle = {{ _('Ready to Start') | tojson }};
 			currentStateLine = {{ _('Ready to start') | tojson }};
@@ -440,6 +450,7 @@
 	// base.html calls this the moment a name is set. A new name can change who owns
 	// the focus song, so re-run the whole slot, not just the heading.
 	window.onIdentitySet = function () {
+		if (!document.getElementById("focus-slot")) return;
 		if (lastNp) handleNowPlaying(lastNp);
 		else applyHeading();
 	};
@@ -773,6 +784,7 @@
    lifecycle. Not a nested .box - base.html already wraps the page in one, so the
    content aligns to the same left edge as the heading and every other page. When
    idle it holds the ways-in instead of tearing down. #}
+<div id="queue-hold" hidden role="status"></div>
 <div id="focus-slot">
 	{# Newcomer welcome: shown only before this device has joined, in every state,
 	   so a guest gets one clear way in. The big "Welcome to ..." sits in the page
@@ -930,6 +942,11 @@
 		   never shown two Join buttons at once. #}
 	</div>
 
+	<section id="audience" hidden aria-label="Audience reactions">
+		<div><b>Cheer them on!</b> <span lang="es">¡Vamos!</span></div>
+		<div class="cheer-grid"></div>
+		<small role="status" aria-live="polite"></small>
+	</section>
 	<div id="next-song" style="display: none">
 		<hr class="my-3" />
 		<h3>{# MSG: Title for the section displaying the next song to be played. #} {% trans %}Next song{% endtrans %}</h3>

@@ -438,3 +438,131 @@ def test_aux_check_skips_live_music_and_reports_playback_failures(room):
         store.pop("soundcheck_after")
         check.side_effect = SocketTimeout
         assert "No reply" in send(host, "soundcheck", True).json["error"]
+
+
+def test_reactions_are_anonymous_turn_scoped_and_independent_of_remote(room):
+    host, a, b, _, k = room
+    phone = host.application.test_client()
+    socket = host.application.extensions["socketio"]
+    player = k.playback_controller
+    player.now_playing, player.playback_id = "Song", "turn1"
+    send(host, "lock", True)
+    assert send(phone, "status").json["reactions"]
+    assert send(a, "reactions_off", True).status_code == 403
+    with patch.object(socket, "emit") as emit:
+        assert send(phone, "react", kind=["heart"], play="turn1").status_code == 400
+        assert send(a, "react", kind="heart", play="old").status_code == 409
+        emit.assert_not_called()
+        assert send(phone, "react", kind="clap", play="turn1", text="<hi>").status_code == 200
+        emit.assert_called_once_with(
+            "club_reaction", {"kind": "clap", "play": "turn1"}, to="club_tvs"
+        )
+        assert send(phone, "react", kind="fire", play="turn1").status_code == 429
+        assert send(b, "react", kind="guitar", play="turn1").status_code == 200
+        assert send(host, "reactions_off", True).status_code == 200
+        assert not send(b, "status").json["reactions"]
+        assert send(a, "react", kind="heart", play="turn1").status_code == 409
+        send(host, "reactions_on", True)
+        player.now_playing = None
+        assert send(a, "react", kind="heart", play="turn1").status_code == 409
+        send(host, "close", True)
+        player.now_playing = "Song"
+        assert send(a, "react", kind="heart", play="turn1").status_code == 409
+
+
+def test_reaction_capacity_drops_room_bursts(room):
+    host, *_, k = room
+    k.playback_controller.playback_id = "now"
+    with patch("pikaraoke.routes.party.monotonic", return_value=10) as clock:
+        for i in range(13):
+            client = host.application.test_client()
+            r = send(client, "react", kind="star", play="now")
+            assert r.status_code == (200 if i < 12 else 429)
+        clock.return_value = 11.1
+        assert send(client, "react", kind="star", play="now").status_code == 200
+
+
+def test_readiness_only_for_host_counts_phones_without_disclosing_names(room):
+    host, a, b, _, k = room
+    store = host.application.extensions
+    store["local_players"] = {"local": True, "hidden": True}
+    store["club_speakers"] = {"local": {"en": True}, "other": {"en": False}}
+    with patch("pikaraoke.routes.party.monotonic", return_value=1) as clock:
+        assert "ready" not in send(a, "status").json
+        send(b, "status")
+        send(a, "status")
+        ready = send(host, "status").json["ready"]
+        assert ready["phones"] == 3 and ready["singers"] == 3
+        assert ready["screens"] == 2 and ready["local"] == 1
+        assert ready["songs"] == 1
+        assert "private.mp4" not in str(ready) and "Alice" not in str(ready)
+        k.song_manager.songs.append("another")
+        clock.return_value = 47
+        ready = send(host, "status").json["ready"]
+        assert ready["phones"] == 1 and ready["songs"] == 2
+        assert "ready" not in a.get("/api/party/stage").json
+
+
+def test_party_break_blocks_start_and_skip_but_games_can_use_a_held_queue(room):
+    host, a, _, _, k = room
+    k.queue_manager.queue = [{"user": "Alice", "title": "Hold me"}]
+    player = k.playback_controller
+    player.is_playing = False
+    player.now_playing = player.now_playing_filename = None
+    assert send(a, "break_on", True).status_code == 403
+    assert send(host, "break_on", True).status_code == 200
+    k.set_party_break.assert_called_once_with(True)
+    k.party_break = True
+    for path in ("play", "skip"):
+        assert host.post("/api/" + path).status_code == 409
+        assert send(a, "remote", command=path).status_code == 409
+    assert a.post("/api/play").status_code == 409
+    player.request_start.assert_not_called()
+    k.skip.assert_not_called()
+    send(host, "game", move="start", kind="quest")
+    assert send(a, "status").json["game"]["pause"] is None
+    player.now_playing = "Still singing"
+    assert send(a, "status").json["game"]["pause"] == "song"
+    send(host, "close", True)
+    assert send(host, "break_off", True).status_code == 200
+    k.set_party_break.assert_called_with(False)
+
+
+def test_wheel_concurrent_volunteers_and_shared_phone_withdrawal(room):
+    host, a, b, _, k = room
+    k.queue_manager.queue = []
+    k.playback_controller.now_playing = k.playback_controller.now_playing_filename = None
+    send(host, "lock", True)
+    send(host, "game", move="start", kind="wheel", bilingual=True)
+    view = lambda: a.get("/api/party/stage").json["game"]
+    game = view()
+    assert game["names"] == []
+    fields = {"move": "volunteer", "id": game["id"], "wheel": game["wheel"]}
+    assert send(a, "game", **fields, acting_as="Bob").status_code == 409
+    assert send(a, "game", **fields, acting_as="Alice").status_code == 200
+    assert send(b, "game", **fields, acting_as="Bob").status_code == 200
+    a.set_cookie("user", "Jo")
+    assert send(a, "game", **fields, acting_as="Jo").status_code == 200
+    game = view()
+    assert game["names"] == ["Alice", "Bob", "Jo"]
+    assert "entries" not in game and "until" not in game
+    assert send(a, "status").json["game"]["joined"]
+    spin = {"move": "spin", "mode": "duet", "id": game["id"]}
+    assert send(b, "game", **spin).status_code == 403
+    assert send(host, "game", **spin).status_code == 200
+    assert send(host, "game", **spin).status_code == 409
+    result = view()
+    assert len(set(result["winners"])) == 2 and result["remaining"] > 0
+    assert result["winners"] == send(b, "status").json["game"]["winners"]
+    assert send(host, "game", move="spin", id=result["id"], mode="solo").status_code == 409
+    b.set_cookie("user", "Jo")
+    withdraw = {"move": "withdraw", "id": result["id"], "acting_as": "Jo"}
+    assert send(b, "game", **withdraw).status_code == 409
+    assert send(a, "game", **withdraw).status_code == 200
+    assert not view()["winners"] and view()["names"] == ["Alice", "Bob"]
+    k.queue_manager.enqueue.assert_not_called()
+    send(host, "game", move="end", id=view()["id"])
+    assert view() is None
+    send(host, "game", move="start", kind="wheel")
+    assert send(b, "game", **fields, acting_as="Jo").status_code == 409
+    assert view()["names"] == []

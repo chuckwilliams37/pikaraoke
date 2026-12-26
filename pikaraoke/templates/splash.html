@@ -1,4 +1,5 @@
 {% extends 'base.html' %} {% block scripts %}
+<script src="{{ url_for('static', filename='club-live.js') }}"></script>
 {% if site_title == "Chuck & Deborah’s Karaoke Club" %}
 <link rel="preload" as="image" href="{{ url_for('static', filename='club-crest.svg') }}">
 {% endif %}

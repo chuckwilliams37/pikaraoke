@@ -57,6 +57,22 @@ Sign in as host with an admin password. From **Home → Backstage**, tap **Open 
 - **Nominate** suggests a song from the local library to another connected guest. **Ask for duet** puts both names on the invitation. Neither adds a song until the recipient taps **Accept & queue**. **Pass** dismisses it privately. An invite expires after five minutes or when someone drops off the roster. The normal queue limits apply. Duets use one combined performer name of up to 30 characters including the separator.
 - **Start air guitar round** lets volunteers tap **I’ll perform**. Give each player a few seconds, then ask everyone to vote. One vote per joined singer, no self-votes. **Finish voting** names all tied favorites. The latest round supplies the Air Guitar Hero awards. A new round clears the previous winners and draft. This is a party game, and clearing cookies can reset a browser’s identity.
 
+## Party readiness and Party Break
+
+Sign in on the host phone using **Menu → Settings → Admin**. Open **Home → Party readiness**. It works before opening Backstage. **Check again** refreshes the status. The dashboard shows visible Club TV players on the server computer, the indexed song count, queue, active alerts, QR and sleep settings, Autoplay, saved Lucky Points setting, and Backstage access. The TV remote can temporarily override the saved Points setting. Recent connections count browsers that checked in within the last 45 seconds, including this browser. Several singers can share a phone. Check the separate Backstage roster count for joined singers.
+
+Use **AUX sound check** to open the speaker test. The dashboard cannot hear your speakers or verify every song on a removable drive. Listen for applause at the machine, play a local song, and try each external mic over the song.
+
+Tap **Start Party Break** to hold the queue immediately between songs. During a performance tap **Break after this song**. The current song and Lucky Points finish normally. Choose **Cancel Party Break** if plans change. Guests can keep adding songs and the usual queue rules apply. The break never removes or shuffles entries. Guests cannot start or skip a held song with the TV remote. The host can still edit the queue.
+
+Use **Home → Family Game Night** while the queue is held. Tap **End game** when done, or leave the game paused for the next break. On the host phone, choose **Party readiness → Resume queue**. Autoplay starts a fresh countdown. With Autoplay off, the singer or host taps Start. The hold survives a phone refresh and closing Backstage. It lasts until the host resumes or the server restarts.
+
+## Audience reactions
+
+Open Backstage with either remote setting. During a song and its Lucky Points reveal, anyone on **Home** can tap Love, Clap, Fire, Rock, Star or UFO. The bilingual buttons work without a roster entry. Silent icons appear briefly along the sides of visible Club TVs with overlays enabled. Reduced motion shows still badges. Only the icon and current playback ID go to the displays. Reactions have no effect on scores or awards. There is no reaction history.
+
+The host can **Pause audience reactions** or **Allow audience reactions** in **Party readiness**, independently of locking the TV remote. Closing Backstage stops cheers. Each browser gets one cheer per second, with up to twelve per second across the room. Extra taps are dropped.
+
 ## Family Game Night
 
 Open **Home → Family Game Night** on a phone with TV remote access. Turn on **English + Español** for side-by-side clues and bilingual call and response. Leave **Challenge** off to start with picture matching, or switch it on for riddles, a bigger Critter Quest board and extra dance or acting challenges. Tap a game to start. End the game to change options or pick another game.
@@ -72,9 +88,15 @@ One phone can run the entire evening. Children can call out numbers, point or ac
 
 Every five team stars brings fireworks when motion is enabled. Participation is voluntary. The game uses a shared score and never grades a child's performance. Stars carry across games until Backstage closes, the karaoke session changes, the server restarts or no game moves are made for an hour.
 
-Games appear only while the queue is empty. The next singer, playback, air guitar voting and awards take priority. Clear the awards show to resume the game. The TV pauses intermission videos for games and resumes from the bookmark afterward.
+Games run with an empty queue or during Party Break. Playback, air guitar voting and awards take priority. Outside a break, adding a song pauses the game. Clear the awards show to resume the game. The TV pauses intermission videos for games and resumes from the bookmark afterward.
 
-**En familia.** Abre **Family Game Night** y activa **English + Español**. Una sola persona puede manejar el teléfono. Los demás dicen el número del dibujo, señalan la respuesta o participan en el reto. Cada cinco estrellas hay fuegos artificiales. Si alguien pide una canción, el juego espera hasta que la cola se vacíe.
+**En familia.** Abre **Family Game Night** y activa **English + Español**. Una sola persona puede manejar el teléfono. Los demás dicen el número del dibujo, señalan la respuesta o participan en el reto. Cada cinco estrellas hay fuegos artificiales. Si hay canciones en la cola, el anfitrión puede tocar **Party readiness → Start Party Break** para jugar sin perder los turnos.
+
+### Wheel of Destiny · Ruleta del destino
+
+Select **English + Español** if desired, then **Wheel of Destiny**. On any phone, open the wheel in **Family Game Night**, select your stage name and tap **Volunteer** to appear on the shared wheel. Ask permission before adding anyone on a shared phone. Switch **Selected singer** and repeat for each willing player. To withdraw, use the same phone and name, then tap **Withdraw**. The wheel accepts up to 20 unique names and clears them when the game ends. Backstage guests with a locked remote can still volunteer.
+
+The leader can spin for a solo, a duet with two distinct volunteers, or a team challenge with no volunteers needed. All screens share the same result. The wheel offers an invitation. Anyone can pass. If the chosen singers want to perform, add a song normally or propose a duet through Backstage. Nothing gets queued automatically. Select **End game** to clear the wheel.
 
 ## Emcee and nightly awards
 
@@ -191,6 +213,6 @@ The TV browser stores progress locally for each file and range. Use the same bro
 
 ## Development priorities
 
-1. **Family Game Night** is the first priority for ages 7–16. The four cooperative games are ready for rehearsal. Future ideas include spotting visitors inside the actual 3D landscape and optional secret missions.
+1. **Family Game Night** is the first priority for ages 7–16. Four cooperative games and Wheel of Destiny are ready for rehearsal. Future ideas include spotting visitors inside the 3D landscape and optional in-app secret missions.
 2. **Talking emcee** is ready for a Mac rehearsal. Verify the installed voices, permission to say names and the optional OpenAI connection before the party.
 3. **Geek Mode** is ready for a Mac rehearsal. Test the chosen input with a solo before the party, including a pause and a private result.
