@@ -6,7 +6,8 @@
 <style>
 body {margin:0;background:#07051b;font:16px system-ui}
 nav {position:fixed;bottom:1.5%;width:100%;text-align:center;z-index:12;display:flex;flex-wrap:wrap;gap:.28rem;justify-content:center}
-nav button {font-size:clamp(12px,1vw,17px);padding:.58em .8em}
+nav button,nav select {font-size:clamp(12px,1vw,17px);padding:.58em .8em}
+nav select {color:#ffe5a0;background:#170e36;border:1px solid #8782aa;border-radius:1.4em}
 button {font:inherit;color:white;padding:.7em 1em;border-radius:2em;background:#170e36;border:1px solid #8782aa;cursor:pointer}
 button:hover {background:#693b94}
 button[aria-pressed="true"] {background:#05604b;color:#fff4c8;border-color:#ffc854}
@@ -34,7 +35,10 @@ button[aria-pressed="true"] {background:#05604b;color:#fff4c8;border-color:#ffc8
 <button onclick="ceremony()">Nightly awards</button>
 <button onclick="show({});partyStage.remote('next')">Next scene</button>
 <button onclick="document.querySelector('#movie-picker').click()">Your videos</button>
-<button onclick="transition()">Club wipe</button>
+<select aria-label="Star transition duration" onchange="clubWipe.speed(Number(this.value))">
+<option value="0">Off</option><option value="750">0.75 s</option><option value="1500" selected>1.5 s</option><option value="2000">2 s</option>
+</select>
+<button onclick="transition()">Star transition</button>
 <button id="christmas" aria-pressed="false" onclick="season(!this.matches('[aria-pressed=true]'))">Christmas off</button>
 <button onclick="music(this)">♫ Jazz</button>
 <button onclick="award(98)">Jackpot</button>
@@ -122,6 +126,7 @@ function photos(shiftKey) {
 function award(value) {
  wipe?.();endMovie();
  partyStage.update({},true);
+ clubWipe.sting();
  const n=value ?? getScoreValue();
  panel.hidden=false;
  document.querySelector('#score-number-text').textContent=String(n).padStart(2,'0');

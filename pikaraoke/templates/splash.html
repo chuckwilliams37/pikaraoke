@@ -1,4 +1,7 @@
 {% extends 'base.html' %} {% block scripts %}
+{% if site_title == "Chuck & Deborah’s Karaoke Club" %}
+<link rel="preload" as="image" href="{{ url_for('static', filename='club-crest.svg') }}">
+{% endif %}
 <link
   rel="stylesheet"
   href="{{  url_for('static', filename='screensaver.css') }}"
@@ -11,6 +14,7 @@
   // Use this config object to pass data from the jinja2 template to the splash.js code
   const PikaraokeConfig = {
     stageSeason: {{ stage_season | tojson }},
+    wipeMs: {{ wipe_ms | tojson }},
     clubTracks: {
       jazz: {{ url_for('static', filename='music/Moonlift.mp3') | tojson }},
       bossa: {{ url_for('static', filename='music/Palm-Deck.mp3') | tojson }}
@@ -262,6 +266,7 @@
 <script src="{{ url_for('static', filename='game-night.js') }}"></script>
 <script src="{{ url_for('static', filename='club-wipe.js') }}"></script>
 <script src="{{ url_for('static', filename='reels.js') }}"></script>
+<script src="{{ url_for('static', filename='emcee.js') }}"></script>
 <script src="{{  url_for('static', filename='party.js') }}"></script>
 <script src="{{ url_for('static', filename='score.js') }}"></script>
 

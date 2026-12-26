@@ -16,6 +16,14 @@ These labels are for coordination. Anyone using the browser can switch names and
 
 Under **Settings → Queue**, Autoplay defaults to on. **Settings → Playback and audio → Delay before the next song (seconds)** accepts 0–99 seconds and defaults to 2. With Autoplay off, the next song waits for Start.
 
+## Finding controls on a phone
+
+Open **Home → What can I do now?** Search for a word like “duet”, “transition”, “Español”, “selfie” or “recap”. Tap a result to open that panel. This leaves all controls untouched. Use the search field’s clear button to restore the list. The guide follows the selected singer, current queue, active game, remote permissions and host sign-in. Hosts can search for a draft’s editing actions while the draft is open.
+
+If your phone loses its connection, check the party Wi-Fi and tap **Retry now**. Only status checks repeat automatically. Check the queue or TV before trying a command again. Keep Home visible to receive invitations.
+
+When adding a feature, include its current options in the phone guide and test the guest, host and locked states. Label new game types in `ClubGames.kinds`. The guide reads remote command labels, game actions and host desk buttons from the rendered controls. Add a guide entry for a new panel, including the permission checks and the destination to open. Tests live in `tests/js/club-features.test.js`.
+
 ## On the karaoke machine
 
 1. Start this branch of PiKaraoke with the usual song directory and settings. With uv installed, run `uv run pikaraoke` from this folder with your normal arguments.
@@ -44,7 +52,7 @@ Use this on a trusted network. Anyone who can reach the server can fetch approve
 
 ## Backstage on the phone
 
-Sign in as host with an admin password. From **Home → Backstage**, tap **Open Backstage**. Guests set a singer name using **Join in**, then choose **Join the party**. Keep Home visible to stay on the roster. Shared phones also check in while browsing with multiple saved singers. A phone drops off after 90 seconds without a check-in. Backstage runs for up to four hours and resets when the active session changes or the server restarts. Use **Close Backstage** at the end. Guest photos have their own clearing control.
+Sign in as host with an admin password. From **Home → Backstage**, tap **Open Backstage** to share controls or **Open with remote locked** to keep control of playback and games. Guests set a singer name using **Join in**, then choose **Join the party**. Keep Home visible to stay on the roster. Shared phones also check in while browsing with multiple saved singers. A phone drops off after 90 seconds without a check-in. Backstage runs for up to four hours and resets when the active session changes or the server restarts. Use **Close Backstage** at the end. Guest photos have their own clearing control.
 
 - **Nominate** suggests a song from the local library to another connected guest. **Ask for duet** puts both names on the invitation. Neither adds a song until the recipient taps **Accept & queue**. **Pass** dismisses it privately. An invite expires after five minutes or when someone drops off the roster. The normal queue limits apply. Duets use one combined performer name of up to 30 characters including the separator.
 - **Start air guitar round** lets volunteers tap **I’ll perform**. Give each player a few seconds, then ask everyone to vote. One vote per joined singer, no self-votes. **Finish voting** names all tied favorites. The latest round supplies the Air Guitar Hero awards. A new round clears the previous winners and draft. This is a party game, and clearing cookies can reset a browser’s identity.
@@ -70,10 +78,14 @@ Games appear only while the queue is empty. The next singer, playback, air guita
 
 ## Emcee and nightly awards
 
-1. Start with **Preview local script**. Edit the one-liners and **Publish lobby jokes**. The TV mixes them into idle cards and next-singer introductions. This is an on-screen emcee with no voice recording or speech playback.
-2. For optional paid drafts, set `OPENAI_API_KEY` in the karaoke server process environment and restart before the party. Keep it out of the repository and phone browser. **Draft with AI** uses one OpenAI Responses request per click with a one-minute cooldown. The default is `gpt-5.4-mini`. Override with `PIKARAOKE_EMCEE_MODEL` if needed. Only fixed award categories and song counts accompany the writing instructions. Names, titles, photos, audio and votes stay local. The server requests `store: false`. Review every line for your audience. The local script works without an API key and remains available if a request fails.
+**Talking emcee** is off by default. Open **Home → Backstage → Talking emcee** on the signed-in host phone. Choose the club host, sports desk or space captain. Choose English, Spanish or alternating lines and set the volume. With an empty queue and no movie, game, vote or awards playing, select **Test on TV**. It plays a short sample without enabling speech for the night. Turn on **Speak introductions, published jokes and awards** and select **Apply settings**. Ask first before enabling stage names. Review your own edits for names too. **Mute now** stops the voice and keeps the text.
+
+The TV browser supplies the voice. One visible TV speaks at a time and only voices the browser identifies as local are used. Check the reported languages on the host phone. If a voice is missing or blocked, text remains available. Enable audio on the TV and try the test again. Introductions play when Autoplay is off and the next singer is waiting for Start. Music quiets while the voice speaks. A song takes priority over speech. The emcee never records, watches or grades anyone.
+
+1. Tap **Preview local script** for a ready-made running joke in your chosen style. **Suggest a song** offers a title from the local library, favoring songs people have finished. Check each line and tap **Publish lobby jokes**. Local drafts and TV speech need no OpenAI account.
+2. For optional AI writing, see [Connect ChatGPT on your Mac](mac/README.md#optional-chatgpt-connection). **Draft with ChatGPT** uses the authorized plan. Alternatively, set `OPENAI_API_KEY` in the server environment before starting the app. **Draft with API credits** uses separate API billing and defaults to `gpt-5.4-mini`, configurable via `PIKARAOKE_EMCEE_MODEL`. Each request sends fixed writing directions, award types and counts. Names, library titles, photos and audio stay local. Both routes request `store: false` and share a one-minute cooldown. No automatic switch between the two. The host reviews the draft before anything is shown.
 3. Finish the final song and any voting **before ending the karaoke session**. Preview a fresh script to include the latest results. Every completed performer gets a card, excluding system singers. Most prize titles are playful draws. A sole leader with multiple songs gets Encore Machine. Air Guitar Hero comes from the vote. The whole room takes the final bow.
-4. Choose an approved selfie by number for each card with permission. Use the last card for a group shot. There is no automatic face matching. Select **Air jokes & start awards**. An empty queue starts the show on each party TV. Cards run for ten seconds each and pause for playback. **Clear awards** removes the running order, including from newly opened screens. Remove a selfie through **Party selfies** to withdraw it from all cards.
+4. Choose an approved selfie by number for each card with permission. Use the whole-room card for a group shot. Edit the final recap of completed songs and team stars or clear that field to omit it. There is no automatic face matching. Select **Air jokes & start awards**. An empty queue starts the show on each party TV. Cards run for ten seconds each and pause for playback. **Clear awards** removes the running order, including from newly opened screens. Remove a selfie through **Party selfies** to withdraw it from all cards.
 
 For a silent demonstration without a server, open the local preview and click **Nightly awards**.
 
@@ -82,6 +94,10 @@ For a silent demonstration without a server, open the local preview and click **
 From Home, open **TV remote**. Without an admin password all devices already have host access. With a password, the host selects **Backstage → Open Backstage** to share transport and display controls. Every connected phone on Home can then use the remote without joining the roster. **Lock remote** returns those controls to the host. Closing Backstage also ends sharing. Use a trusted party network.
 
 Guests can play or pause, restart, skip, adjust the volume and key, switch waiting music or Lucky Points on and off, wake the screensaver, advance scenes, show an approved photo, choose **Nature only** or **All scenes**, and launch lobby fireworks. Display changes apply to connected TV tabs until reload. Music, key and playback changes use the existing player. Songs and award cards take priority over lobby effects. Use Settings as host for persistent preferences. Browsers that block autoplay may need a one-time click on the TV. Camera and local file pickers require a gesture on the device holding the photo.
+
+### Star transitions
+
+Choose **Home → TV remote → Star transitions**. Set Off, 0.75 s, 1.5 s (default) or 2 s. Try **Preview transition** on an idle party TV with motion enabled. The gold star, microphones and Chuck & Deborah’s crest appear on handoffs between songs, Lucky Points, games, awards and video turns. Close handoffs share one animation. It stops early as soon as playback starts. The control changes no playback delay. The selection follows all TVs until server restart. The local preview has a speed menu and **Star transition** button.
 
 ## Optional synced album on a Mac
 
@@ -144,4 +160,5 @@ The TV browser stores progress locally for each file and range. Use the same bro
 ## Development priorities
 
 1. **Family Game Night** is the first priority for ages 7–16. The four cooperative games are ready for rehearsal. Future ideas include spotting visitors inside the actual 3D landscape and optional secret missions.
-2. **Talking emcee** comes next. Build on the existing host-reviewed scripts with optional spoken introductions, personalities, running jokes, song suggestions and a recap. Keep a text-only option and leave paid generation under host control.
+2. **Talking emcee** is ready for a Mac rehearsal. Verify the installed voices, permission to say names and the optional OpenAI connection before the party.
+3. **Geek Mode** is planned. Each singer would opt in for a song and choose a private result on the phone or a TV card alongside Lucky Points. Keep range and pitch observations separate from the random draw. Shared phones need a privacy check before revealing results. No audio analysis or recording has been added.

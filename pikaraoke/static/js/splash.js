@@ -144,6 +144,7 @@ const endSong = async (reason = null, showScore = false) => {
   const endedPlaybackId = currentPlaybackId;
   currentPlaybackId = null;
   if (showScore && !PikaraokeConfig.disableScore) {
+    window.clubWipe?.sting?.();
     await startScore(withBasePath("/static/"));
   }
   // A song that started during the score screen has loaded itself into the
@@ -573,6 +574,7 @@ const handleNowPlayingUpdate = (np) => {
     const startSong = () => {
       // A skip or a newer song during the fade supersedes this start.
       if (currentVideoUrl !== streamUrl) return;
+      window.clubWipe?.clear?.();
       // Reveal the player only now: its container is opaque black at a higher
       // layer than the background, so showing it before the fade clears would
       // hide the background fading out beneath it.
@@ -682,6 +684,7 @@ const setupVideoPlayer = () => {
     }
   }, 1000);
 
+  video.addEventListener("play", () => window.clubWipe?.clear?.());
   video.addEventListener("ended", () => { endSong("complete", true); });
   // Teardown nulls currentVideoUrl, then video.load() fires a final timeupdate at
   // 0; the guard keeps that zero off the readout, which fades out with the block.
@@ -884,6 +887,7 @@ const setupSocketEvents = () => {
     const categoryClass = notification.length > 1 ? notification[1] : "is-primary";
     flashNotification(message, categoryClass);
   });
+  socket.on("emcee_update", data => window.partyStage?.emceeUpdate(data.stop));
   socket.on("family_game", () => {
     idleTime = 0;
     window.partyStage?.refreshStage();

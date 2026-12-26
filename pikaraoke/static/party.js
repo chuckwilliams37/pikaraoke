@@ -33,7 +33,8 @@
     }
   }
   const share = document.getElementById("party-share");
-  let queued = false, natureOnly = false;
+  let queued = false, natureOnly = false, initialized = false;
+  window.clubWipe?.speed?.(PikaraokeConfig.wipeMs);
   const photo = root.querySelector("img");
   const picker = document.createElement("input");
   picker.type = "file";
@@ -45,10 +46,12 @@
   let guests = [], galleryTimer, guestIndex = 0, localIndex = 0, preferGuest = true;
   const api = window.pikaraokeConfig && window.pikaraokeConfig.basePath + "/api/selfies";
 
+  const voice=api ? window.initClubEmcee?.(socket,root) : null;
+  let scriptLanguage="en", waitingKey="", introduced=false;
   let show = null, index = -1, banter = [], joke = 0, voting = false;
-  let stageRequest = 0, stageTimer;
+  let stageRequest = 0, stageTimer, awaitingShow=false;
 
-  function displayAward() {
+  function displayAward(announce=true) {
     const card = show.cards[index];
     const url = card.photo && api && api + "/" + card.photo;
     photo.hidden = !url;
@@ -60,8 +63,10 @@
     root.querySelector("small").textContent = "★  " + card.title + "  ★";
     root.querySelector("strong").textContent = card.name;
     root.querySelector("p").textContent = card.line;
-    const songs = card.count ? card.count + (card.count === 1 ? " song • " : " songs • ") : "";
-    root.querySelector("em").textContent = songs + "Tonight’s awards  " + (index+1) + " / " + show.cards.length;
+    const units = card.lang==="es" ? [" canción • "," canciones • "] : [" song • "," songs • "];
+    const songs = card.count ? card.count + units[card.count===1 ? 0 : 1] : "";
+    root.querySelector("em").textContent = songs + (card.lang==="es" ? "Premios de la noche  " : "Tonight’s awards  ") + (index+1) + " / " + show.cards.length;
+    if (announce) voice?.award(card);
   }
 
   // Change the scenery in place, even during a video, song or score. The next
@@ -74,9 +79,11 @@
   gameScreen.className="gn-screen";
   root.append(gameScreen);
   let gameId=null, lastWin=null, mutedByGame=false;
-  function displayGame(g) {
+  function displayGame(g,transition=true) {
     const id=g?.id || null;
     if(id===gameId) return;
+    // A tile selection changes the board id, but doesn't start a new game.
+    if (transition && !!gameId!==!!id) window.clubWipe?.sting?.();
     const music=document.getElementById("background-music");
     if (music && mutedByGame) {music.muted=false;mutedByGame=false;}
     const starting=!gameId;
@@ -86,6 +93,7 @@
     gameScreen.replaceChildren();
     if (!g) return;
     if (starting) {
+      voice?.stop();
       photo.hidden=true;
       root.classList.remove("ceremony");
       setScene(3+sceneNumber%3);
@@ -101,7 +109,10 @@
     }
   }
   function cue(data) {
+    window.clubWipe?.speed?.(data.wipe_ms);
     if (data.season) setSeason(data.season);
+    voice?.configure(data.voice);
+    scriptLanguage=data.script_language || "en";
     const fresh = data.banter.length && data.banter.join("\n") !== banter.join("\n");
     if (fresh) joke = 0;
     banter = data.banter;
@@ -110,16 +121,26 @@
     const previous = show?.cards[index];
     show = data.show;
     if (changed) index = -1;
-    if (root.hidden || queued) return;
+    if (root.hidden) return;
+    if (queued) {
+      if (waitingKey && !introduced && data.voice?.enabled) {
+        introduced=!!voice?.introduce(next);
+      }
+      return;
+    }
+    // Recheck permissions and the photo list before resuming a paused card.
+    const resume=awaitingShow && show && index+1<show.cards.length;
+    awaitingShow=false;
     const wasGame=!!gameId;
     displayGame(!data.game?.pause && !data.show && !data.voting ? data.game : null);
     if (gameId) return;
-    if (changed || wasGame) {
+    if (changed || wasGame || resume) {
+      if (changed && show) window.clubWipe?.sting?.();
       clearInterval(timer);
       rotate();
       timer = setInterval(rotate, 10000);
     } else if (root.classList.contains("ceremony") && previous && previous.photo !== show.cards[index].photo) {
-      displayAward();
+      displayAward(false);
     } else if (fresh && !show && !voting) {
       round += (3 - round % 3) % 3;
       clearInterval(timer);
@@ -138,7 +159,10 @@
       const data = await response.json();
       if (version === stageRequest) cue(data);
     } catch {
-      if (version === stageRequest && (show || gameId)) cue({show:null, banter:[], voting:false});
+      if (version === stageRequest) {
+        voice?.stop();
+        cue({show:null, banter:[], voting:false});
+      }
     }
   }
 
@@ -194,7 +218,8 @@
 
   function rotate() {
     if (gameId) return;
-    if (!queued && show && index + 1 < show.cards.length) {
+    voice?.stop();
+    if (!queued && !awaitingShow && show && index + 1 < show.cards.length) {
       index++;
       displayAward();
       return;
@@ -205,7 +230,7 @@
     const turn = round++;
     const memory = !summoned && (photos.length || guests.length) && turn % 3 === 2;
     const idea = titles.length && turn % 3 === 1;
-    let lines;
+    let lines, speak;
     if (memory) {
       const guest = guests.length && (preferGuest || !photos.length);
       preferGuest = !guest;
@@ -221,7 +246,9 @@
     } else if (voting && turn % 2 === 0) {
       lines = ["Audience vote", "Air guitar showdown", "Open Backstage on your phone to perform or vote."];
     } else if (banter.length && turn % 3 === 0) {
-      lines = ["Your emcee", "Mic check", banter[joke++ % banter.length]];
+      const n=joke++ % banter.length;
+      speak=scriptLanguage==="duo" ? (n%2 ? "es" : "en") : scriptLanguage;
+      lines = [speak==="es"?"Tu presentador":"Your emcee", speak==="es"?"Prueba de sonido":"Mic check", banter[n]];
     } else if (idea) {
       lines = ["From the songbook", titles.pop(), "Who wants the first verse?"];
     } else {
@@ -235,6 +262,7 @@
     root.querySelector("small").textContent = lines[0];
     root.querySelector("strong").textContent = lines[1];
     root.querySelector("p").textContent = lines[2];
+    if(speak) voice?.joke(lines[2],speak);
   }
 
   function clearPhotos() {
@@ -265,11 +293,37 @@
     if (playing) setScene(-1);
     else if (!root.hidden && !queued && photo.hidden && !root.classList.contains("ceremony")) setScene(3 + sceneNumber % 3);
   }
-  const reelCommand = api && window.startReels?.(root,reelScene);
+  const reelCommand = api && window.startReels?.(root,reelScene,socket);
+  if(api) {
+    let refresh;
+    socket.on("gallery_change",()=>{
+      clearTimeout(refresh);
+      refresh=setTimeout(()=>{
+        refreshGuests();
+        if(show) refreshStage();
+      },120);
+    });
+    socket.on("connect",()=>{refreshGuests();refreshStage();});
+  }
   window.partyStage = {
     refreshStage,
+    emceeUpdate(stop) {
+      if(stop) {
+        voice?.stop();voice?.configure(null);
+      }
+      refreshStage();
+    },
     ...(api ? {} : {preview: cue, reelScene}),
     remote(command) {
+      if (command.startsWith("wipe:")) {
+        stageRequest++;
+        window.clubWipe?.speed?.(Number(command.slice(5)));
+        return;
+      }
+      if (command==="wipe_preview") {
+        if (!root.hidden && !gameId && !root.classList.contains("wiping")) window.clubWipe?.sting?.(true);
+        return;
+      }
       if (command.startsWith("season:")) {
         stageRequest++; // Ignore any poll started before this live selection.
         setSeason(command.slice(7));
@@ -306,14 +360,27 @@
     update(state, hidden) {
       const visible = !(hidden || state.now_playing || state.now_loading || state.now_playing_url);
       const singer = state.up_next && state.next_user || "";
+      if (initialized && !hidden) {
+        const entering = visible && (root.hidden || queued !== !!state.up_next);
+        const loading = !root.hidden && state.now_loading && !state.now_playing_url;
+        if (entering || loading) window.clubWipe?.sting?.();
+      }
+      initialized = true;
       const prompt=root.querySelector(".singer-cue");
       prompt.hidden = !visible || !state.up_next;
       prompt.textContent = state.autoplay === false ?
         "Ready, "+(singer || "singer")+"? Tap Start on Home" :
         "Starting soon  •  "+(singer || state.up_next || "");
+      // Short autoplay countdowns stay silent. Manual starts leave time for
+      // a single introduction, even if the same singer has consecutive turns.
+      const key=visible && state.up_next && state.autoplay===false ?
+        JSON.stringify([state.up_next_file || state.up_next,singer]) : "";
+      if (key!==waitingKey) {waitingKey=key;introduced=false;voice?.stop();}
       if (visible === !root.hidden && singer === next && queued === !!state.up_next) return;
+      voice?.stop();
       queued = !!state.up_next;
-      if (!visible || queued) displayGame(null);
+      if (api && (!visible || queued)) awaitingShow=true;
+      if (!visible || queued) displayGame(null,false);
       root.classList.toggle("lobby", visible && !queued);
       next = singer;
       clearInterval(timer);
@@ -326,6 +393,8 @@
       }
       root.hidden = !visible;
       if (!visible) {
+        voice?.configure(null);
+        banter=[];
         setScene(-1);
         galleryRequest++;
         guests = [];

@@ -147,11 +147,11 @@ window.ClubGames = (() => {
     let previous, duo=false, challenge=false;
     function render(s) {
       const g=s.game;
+      root.hidden=!g && !s.remote;
       const key=JSON.stringify([s.remote,g,s.stars]);
       if(key===previous) return;
       previous=key;
       if(g) {duo=g.bilingual;challenge=g.challenge;}
-      root.hidden=!g && !s.remote;
       summary.textContent=g ? "Family Game Night · "+kinds[g.kind][1] : "Family Game Night";
       summary.prepend(icon("game-controller"));
       panel.replaceChildren();
@@ -228,5 +228,5 @@ window.ClubGames = (() => {
     }
     return render;
   }
-  return {card,phone};
+  return {card,phone,kinds};
 })();

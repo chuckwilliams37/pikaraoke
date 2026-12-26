@@ -261,26 +261,49 @@ canvas.concert { position: absolute; inset: 0; width: 100%; height: 100%; }
 #party.in-concert:not(.sky-film) canvas.concert { animation:sky-arrival .85s ease-out; }
 @keyframes sky-arrival { from {opacity:.12;} to {opacity:1;} }
 @media (prefers-reduced-motion:reduce) {#party canvas.concert {animation:none!important;}}
+body.wiping > .club-wipe {
+  position:fixed;inset:0;z-index:125;overflow:hidden;pointer-events:none;
+  perspective:100vh;animation:club-fade var(--wipe-ms) both;
+}
 #party.wiping > .club-wipe {
   position:absolute; z-index:12; inset:0; overflow:hidden; perspective:90vh;
-  visibility:visible !important; animation:club-fade 1.55s both;
+  visibility:visible !important; animation:club-fade var(--wipe-ms) both;
 }
 #party.wiping:not([hidden]) ~ :is(#bottom-container,#ap-container,#top-container) {opacity:0;}
 .club-wipe > div {
   position:absolute; top:-10%; bottom:-10%; width:80%; left:-25%;
   background:repeating-linear-gradient(90deg,#0c0d36 0,#203d95 9%,#0592ba 10%,#051338 10.5%,#100b3a 16%);
   box-shadow:inset -1vh 0 white,inset -2vh 0 #23edff,inset -3vh 0 #1684d0,0 0 8vh #36ebff;
-  animation:club-sweep 1.55s both; --from:-118%;
+  animation:club-sweep var(--wipe-ms) both; --from:-118%;
 }
 .club-wipe > div:nth-child(2) {
   --from:118%; left:45%; filter:hue-rotate(98deg);
   box-shadow:inset 1vh 0 white,inset 2vh 0 #22fdff,inset 3vh 0 #1684d0,0 0 8vh #36ebff;
 }
-.club-wipe aside {position:absolute; width:61vh; left:calc(50% - 30.5vh); top:24%;
+.club-wipe aside {position:absolute; width:min(84vw,91vh);aspect-ratio:720/520;left:50%;top:50%;translate:-50% -50%;
+  background:url("club-crest.svg") center / contain no-repeat;
   filter:drop-shadow(0 .8vh #9e4125) drop-shadow(0 1.4vh 1vh #06042d);
-  animation:club-badge 1.55s both;}
+  animation:club-badge var(--wipe-ms) both;}
 .club-wipe > i {position:absolute; inset:0; background:linear-gradient(105deg,transparent 40%,#fff9 50%,transparent 60%);
-  animation:club-glint 1.55s both;}
+  animation:club-glint var(--wipe-ms) both;}
+ .club-wipe aside.custom-crest {
+  display:grid;place-items:center;text-align:center;background:radial-gradient(#35246c,#100a32);
+  color:#ffe395;font:bold min(8vh,6vw) system-ui;border:1.2vh solid #ffcf64;
+  border-radius:18%;padding:4%;overflow-wrap:anywhere;
+}
+.club-wipe > b {position:absolute;top:50%;left:50%;filter:drop-shadow(0 0 1vh #ffaa27);}
+.club-wipe > b span {
+  display:block;position:absolute;left:0;top:0;width:var(--size);height:var(--size);
+  background:conic-gradient(from 35deg,#fff3af,#e77914,#fffedb,#ffba21,#fff3af);
+  clip-path:polygon(50% 0,63% 34%,100% 38%,71% 61%,81% 100%,50% 78%,19% 100%,29% 61%,0 38%,37% 34%);
+  animation:club-star var(--wipe-ms) var(--delay) both;
+}
+.club-wipe > b span:nth-child(even) {background:linear-gradient(45deg,#1285fb,#9cffff,white);}
+@keyframes club-star {
+  0%,19% {opacity:0;transform:rotate(var(--angle)) translateX(0) scale(.18);}
+  38% {opacity:1;transform:rotate(var(--angle)) translateX(calc(var(--reach) * .38)) rotateY(132deg) rotateZ(72deg) scale(1.15)}
+  82%,100% {opacity:0;transform:rotate(var(--angle)) translateX(var(--reach)) rotateY(380deg) rotateZ(140deg) scale(1.7);}
+}
 @keyframes club-sweep {
   0%,100% {transform:skewX(-18deg) translateX(var(--from))}
   30%,66% {transform:skewX(-18deg)}
@@ -315,3 +338,8 @@ canvas.concert { position: absolute; inset: 0; width: 100%; height: 100%; }
 [data-club-season="christmas"] #party .portal i {color:#ffde7b;}
 [data-club-season="christmas"] #party .portal i:nth-child(even) {color:#ff4857;}
 [data-club-season="christmas"] #party .club-sign:not(:empty)::before {content:"❄ ";color:#fff7cb;}
+#party .emcee-live:not([hidden]) {
+  position:absolute;z-index:3;right:3vw;top:3.2vh;padding:.45em .8em;
+  border:1px solid #89f5ec77;background:#111635dd;border-radius:2em;
+  font-size:min(2.1vh,2vw);font-weight:700;color:#89f5ec;
+}

@@ -23,6 +23,12 @@ function makeStage() {
   const steel = enamel(0x241946), ink = enamel(0x060727), ivory = enamel(0xfff2df);
   const amber = enamel(gold), bulb = lamp(0xffefab);
   const ball = new T.SphereGeometry(1, 48, 32);
+  const bead = new T.SphereGeometry(1, 18, 12);
+  const shapes = new Map();
+  function reuse(key,make) {
+    if (!shapes.has(key)) shapes.set(key,make());
+    return shapes.get(key);
+  }
   const block = new T.BoxGeometry();
   function place(parent, obj, x=0,y=0,z=0) {
     obj.position.set(x,y,z);
@@ -32,18 +38,18 @@ function makeStage() {
   const group = (p,...xyz) => place(p,new T.Group(),...xyz);
   function mesh(p,geo,mat,...xyz) { return place(p,new T.Mesh(geo,mat),...xyz); }
   function orb(p,m,x,y,z,w,h=w,d=w) {
-    const o = mesh(p,ball,m,x,y,z);
+    const o = mesh(p,Math.max(w,h,d)<.14 ? bead : ball,m,x,y,z);
     o.scale.set(w,h,d);
     return o;
   }
   function box(p,m,x,y,z,w,h,d,r=0) {
-    if (r) return mesh(p,new RoundedBoxGeometry(w,h,d,5,r),m,x,y,z);
+    if (r) return mesh(p,reuse([w,h,d,r].join("/"),()=>new RoundedBoxGeometry(w,h,d,5,r)),m,x,y,z);
     const o = mesh(p,block,m,x,y,z);
     o.scale.set(w,h,d);
     return o;
   }
   function hoop(p,m,r,width,x=0,y=0,z=0) {
-    return mesh(p,new T.TorusGeometry(r,width,12,144),m,x,y,z);
+    return mesh(p,reuse([r,width].join("/"),()=>new T.TorusGeometry(r,width,12,r<.3?48:144)),m,x,y,z);
   }
   function star(p,m,r,x,y,z) {
     const outline = new T.Shape();
@@ -200,7 +206,9 @@ function makeStage() {
     frame=requestAnimationFrame(draw);
     if (ms-last<32 || document.hidden) return;
     const dt=ms-last;
-    slowFrames=dt>57?slowFrames+1:0;
+    // React quickly to sustained heavy frames while ignoring the first frame
+    // after an inactive tab or a song. Leave caption rendering at full size.
+    slowFrames=dt>57 && dt<1000 ? slowFrames+(dt>105?3:1) : 0;
     fastFrames=dt<39?fastFrames+1:0;
     if (slowFrames>12) {quality=Math.max(.56,quality-.14);slowFrames=0;}
     if (fastFrames>180) {quality=Math.min(1,quality+.07);fastFrames=0;}
@@ -219,7 +227,7 @@ function makeStage() {
     }
     if (mode>=3) {
       outdoors ??= valley();
-      outdoors(renderer,camera,t,mode-3,serial,forced);
+      outdoors(renderer,camera,t,mode-3,serial,forced,quality);
       return;
     }
     camera.position.set(Math.sin(t*.42)*.7,1.1+Math.sin(t*.63)*.36,11.6+Math.cos(t*.54)*.42);
@@ -270,6 +278,7 @@ function makeStage() {
     parent?.classList.remove("in-concert");
     parent=target;
     if (!target) { canvas.remove(); return; }
+    last=performance.now()-32;
     mode=sceneIndex;
     power=intensity;
     parent.prepend(canvas);

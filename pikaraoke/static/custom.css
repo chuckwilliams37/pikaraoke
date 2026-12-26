@@ -1109,6 +1109,10 @@ td {
 }
 
 .club-name {
+  display:flex;
+  align-items:center;
+  gap:.55rem;
+  overflow-wrap:anywhere;
   color:var(--bulma-text-strong);
   font-size:clamp(.85rem,3.4vw,1.1rem);
   font-weight:800;
@@ -1140,6 +1144,11 @@ td {
 #phone-guide section > * { display:flex; width:100%; text-align:left; align-items:center; gap:.85rem;
   background:none; color:#d8dcef; font:inherit; font-size:.92rem; border:0; border-top:1px solid #ffffff21; padding:.85rem 0; }
 #phone-guide section { margin-top:.9rem; }
+#phone-guide section > [hidden] { display:none; }
+#phone-guide section button {cursor:pointer;}
+#phone-guide section button:focus-visible {outline:2px solid #78e6dd;}
+#phone-guide section em {display:block;color:#96eae1;font-size:.84rem;font-style:normal;margin-top:.3rem;}
+#phone-guide [role=status] {color:#b7c4dd;}
 #phone-guide button:hover { background:#ffffff0c; }
 #phone-guide section span { flex:1; overflow-wrap:anywhere; }
 #phone-guide b { display:block; color:white; }
@@ -1172,9 +1181,29 @@ td {
 #family-dialog section button+button {font-size:.85rem;}
 #family-dialog [data-roles] {color:#a8fff2;overflow-wrap:anywhere;}
 
+.wipe-picker .buttons {display:grid;grid-template-columns:repeat(4,1fr);gap:.35rem;}
+.wipe-picker .buttons .button {padding:0;font-size:.9rem;min-height:44px;min-width:0;}
+.wipe-picker .button[aria-pressed="true"] {background:#075c4d;color:#fff4ca;border:1px solid #ffd585;}
+.wipe-picker .button[aria-pressed="true"]::before {content:"✓";margin-right:.2em;}
 .season-picker .buttons {gap:.35rem;}
 .season-picker .buttons .button {flex:1;min-height:44px;}
 .season-picker .button[aria-pressed="true"]::before {content:"✓";margin-right:.5rem;font-weight:800;}
 .season-picker .button[aria-pressed="true"]:not([data-season="off"]) {
   background:#075c4d; color:#fff4ca; border:1px solid #ffd585;
 }
+.club-voice {background:#162342;border:1px solid #527893;border-radius:.85rem;padding:.85rem;}
+.club-voice summary {font-weight:750;color:#fdf3d9;}
+.club-voice summary strong {color:#80f1d3;float:right;}
+.club-voice label {display:block;margin:.6em 0;color:#f4f6ff;}
+.club-voice input {accent-color:#72eecc;}
+.club-voice select, #phone-guide input, #party-tools .input, #party-tools .textarea, #reel-editor .input {
+  box-sizing:border-box;min-width:0;max-width:100%;
+}
+.club-voice select {white-space:nowrap;text-overflow:ellipsis;padding-right:1.8em;}
+.club-voice .buttons button {min-height:44px;}
+.club-voice .buttons {margin-bottom:.5rem;}
+.club-voice [role=status] {color:#a9fce9;}
+#family-strip header strong {overflow-wrap:anywhere;}
+.club-voice input[type="range"] {display:block;width:100%;height:2rem;}
+.club-voice output {color:#80f1d3;}
+.club-voice [data-speaker] {color:#ffd882;}

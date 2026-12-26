@@ -132,7 +132,8 @@ class PreferenceManager:
 
         Returns (success, message) tuple.
         """
-        logging.debug(f"Changing preference [{section}] << {preference} >> to {val}")
+        # This path also writes password hashes, session tokens and signing keys.
+        logging.debug("Changing preference [%s] << %s >>", section, preference)
         try:
             # Read existing config to preserve other preferences
             self._config_obj.read(self.config_file_path, encoding="utf-8")
@@ -154,7 +155,7 @@ class PreferenceManager:
 
             return (True, _("Your preferences were changed successfully"))
         except (OSError, configparser.Error) as e:
-            logging.debug(f"Failed to change user preference << {preference} >>: {e}")
+            logging.debug("Could not change %s (%s)", preference, type(e).__name__)
             return (False, _("Something went wrong! Your preferences were not changed"))
 
     def clear(self) -> tuple[bool, str]:

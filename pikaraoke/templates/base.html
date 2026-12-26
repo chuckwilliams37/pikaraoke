@@ -964,7 +964,12 @@
       {# Written once here rather than per page: the heading is chrome, and its
          text is the same string the <title> tag uses. #}
       <header class="block">
-        <div class="club-name"><span aria-hidden="true">✦</span> {{site_title}}</div>
+        <div class="club-name">
+          {% if site_title == "Chuck & Deborah’s Karaoke Club" %}
+          <img src="{{ url_for('static',filename='club-crest.svg') }}" width="58" height="42" alt="" style="vertical-align:middle">
+          {% else %}<span aria-hidden="true">✦</span>{% endif %}
+          {{site_title}}
+        </div>
         <div class="is-flex is-justify-content-space-between is-align-items-baseline is-gap-2">
           <h1 class="title has-text-weight-normal mb-0">{% block heading %}{{ title }}{% endblock %}</h1>
           {% block heading_action %}{% endblock %}

@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 520" role="img" aria-labelledby="name">
+<title id="name">Chuck &amp; Deborah’s Karaoke Club</title>
+<defs>
+  <linearGradient id="rim" x1="0" y1="0" x2=".23" y2="1">
+    <stop stop-color="#ffffeb"/><stop offset=".18" stop-color="#ffc658"/>
+    <stop offset=".38" stop-color="#b15b14"/><stop offset=".48" stop-color="#fff7be"/>
+    <stop offset=".76" stop-color="#e28518"/><stop offset=".9" stop-color="#fff49e"/><stop offset="1" stop-color="#ee8e22"/>
+  </linearGradient>
+  <linearGradient id="letters" x2="0" y2="1">
+    <stop stop-color="#fffde3"/><stop offset=".45" stop-color="#ffe289"/><stop offset=".51" stop-color="#ffa331"/>
+    <stop offset="1" stop-color="#ffda6c"/>
+  </linearGradient>
+  <linearGradient id="ice" x2="0" y2="1">
+    <stop stop-color="#efffff"/><stop offset=".43" stop-color="#82e6ff"/><stop offset=".45" stop-color="#188bbc"/><stop offset="1" stop-color="#bfffff"/>
+  </linearGradient>
+  <radialGradient id="deep" cy=".18" r=".84">
+    <stop stop-color="#354f98"/><stop offset=".46" stop-color="#15194c"/><stop offset="1" stop-color="#060923"/>
+  </radialGradient>
+  <linearGradient id="satin" x2="0" y2="1">
+    <stop stop-color="#dc2d67"/><stop offset=".28" stop-color="#af093f"/><stop offset=".9" stop-color="#66082e"/>
+  </linearGradient>
+  <path id="shield" d="M360 25L595 91 570 339Q559 431 360 500Q161 431 150 339L125 91Z"/>
+  <g id="star" stroke-linejoin="round">
+    <path fill="url(#letters)" stroke="#ffeea8" stroke-width="4" d="M0-50L14-16 50-14 22 10 31 46 0 25-31 46-22 10-50-14-14-16Z"/>
+    <path fill="#c05e17" d="M0-48V0L14-16M49-14L0 0 22 10M31 46L0 0 0 25M-31 46L0 0-22 10M-49-14L0 0-14-16"/>
+  </g>
+  <g id="mic">
+    <path stroke="#0c1031" stroke-width="12" fill="url(#rim)" d="M-19 14H19L12 120H-12Z"/>
+    <rect x="-30" y="-58" width="60" height="94" rx="30" fill="url(#ice)" stroke="#080e35" stroke-width="7"/>
+    <path d="M-18-35H18M-23-22H23M-24-9H24M-23 4H23M-17 17H17" stroke="#0a1e4c" stroke-width="6"/>
+    <path d="M-39-7V4A39 39 0 0 0 39 4V-7" stroke="#ffdf83" stroke-width="8" fill="none"/>
+  </g>
+  <g id="wing" stroke="#080e35" stroke-width="6">
+    <path fill="url(#rim)" d="M195 176L22 103 69 175 178 213M182 230L61 186 88 230 182 257M163 343L58 360 112 397 179 380"/>
+    <path fill="url(#ice)" d="M181 192L53 133 72 162 178 206M180 240L83 203 99 222 175 253"/>
+  </g>
+</defs>
+<use href="#shield" y="7" stroke="#120b2a" stroke-width="27" fill="#b25b0a"/>
+<use href="#shield" stroke="url(#rim)" stroke-width="19" fill="url(#deep)"/>
+<use href="#shield" transform="translate(360 260) scale(.92) translate(-360 -260)" stroke="#389ec7" stroke-width="4" fill="none"/>
+<use href="#wing"/><use href="#wing" transform="translate(720 0) scale(-1 1)"/>
+<use href="#mic" transform="translate(171 80) rotate(-32)"/>
+<use href="#mic" transform="translate(549 80) rotate(32)"/>
+<use href="#star" transform="translate(360 70) scale(1.18)"/>
+<use href="#star" transform="translate(265 95) scale(.42)"/>
+<use href="#star" transform="translate(455 95) scale(.42)"/>
+<g text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-weight="900">
+  <path fill="url(#satin)" stroke="#150828" stroke-width="16" d="M61 151Q360 96 659 151L643 236Q360 187 77 236Z"/>
+  <path fill="url(#satin)" stroke="url(#rim)" stroke-width="6" d="M61 151Q360 96 659 151L643 236Q360 187 77 236Z"/>
+  <text x="360" y="193" fill="#fff4cd" font-size="48" textLength="542" lengthAdjust="spacingAndGlyphs" stroke="#540224" stroke-width="6" paint-order="stroke">Chuck &amp; Deborah’s</text>
+  <path d="M18 236Q360 190 702 236L672 300 687 371Q360 331 33 371L48 300Z" fill="#100c2c" stroke="#0a0523" stroke-width="18"/>
+  <path d="M18 236Q360 190 702 236L672 300 687 371Q360 331 33 371L48 300Z" fill="url(#deep)" stroke="url(#rim)" stroke-width="9"/>
+  <g transform="translate(360 0) skewX(-6) translate(-330 0)" font-size="110" letter-spacing="-4">
+    <text x="360" y="333" fill="#913518" textLength="594" lengthAdjust="spacingAndGlyphs">KARAOKE</text>
+    <text x="360" y="325" fill="url(#letters)" textLength="594" lengthAdjust="spacingAndGlyphs">KARAOKE</text>
+  </g>
+  <text x="368" y="417" font-size="62" letter-spacing="14" fill="url(#ice)">CLUB</text>
+</g>
+<use href="#star" transform="translate(205 392) scale(.33)"/>
+<use href="#star" transform="translate(515 392) scale(.33)"/>
+<path d="M296 438L360 455 424 438 360 471Z" fill="url(#rim)"/>
+</svg>

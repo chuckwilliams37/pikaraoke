@@ -58,7 +58,7 @@ cd "$release/app"
 test -f mac/copy_profile.py
 test -s pikaraoke/static/concert.js
 unset VIRTUAL_ENV UV_PROJECT_ENVIRONMENT PYTHONPATH PYTHONHOME
-uv sync --frozen --no-dev --python 3.12
+uv sync --frozen --no-dev --extra chatgpt --python 3.12
 if [ -n "$current" ]; then
   source_dir="$current/data"
   test -f "$source_dir/pikaraoke.db"
@@ -77,7 +77,7 @@ if [ -n "$current" ]; then printf '%s\n' "$current" > "$base/previous"; fi
 cp mac/Start.command "$base/Start.command"
 cp 'mac/Install or Update.command' "$base/Update.command"
 chmod u+x "$base/Start.command" "$base/Update.command"
-for name in "Start Karaoke Club" "Update Karaoke Club" "Roll Back Karaoke Club"; do
+for name in "Start Karaoke Club" "Update Karaoke Club" "Roll Back Karaoke Club" "Connect ChatGPT"; do
   file="$HOME/Desktop/$name.command"
   if [ -e "$file" ] || [ -L "$file" ]; then
     if ! grep -q '^# Karaoke Club managed launcher$' "$file"; then
@@ -89,6 +89,7 @@ for name in "Start Karaoke Club" "Update Karaoke Club" "Roll Back Karaoke Club";
     echo '#!/bin/bash'
     echo '# Karaoke Club managed launcher'
     case "$name" in
+      Connect*) echo 'exec /bin/bash "$(cat "$HOME/Library/Application Support/Karaoke Club/current")/app/mac/Connect-ChatGPT.command" "$@"' ;;
       Start*) echo 'exec /bin/bash "$HOME/Library/Application Support/Karaoke Club/Start.command" "$@"' ;;
       Update*) echo 'exec /bin/bash "$HOME/Library/Application Support/Karaoke Club/Update.command" --update' ;;
       *) echo 'exec /bin/bash "$HOME/Library/Application Support/Karaoke Club/Update.command" --rollback' ;;

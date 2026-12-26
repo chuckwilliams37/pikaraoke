@@ -1,83 +1,181 @@
-// Singers, the remote and the host have different permissions. Use the same
-// live payloads as the controls instead of keeping a second polling loop.
+// Use the same live data as Home. Read action labels after the panels render
+// so new remote buttons, games, host actions and script options are searchable.
 window.initPartyGuide = () => {
   const panel=document.getElementById("phone-guide");
   const body=panel.querySelector("section");
-  let np, party, gallery, signature;
+  const search=panel.querySelector("input[type=search]");
+  const note=panel.querySelector("[role=status]");
+  const labels=selector=>Array.from(document.querySelectorAll(selector),el=>el.textContent.trim());
+  const normalize=text=>text.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
+  function filter(){
+    const words=normalize(search?.value || "").trim().split(/\s+/);
+    let count=0;
+    for(const row of body.children){
+      const text=normalize(row.textContent);
+      row.hidden=!words.every(word=>text.includes(word));
+      if(!row.hidden) count++;
+    }
+    if(note) note.textContent=count ? "Tap a row to open its controls." :
+      "No matching options right now. Clear your search to see everything.";
+  }
+  if(search) search.oninput=filter;
+  function jump(target){
+    const dest=document.getElementById(target);
+    if(!dest || dest.closest("[hidden]")) return;
+    if(target==="family-strip") {dest.querySelector("#family-select").click();return;}
+    for(let el=dest;el;el=el.parentElement) if(el.tagName==="DETAILS") el.open=true;
+    const focus=dest.tagName==="DETAILS"?dest.querySelector("summary"):dest;
+    if(focus.tagName!=="SUMMARY" && !focus.hasAttribute("tabindex")) focus.tabIndex=-1;
+    focus.focus({preventScroll:true});
+    dest.scrollIntoView({block:"start"});
+  }
+  function item(icon,title,text,target,choices=[]){
+    const row=document.createElement(target?"button":"div");
+    if(target) {
+      row.type="button";
+      row.onclick=()=>jump(target);
+    }
+    const mark=document.createElement("i"), copy=document.createElement("span");
+    mark.className="ph ph-"+icon;
+    mark.setAttribute("aria-hidden","true");
+    const heading=document.createElement("b");
+    heading.textContent=title;
+    copy.append(heading,document.createTextNode(" "+text));
+    if(choices.length) {
+      const list=document.createElement("em");
+      list.textContent=" "+choices.join(" · ");
+      copy.append(list);
+    }
+    row.append(mark,copy);
+    if(target) row.append(document.createTextNode("›"));
+    body.append(row);
+  }
+
+  function games(party){
+    const game=party.game;
+    if(!game && !party.remote) return;
+    const kinds=window.ClubGames?.kinds || {};
+    if(!game) {
+      item("game-controller","Family Game Night","Pick English + Español or Challenge. Play as one team when the queue is empty. Every five stars earn fireworks.",
+        "game-night",Object.values(kinds).map(([,en,es])=>en+" / "+es));
+      return;
+    }
+    const title=kinds[game.kind]?.slice(1).join(" / ") || "Family Game Night";
+    const paused={song:"Wait for an empty queue.",vote:"Wait for voting to finish.",awards:"Wait for the host to clear awards."};
+    const hint=game.pause ? paused[game.pause] : game.phase==="won" ? "You earned a team star!" :
+      game.phase==="hit" ? "Ready for the next clue!" :
+      game.kind==="freeze" ? (game.phase==="freeze"?"Freeze! Hold your pose.":"Dance along until the leader calls Freeze!") :
+      game.kind==="mystery" ? "Act out the prompt together." :
+      "Call out a number or tap the matching picture."+(game.kind==="bingo"?" Get three in a row!":"");
+    item("game-controller",title,hint+(party.remote?"":" The host leads the rounds."),"game-night",labels("#game-night [data-move]"));
+  }
+
+  function remote(party,song){
+    if(!party.remote){
+      item("lock","Remote locked","The host controls the TV. You can still manage your own turn.");
+      return;
+    }
+    const grid="#tv-remote [data-command]";
+    const all=Array.from(document.querySelectorAll(grid));
+    const audio=["play","restart","skip","quieter","louder","lower","higher","music","jazz","bossa","rotate_music"];
+    const options=classify=>all.filter(b=>classify(b.dataset.command)).map(b=>b.textContent.trim());
+    item("television","TV remote",song?"Check with the singer before changing playback.":"Play starts a queued song. Key and restart need a song playing.",
+      "tv-remote",options(id=>audio.includes(id)));
+    item("shooting-star","Star transitions","Choose a speed for songs, games, awards and videos."+
+      (party.wipe_ms===0?" Select a speed to enable the preview.":" Preview on an idle TV."),
+      "wipe-picker",labels("#tv-remote [data-wipe]").concat(options(id=>id==="wipe_preview")));
+    item("confetti","Scenes, photos & Lucky Points","Switch seasonal decorations or try an effect between songs. Points are random.",
+      "season-picker",Object.values(party.seasons || {}).concat(options(id=>!audio.includes(id) && !id.startsWith("reel_") && id!=="wipe_preview")));
+    if(party.videos) item("film-strip","Video controls","Change the current intermission without losing your place.",
+      "tv-remote",options(id=>id.startsWith("reel_")));
+  }
+
+  function backstage(party,name,draft){
+    if(party.active){
+      const join=labels('[data-part="join"] button');
+      if(!party.joined) item("users","Join the party",name?"Share your stage name to vote or receive invitations. Keep Home open.":"Choose a singer name first, then join Backstage.","party-tools",join);
+      else {
+        if(party.inbox?.length) item("envelope","You have an invitation","Accept & queue adds the song. Pass declines privately.","party-tools");
+        item("users","Invite a singer",Object.keys(party.others).length?"Find a song and tap Nominate or Ask for duet. The recipient decides.":"Waiting for another guest to join Backstage.","party-tools",join);
+        if(party.voting) item("guitar","Air guitar live",party.voted?"Your vote is in!":"Volunteer for a solo or vote for another performer.","party-tools",
+          labels('[data-part="contest"] button'));
+      }
+      if(Object.keys(party.family_inbox || {}).some(n=>n!==name))
+        item("envelope","Family invitations","Tap a singer with an envelope to answer for them.","family-strip");
+    }
+    if(!party.host) return;
+    item("trophy","Host desk",party.active?"Share or lock the remote, run air guitar voting and review jokes and nightly awards before airing."+
+      (party.chatgpt || party.ai ? " AI drafts use the selected account." : " For optional AI drafts, run Connect ChatGPT on the Mac."):
+      "Open Backstage for invitations, voting, emcee and awards. Open locked to keep control of the TV.",
+      "host-desk",labels("#host-desk button, #host-desk a"));
+    if(party.active) {
+      item("megaphone","Talking emcee · "+(party.voice?.enabled?"On":"Off"),
+        "Choose a local TV voice style, language, volume and whether to read stage names. Turn off Autoplay for singer introductions.",
+        "emcee-booth",labels("#emcee-booth option, #emcee-booth button"));
+      if(draft) item("sparkle","Review your script","Edit lobby jokes and song suggestions. After a performance or vote, add approved selfies, prize lines and an optional recap.",
+        "emcee-draft",labels("#emcee-draft button"));
+    }
+    item("film-strip","Intermission videos","Upload from this phone or paste a Google Drive link. Add, reorder or remove sections. Set start, stop, time per turn and scene gaps.",
+      "reel-editor",["Background","Sky theater","Full screen","Play videos between songs","Save rotation"]);
+  }
+
+  let np, party, gallery, signature, watch=false, draft=false, offline=false;
   panel.update = data => {
     if (data.np) np=data.np;
+    if ("watch" in data) watch=data.watch;
+    if ("offline" in data) offline=data.offline;
+    if ("draft" in data) draft=data.draft;
     if ("party" in data) party=data.party;
     if ("gallery" in data) gallery=data.gallery;
     const name=getUserCookie();
     const song=np?.now_playing, next=np?.next_user;
     const state=JSON.stringify([name,song,np?.now_playing_user,np?.up_next,next,
-      np?.now_loading,np?.autoplay,party,gallery]);
+      np?.now_loading,np?.autoplay,np?.next_after,np?.next_after_user,party,gallery,watch,draft,offline,
+      draft && labels("#emcee-draft button")]);
     if (signature===state) return;
     signature=state;
     body.replaceChildren();
-    function item(icon,title,text,target) {
-      const row=document.createElement(target?"button":"div");
-      if(target) {
-        row.type="button";
-        row.onclick=()=>{
-          const dest=document.getElementById(target);
-          if (!dest || dest.hidden) return;
-          if (target==="family-strip") {dest.querySelector("#family-select").click();return;}
-          if (dest.tagName==="DETAILS") dest.open=true;
-          dest.scrollIntoView({block:"center"});
-          dest.querySelector("summary")?.focus({preventScroll:true});
-        };
-      }
-      const mark=document.createElement("i"), copy=document.createElement("span");
-      mark.className="ph ph-"+icon;
-      const heading=document.createElement("b");
-      heading.textContent=title;
-      copy.append(heading,document.createTextNode(text));
-      row.append(mark,copy);
-      if(target) row.append(document.createTextNode("›"));
-      body.append(row);
+    if(offline) {
+      panel.querySelector("small").textContent="Reconnecting…";
+      item("wifi-high","Waiting for the club","Controls will return when the phone reconnects. Check the queue before repeating an action.");
+      filter();
+      return;
     }
-    const status=panel.querySelector("small");
     let label="Choose a song";
+    const audio=document.querySelector("#transpose")?" Use the sliders icon to change key.":"";
+    const mic=document.querySelector("#focus-playing .mic-live-panel")?" Adjust microphone levels there too.":"";
     if (!np) label="Connecting…";
     else if(np.now_loading) label="Song loading";
     else if(song) {
       label="On stage · "+(np.now_playing_user || "Karaoke");
       if (ownsFocusSong(np.now_playing_user))
-        item("microphone-stage","Your playback controls","Use pause, restart or the sliders above to adjust the key. Restart returns to Start when Autoplay is off.","focus-playing");
-      if (next) item("queue","Get ready · "+next,np.up_next);
+        item("microphone-stage","Your playback controls","Pause, resume or restart."+(isAdmin?" You can also skip or adjust volume.":"")+audio+mic,"focus-playing");
+      if(watch) item("monitor-play","Watch along","Follow the muted video here, go full screen or hide it.","watch-along");
     } else if (np.up_next) {
       label="Up next · "+(next||np.up_next);
       if(np.autoplay) item("play","Starting automatically",np.up_next+" will start after the host’s delay.");
-      else if(ownsFocusSong(next)) item("play","Ready to sing?","Tap Start above when you have the mic. There's no countdown.","focus-pending");
+      else if(ownsFocusSong(next)) item("play","Ready to sing?","Tap Start when you have the mic."+(isAdmin?" Skip drops this turn.":"")+audio+mic,"focus-pending");
       else item("hourglass","Waiting for the singer","Let the singer or host start the song when ready.");
     }
-    status.textContent=label;
-    item("music-notes-plus",name?"Add your song":"Pick your singer name", (name?"":"Tap Join in to sing. ")+"Browse the songbook or search, add a song, then check Queue for your turn.");
-    item("users-three","Sharing this phone?", "Tap Selected singer to add family names. Choose who sings each song. Tap Using phone to hand it over. Stars, votes and controls follow the selected singer.","family-strip");
-    if(party?.remote || party?.game) item("game-controller","Family Game Night",
-      party.game ? "Call out a number or tap a tile. Songs take priority." :
-        "Try picture games, dance or team challenges. Choose English + Español for both languages.","game-night");
-    if(party?.remote) {
-      const hint=party.videos ? " Video buttons control intermissions." : "";
-      item("television","TV remote", (song?"Pause, volume and key affect everyone. Check with the singer first.":"Switch scenes, choose seasonal decorations or launch fireworks between songs.")+hint,"tv-remote");
-    } else if (party) item("lock","Remote locked","The host controls the TV. You can still manage your own turn.");
-    if(party?.active){
-      if(!party.joined) item("users","Join the party","Join Backstage to vote, invite a duet partner or receive nominations. Keep Home open.","party-tools");
-      else {
-        if(party.inbox?.length) item("envelope","You have an invitation","Accept & queue adds the song. Pass declines privately.","party-tools");
-        item("users","Invite a singer",Object.keys(party.others).length?"Choose a guest and song. They decide whether to accept your duet or nomination.":"Waiting for another guest to join Backstage.","party-tools");
-        if(party.voting) item("guitar","Air guitar live",party.voted?"Your vote is in!":"Volunteer for a solo or vote for another performer.","party-tools");
-      }
-    }
-    if (gallery?.enabled) item("camera","Share a selfie","Ask everyone in the shot first. Preview your photo and send it for host approval.","selfie-panel");
-    else if (gallery?.protected) item("camera","Open selfie uploads","Review photos before showing them on TV.","selfie-panel");
-    if(party?.host) {
-      item("trophy","Host desk",party.active?"Manage voting, the remote, emcee and awards.":"Open Backstage to enable games and invitations and share the TV remote.","party-tools");
-      item("film-strip","Intermission videos","Upload a clip or paste a Drive link. Choose the scene and time per turn.","reel-editor");
+    const playing=song || np?.now_loading;
+    const following=playing?np.up_next:np?.next_after;
+    if(following) item("queue","Get ready · "+((playing?next:np.next_after_user)||"Next singer"),following,"next-song");
+    panel.querySelector("small").textContent=label;
+    item("music-notes-plus",name?"Add your song":"Pick your singer name",(name?"":"Tap Join in to sing. ")+"Browse the songbook or search, star favorites, add a song, then check Queue for your turn.");
+    item("users-three","Sharing this phone?", "Use Selected singer to add, switch, edit or forget names. Choose Queue for when adding a song. Tap Using phone for a handoff. Votes and controls follow the singer.","family-strip");
+    if(party){
+      games(party);
+      remote(party,song);
+      backstage(party,name,draft);
+    } else item("wifi-high","Checking party controls…","Availability updates automatically.");
+    if(gallery?.enabled && !gallery.full) item("camera","Share a selfie","Ask everyone in the shot first. Choose a photo, preview it and tap Send for review.","selfie-panel");
+    if(gallery?.protected) {
+      if(!gallery.enabled) item("camera","Open selfie uploads","Allow guest submissions for four hours. Review photos before showing them on TV.","selfie-panel");
+      else item("images","Party selfies · "+(gallery.waiting||0)+" waiting","Approve for TV or remove a photo. Close and clear all ends uploads.",
+        "selfie-panel",[gallery.watching?"Pause album imports":"Watch synced album"]);
     }
     if(isAdmin) item("gear","Set the pace","Settings → Queue controls Autoplay. Set the delay in Playback and audio, or turn Autoplay off to wait for Start.");
-    if(!party) item("wifi-high","Checking party controls…","Availability updates automatically.");
+    filter();
   };
   panel.update({np:typeof lastNp==="undefined"?null:lastNp});
 };

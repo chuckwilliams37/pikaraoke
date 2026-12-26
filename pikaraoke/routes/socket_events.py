@@ -5,7 +5,7 @@ import time
 from collections.abc import Callable
 from functools import wraps
 
-from flask import request
+from flask import current_app, request
 
 from pikaraoke.lib.current_app import get_karaoke_instance, is_admin
 
@@ -180,6 +180,46 @@ def setup_socket_events(socketio):
         k = get_karaoke_instance()
         socketio.emit("network_update", {"url": k.url, **k.network_info}, room=sid)
 
+    def update_speaker(sid, report):
+        # The playback master is not elected until a song plays. Pick one
+        # visible TV independently so even the first welcome has no echo.
+        speakers = current_app.extensions.setdefault("club_speakers", {})
+        previous = current_app.extensions.get("club_speaker")
+        old_report = speakers.get(previous)
+        if report is None:
+            speakers.pop(sid, None)
+        else:
+            speakers[sid] = report
+        # Prefer a bilingual screen, then any local voice. Ties keep arrival
+        # order, even if the first browser initially reports no installed voices.
+        selected = max(
+            speakers, key=lambda key: speakers[key]["en"] + speakers[key]["es"], default=None
+        )
+        current_app.extensions["club_speaker"] = selected
+        if previous != selected:
+            if previous:
+                socketio.emit("emcee_role", False, room=previous)
+            if selected:
+                socketio.emit("emcee_role", True, room=selected)
+        if old_report != speakers.get(selected):
+            socketio.emit("party_change", {})
+
+    @open_to_room("emcee_ready")
+    def emcee_ready(data=None):
+        sid = request.sid
+        if sid not in splash_connections:
+            return
+        if not isinstance(data, dict) or not data.get("visible"):
+            update_speaker(sid, None)
+            return
+        # No voice names, speech contents or arbitrary strings in the report.
+        status = data.get("status")
+        if status not in ("ready", "speaking", "blocked", "missing", "busy", "tested"):
+            return
+        update_speaker(sid, {
+            "en": data.get("en") is True, "es": data.get("es") is True, "status": status
+        })
+
     @open_to_room("playback_position")
     def handle_playback_position(position: float, playback_id: str | None = None) -> None:
         """Handle a splash beacon: a position report that also proves the sender
@@ -267,6 +307,7 @@ def setup_socket_events(socketio):
         sid = request.sid
         watch_connections.discard(sid)
         if sid in splash_connections:
+            update_speaker(sid, None)
             splash_connections.remove(sid)
             splash_liveness.pop(sid, None)
             splash_last_playback.pop(sid, None)

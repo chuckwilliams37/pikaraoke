@@ -105,7 +105,6 @@
 	function handleNowPlaying(np) {
 		lastNp = np;
 		window.clubFamily?.queue(np.next_user);
-		document.getElementById("phone-guide")?.update?.({np});
 		// Buffering before it starts; up_next already names the song behind it.
 		var loading = !!np.now_loading;
 		var playing = !loading && !!np.now_playing;
@@ -340,6 +339,8 @@
 	// the whole block, so the button never offers a stream that is not there yet.
 	function renderWatchAlong(np) {
 		var playing = !!(np && np.now_playing && np.now_playing_url);
+		document.getElementById("phone-guide")?.update?.({np,watch:enablePhoneVideo && playing &&
+			np.now_playing_url.endsWith(".m3u8") && !np.now_playing_subtitle_url});
 		// The open flag belongs to the song playing when it was opened; drop it
 		// when a different song takes over so the next singer must tap for it.
 		var songUrl = playing ? np.now_playing_url : null;

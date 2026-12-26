@@ -49,6 +49,22 @@ Quit the server first. **Update Karaoke Club.command** fetches the latest family
 
 To return to standard PiKaraoke at any time, stop the Club and start your original app as usual.
 
+## Optional ChatGPT connection
+
+The host can use voice announcements, local emcee scripts, awards and games without signing in to OpenAI. To write jokes with a ChatGPT plan, use the new installer in this kit. If you updated with an older launcher and **Connect ChatGPT.command** is missing, run the current installer once. It preserves the current Club profile as described above.
+
+1. Set a karaoke host password. On the Mac open **Connect ChatGPT.command** on the desktop. Enter `yes` to continue. The helper opens the Mac browser. Choose the account, review the requested permissions and approve ChatGPT plan usage if offered. The browser returns to a temporary listener on this Mac only. This sign-in is separate from any ChatGPT or Codex session already on the computer. Availability depends on your account and workspace. See [OpenAI’s registration guide](https://developers.openai.com/siwc/token-sharing-open-source/sign-in).
+2. Check Terminal for the result. On the signed-in host phone, open **Home → Backstage**, open the party, then choose **Draft with ChatGPT**. Review, edit and publish from the phone. Any signed-in host can request a draft. Use **Manage usage** to view [ChatGPT usage settings](https://chatgpt.com/settings/usage). The app selects the first listed model from your account’s catalog. No model requests run during sign-in.
+3. There is no need to paste an API key on the phone. If you separately configured a server API key, **Draft with API credits** is a distinct choice. No automatic paid retries or fallback. Keep credentials out of the phone interface, chat, shared folders and logs.
+
+The helper keeps its own registration and renewable connection in the Mac account’s private `~/Library/Application Support/Karaoke Club/chatgpt` folder outside releases and karaoke backups. The connection survives updates and closing Backstage. To sign out, wait for drafts to finish and run the following on the Mac.
+
+```bash
+bash "$HOME/Desktop/Connect ChatGPT.command" --disconnect
+```
+
+This clears the local session and attempts to revoke it remotely. If revocation is unconfirmed, disconnect the app in ChatGPT settings. The helper retains the registration for reconnecting to the same account. The one-time Mac sign-in and the voices on your TV still need a rehearsal on your equipment.
+
 ## Family videos
 
 The installer creates `~/Karaoke Club Videos`. Copy a downloaded Google Drive video there or use the host phone’s **Home → Intermission videos** uploader. Keep this folder separate from the song library. The [rotation guide](../FAMILY-STAGE.md#intermission-videos) covers playback, section times, privacy and remote controls. The Mac launcher shares the Club TV browser profile across Club versions, so browser bookmarks and cookies remain current even after rollback.

@@ -33,6 +33,7 @@ PUBLIC_EVENTS = [
     ("end_song", ("complete",)),
     ("start_song", ()),
     ("register_splash", ()),
+    ("emcee_ready", ({"visible":True,"en":True,"status":"ready"},)),
     ("playback_position", (12.5,)),
     ("register_watcher", ()),
     ("unregister_watcher", ()),
@@ -176,3 +177,37 @@ def test_the_master_ends_a_song_naturally_without_an_admin_session():
     master.emit("end_song", "complete", "123")
 
     karaoke.playback_controller.end_song.assert_called_once_with("complete", "123")
+
+
+def test_emcee_uses_one_visible_splash_and_reassigns_on_disconnect():
+    app,socketio,_=make_socket_app(admin=False)
+    first,second,phone=[socketio.test_client(app) for _ in range(3)]
+    report={"visible":True,"en":True,"status":"ready"}
+    phone.emit("emcee_ready",report)
+    for tv in (first,second):
+        tv.emit("register_splash")
+        tv.emit("emcee_ready",report)
+    def roles(client):
+        return [msg["args"][0] for msg in client.get_received() if msg["name"]=="emcee_role"]
+    assert not roles(phone)
+    assert roles(first)==[True]
+    assert not roles(second)
+    first.emit("emcee_ready",dict(report,visible=False))
+    assert roles(first)==[False]
+    assert roles(second)==[True]
+    first.emit("emcee_ready",report)
+    second.disconnect()
+    assert roles(first)==[True]
+
+
+def test_emcee_prefers_bilingual_screen_and_passes_back_to_first():
+    app,socketio,_=make_socket_app(admin=False)
+    first, second = [socketio.test_client(app) for _ in range(2)]
+    report={"visible":True,"en":True,"status":"ready"}
+    for tv in (first, second):
+        tv.emit("register_splash")
+        tv.emit("emcee_ready",dict(report,es=tv is second))
+    speakers=app.extensions["club_speakers"]
+    assert speakers[app.extensions["club_speaker"]]["es"] is True
+    second.disconnect()
+    assert speakers[app.extensions["club_speaker"]]["es"] is False

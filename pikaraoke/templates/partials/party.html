@@ -1,5 +1,11 @@
 <details id="phone-guide" class="box mt-4">
   <summary><i class="ph ph-compass"></i> What can I do now?<small></small></summary>
+  <div data-connection hidden class="mt-2" role="alert">
+    Reconnecting to the club. Check the party Wi-Fi.
+    <button type="button" class="button is-small">Retry now</button>
+  </div>
+  <input type="search" class="input mt-3" placeholder="Find a control or game" aria-label="Search available options" autocomplete="off">
+  <p class="is-size-7 mt-2" role="status">Tap a row to open its controls.</p>
   <section></section>
   <div class="buttons mt-3">
     <a class="button is-small" href="{{ url_for('files.browse') }}">Songbook</a>
@@ -17,10 +23,19 @@
 <details class="box mt-4" id="tv-remote" hidden>
   <summary class="has-text-weight-bold">TV remote</summary>
   <p role="status" class="my-2"></p>
-  <fieldset class="season-picker mb-3">
+  <fieldset id="season-picker" class="season-picker mb-3">
     <legend class="has-text-weight-bold"><i class="ph ph-tree-evergreen mr-1" aria-hidden="true"></i>Seasonal decorations</legend>
     <div class="buttons has-addons my-2"></div>
     <p class="is-size-7">Applies to all party TVs until you switch it off or restart the server.</p>
+  </fieldset>
+  <fieldset id="wipe-picker" class="wipe-picker mb-3">
+    <legend class="has-text-weight-bold"><i class="ph ph-shooting-star mr-1" aria-hidden="true"></i>Star transitions</legend>
+    <div class="buttons my-2">
+      {% for ms,label in [(0,"Off"),(750,"0.75 s"),(1500,"1.5 s"),(2000,"2 s")] %}
+      <button type="button" class="button" data-wipe="{{ ms }}">{{ label }}</button>
+      {% endfor %}
+    </div>
+    <p class="is-size-7">For songs, games, awards and videos. The animation clears when a song starts.</p>
   </fieldset>
   <div class="remote-grid"></div>
   <p class="is-size-7 mt-3">Songs take priority. <button class="little-star" type="button" aria-label="Lucky star">✦</button></p>
@@ -28,8 +43,35 @@
 <details class="box mt-4" id="party-tools" hidden>
   <summary class="has-text-weight-bold">Backstage</summary>
   <p class="my-2" role="status" data-part="status"></p>
-  <div data-part="admin"></div>
-  <div data-part="script" hidden></div>
+  <details id="emcee-booth" data-part="voice" class="club-voice mb-3" hidden>
+    <summary><i class="ph ph-megaphone"></i> Talking emcee <strong></strong></summary>
+    <p class="my-2 is-size-7">Only installed TV voices. No recording or API charge for speech. Introductions play while waiting for Start with Autoplay off.</p>
+    <label>Personality
+      <select name="style" class="input mb-2">
+        <option value="club">Club host · runaway tambourine</option>
+        <option value="sports">Sports desk · replay crew</option>
+        <option value="space">Space captain · mission control</option>
+      </select>
+    </label>
+    <label>New scripts &amp; introductions
+      <select name="language" class="input mb-2">
+        <option value="en">English</option><option value="es">Español</option>
+        <option value="duo">English + Español · alternate lines</option>
+      </select>
+    </label>
+    <label>Voice volume <output></output><input type="range" name="volume" min="1" max="100"></label>
+    <label><input type="checkbox" name="enabled"> Speak introductions, published jokes and awards</label>
+    <label><input type="checkbox" name="names"> Also read stage names aloud with permission</label>
+    <p class="is-size-7 mb-2" data-speaker></p>
+    <div class="buttons">
+      <button type="button" class="button" data-voice="voice_test"><i class="ph ph-speaker-high mr-1"></i>Test on TV</button>
+      <button type="button" class="button is-primary" data-voice="voice">Apply settings</button>
+      <button type="button" class="button is-danger is-light" data-voice="silence"><i class="ph ph-speaker-slash mr-1"></i>Mute now</button>
+    </div>
+    <p class="is-size-7" role="status"></p>
+  </details>
+  <div id="host-desk" data-part="admin"></div>
+  <div id="emcee-draft" data-part="script" hidden></div>
   <div data-part="join"></div>
   <div data-part="inbox"></div>
   <div data-part="invite" hidden>

@@ -18,6 +18,19 @@ def get_stage_season() -> str:
     return current_app.extensions.get("family_season", "off")
 
 
+def notify_media_change(event: str) -> None:
+    """Tell viewers to refresh, without sending any file or gallery information."""
+    # A Drive import can finish outside the original HTTP request.
+    socketio = current_app.extensions.get("socketio")
+    if socketio:
+        socketio.emit(event, {})
+
+
+def get_wipe_ms() -> int:
+    """Shared transition length, including for TVs joining during playback."""
+    return current_app.extensions.get("club_wipe_ms", 1500)
+
+
 def current_singer_name() -> str | None:
     """The singer named by this device's cookie, or None when unnamed.
 

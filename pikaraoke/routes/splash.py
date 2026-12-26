@@ -13,6 +13,7 @@ from pikaraoke.lib.current_app import (
     get_karaoke_instance,
     get_site_name,
     get_stage_season,
+    get_wipe_ms,
 )
 
 _ = flask_babel.gettext
@@ -108,6 +109,7 @@ def splash():
         "splash.html",
         site_title=site_name,
         stage_season=get_stage_season(),
+        wipe_ms=get_wipe_ms(),
         blank_page=True,
         url=k.url,
         hotspot=network.get("hotspot", False),

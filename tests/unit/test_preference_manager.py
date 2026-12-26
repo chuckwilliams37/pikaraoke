@@ -21,6 +21,14 @@ def temp_config_file():
         os.remove(path)
 
 
+def test_debug_logging_omits_private_values(temp_config_file, caplog):
+    prefs = PreferenceManager(temp_config_file)
+    with caplog.at_level("DEBUG"):
+        prefs.set("session_token", "test-session-value", section="SECRETS")
+    assert "test-session-value" not in caplog.text
+    assert prefs.get("session_token", section="SECRETS") == "test-session-value"
+
+
 def test_preference_manager_get_nonexistent_preference(temp_config_file):
     """Test getting a preference that doesn't exist returns default value."""
     prefs = PreferenceManager(temp_config_file)

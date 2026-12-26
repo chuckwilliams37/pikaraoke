@@ -52,3 +52,65 @@ it("updates phone guidance when control, queue, voting and photo access change",
   expect(guide.textContent).toContain("Your playback controls");
   expect(guide.textContent).not.toContain("Share a selfie");
 });
+
+it("keeps the cut synchronized at all speeds and clears the overlay for lyrics",()=>{
+  vi.useFakeTimers();
+  vi.stubGlobal("matchMedia",()=>({matches:false}));
+  vi.stubGlobal("partyStage",{});
+  for(const ms of [750,1500,2000]){
+    const stage=document.createElement("div"), swap=vi.fn();
+    window.clubWipe.speed(ms);
+    window.clubWipe(stage,swap);
+    expect(stage.querySelectorAll("b span")).toHaveLength(24);
+    vi.advanceTimersByTime(ms*.32-1);
+    expect(swap).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(swap).toHaveBeenCalledOnce();
+    vi.advanceTimersByTime(ms);
+    expect(stage.childElementCount).toBe(0);
+    window.clubWipe.sting(true);
+    expect(document.querySelector(".club-wipe")).not.toBeNull();
+    window.clubWipe.clear();
+    expect(document.querySelector(".club-wipe")).toBeNull();
+  }
+  window.clubWipe.speed(0);
+  window.clubWipe.speed(9999);
+  const swap=vi.fn();
+  window.clubWipe(document.body,swap);
+  expect(swap).toHaveBeenCalledOnce();
+  expect(document.querySelector(".club-wipe")).toBeNull();
+  window.clubWipe.speed(1500);
+});
+
+it("searches live options, opens nested controls safely and drops access on lock",async()=>{
+  await import("../../pikaraoke/static/game-night.js");
+  vi.stubGlobal("getUserCookie",()=>"Alex");
+  vi.stubGlobal("isAdmin",true);
+  document.body.innerHTML=`
+  <details id="phone-guide"><small></small><input type="search"><p role="status"></p><section></section></details>
+  <details id="tv-remote"><button data-wipe="750">0.75 s</button><button data-command="new">New show effect</button></details>
+  <details id="party-tools"><details id="emcee-booth"><summary>Voice</summary><button>Mute now</button></details></details>
+  <div id="host-desk"><button>Draft with ChatGPT</button></div>`;
+  const guide=document.querySelector("#phone-guide"), q=guide.querySelector("input");
+  const party={active:true,host:true,remote:true,seasons:{christmas:"Christmas"},voice:{enabled:false}};
+  document.querySelector("#emcee-booth").scrollIntoView=vi.fn();
+  const test=vi.fn();
+  document.querySelector("#emcee-booth button").onclick=test;
+  window.initPartyGuide();
+  guide.update({np:{},party});
+  for(const label of ["Critter Quest","Picture Bingo","Freeze Dance","Mystery Challenge",
+      "Christmas","0.75 s","New show effect","Draft with ChatGPT","Mute now"]){
+    expect(guide.textContent).toContain(label);
+  }
+  q.value="mute";q.dispatchEvent(new Event("input"));
+  const matches=guide.querySelectorAll("section > button:not([hidden])");
+  expect(matches).toHaveLength(1);
+  matches[0].click();
+  expect(document.querySelector("#emcee-booth").open).toBe(true);
+  expect(document.querySelector("#party-tools").open).toBe(true);
+  expect(test).not.toHaveBeenCalled();
+  guide.update({party:{...party,host:false,remote:false}});
+  expect(guide.textContent).not.toContain("Draft with ChatGPT");
+  expect(guide.textContent).not.toContain("0.75 s");
+  expect(guide.textContent).toContain("No matching options");
+});

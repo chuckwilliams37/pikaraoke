@@ -11,7 +11,12 @@ from flask_smorest import Blueprint
 from PIL import Image, ImageOps
 
 from pikaraoke.lib.auth import public
-from pikaraoke.lib.current_app import get_admin_auth, get_karaoke_instance, is_admin
+from pikaraoke.lib.current_app import (
+    get_admin_auth,
+    get_karaoke_instance,
+    is_admin,
+    notify_media_change,
+)
 from pikaraoke.lib.party_album import configured_folder, scan_album
 
 selfies_bp = Blueprint("selfies", __name__, url_prefix="/api/selfies")
@@ -142,6 +147,7 @@ def manage():
             del room["photos"][key]
         else:
             abort(400)
+    notify_media_change("gallery_change")
     return gallery()
 
 
@@ -172,6 +178,7 @@ def submit():
     if room is not _room() or len(room["photos"]) >= CAPACITY:
         abort(409)
     room["photos"][uuid4().hex] = (output.getvalue(), False)
+    notify_media_change("gallery_change")
     return jsonify(submitted=True), 201
 
 

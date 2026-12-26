@@ -236,7 +236,8 @@ export function valley() {
   ];
   const visit=visitors(world);
   const decorate = seasonLayer("valley",{world,ducks});
-  return (renderer,camera,t,k,serial,forced)=>{
+  let lastReflection=-Infinity, lastScene;
+  return (renderer,camera,t,k,serial,forced,quality)=>{
     visit(t,serial,forced);
     const [high,low,deep,light]=themes[k];
     uniforms.high.value.set(high); uniforms.low.value.set(low);
@@ -266,15 +267,22 @@ export function valley() {
       });
     });
     decorate(t,k);
-    // A real mirrored pass follows the camera and catches wildlife and sky.
-    reflected.copy(camera);
-    reflected.position.y*=-1;
-    reflected.lookAt(0,-1,-6);
-    water.visible=false;
-    renderer.setRenderTarget(reflection);
-    renderer.render(world,reflected);
-    renderer.setRenderTarget(null);
-    water.visible=true;
+    // Reflections move more slowly than surface waves. On slower TVs reuse
+    // the previous pass every other frame, unless the scene just changed.
+    if(quality>=.85 || lastScene!==serial || t-lastReflection>=.064) {
+      lastScene=serial;
+      lastReflection=t;
+      const width=quality<.85 ? 576 : 960;
+      reflection.setSize(width,width*9/16);
+      reflected.copy(camera);
+      reflected.position.y*=-1;
+      reflected.lookAt(0,-1,-6);
+      water.visible=false;
+      renderer.setRenderTarget(reflection);
+      renderer.render(world,reflected);
+      renderer.setRenderTarget(null);
+      water.visible=true;
+    }
     renderer.render(world,camera);
   };
 }

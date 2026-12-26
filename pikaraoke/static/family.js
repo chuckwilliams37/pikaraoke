@@ -7,6 +7,13 @@
   const operatorKey=key+":operator";
   const who=strip.querySelector("#phone-operator");
   const singer=strip.querySelector("#family-select");
+  // The sticky family banner grows when turn details or shortcuts appear.
+  // Leave enough room for a control reached through a guide link or keyboard.
+  if (window.ResizeObserver) {
+    new ResizeObserver(()=>{
+      document.documentElement.style.scrollPaddingTop=(strip.offsetHeight+10)+"px";
+    }).observe(strip);
+  }
   function operator() {
     try {return localStorage.getItem(operatorKey)||active();}
     catch {return active();}

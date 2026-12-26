@@ -6,6 +6,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 from flask import Flask
 from flask_babel import Babel
+from flask_socketio import SocketIO
 
 from pikaraoke.lib.auth import install_auth_gate
 from pikaraoke.routes.controller import controller_bp
@@ -27,6 +28,7 @@ def send(client, action, host=False, **data):
 def room():
     app = Flask(__name__)
     app.secret_key = "test"
+    SocketIO(app, async_mode="threading")
     app.config["ADMIN_AUTH"] = StubAdminAuth(False)
     k = app.config["KARAOKE_INSTANCE"] = MagicMock()
     k.play_history.get_current_session.return_value = {"uuid": "night"}
@@ -287,3 +289,114 @@ def test_team_game_guest_answer_lock_and_resume(broadcast, room):
     send(host, "close", True)
     assert a.get(stage).json["game"] is None
     assert send(a, "status").json["stars"] == 0
+
+
+@patch("pikaraoke.routes.party.broadcast_event")
+def test_host_emcee_privacy_and_session_reset(broadcast, room):
+    host, guest, *_ = room
+    stage = "/api/party/stage"
+    baseline = guest.get(stage).json["voice"]
+    assert not baseline["enabled"] and not baseline["names"]
+    assert "speaker" not in send(guest, "status").json
+    options = dict(baseline, style="sports", language="duo", enabled=True)
+    for action in ("voice", "voice_test", "silence"):
+        assert send(guest, action, True, options=options).status_code == 403
+    for change in (
+        {"style": "bad"},
+        {"names": 1},
+        {"volume": 0},
+        {"volume": True},
+        {"language": "bad"},
+        {"text": "arbitrary"},
+    ):
+        assert (
+            send(host, "voice", True, options={**options, **change}).status_code == 400
+        )
+    assert send(host, "voice_test", True, options=options).status_code == 200
+    broadcast.assert_called_with("emcee_test", options)
+    assert guest.get(stage).json["voice"] == baseline
+    assert send(host, "voice", True, options=options).status_code == 200
+    assert guest.get(stage).json["voice"] == options
+    draft = send(host, "draft", True).json
+    assert "finals" in draft["banter"][0]
+    assert "control" in draft["banter"][1]
+    assert draft["cards"][1]["lang"] == "es"
+    assert draft["cards"][1]["name"] == "Toda la sala"
+    assert send(guest, "suggest", True, id=draft["id"], index=0).status_code == 403
+    assert (
+        "Secret title"
+        in send(host, "suggest", True, id=draft["id"], index=1).json["idea"]
+    )
+    assert "Secret title" not in str(guest.get(stage).json)
+    assert (
+        send(
+            host,
+            "start",
+            True,
+            id=draft["id"],
+            banter=draft["banter"],
+            edits=draft["cards"],
+            recap=draft["recap"],
+        ).status_code
+        == 200
+    )
+    assert guest.get(stage).json["show"]["cards"][-1]["recap"]
+    assert send(host, "voice_test", True, options=options).status_code == 409
+    assert send(host, "silence", True).status_code == 200
+    assert not guest.get(stage).json["voice"]["enabled"]
+    assert send(host, "close", True).status_code == 200
+    assert guest.get(stage).json["voice"] == baseline
+
+
+@patch("pikaraoke.routes.party.broadcast_event")
+def test_shared_star_transition_speed(broadcast, room):
+    host, a, b, *_ = room
+    assert send(a, "status").json["wipe_ms"] == 1500
+    for ms in (750, 1500, 2000, 0):
+        assert send(a, "remote", command=f"wipe:{ms}").status_code == 200
+        broadcast.assert_called_with("family_remote", f"wipe:{ms}")
+        assert (
+            send(b, "status").json["wipe_ms"]
+            == b.get("/api/party/stage").json["wipe_ms"]
+            == ms
+        )
+    assert send(a, "remote", command="wipe:8000").status_code == 409
+    send(host, "lock", True)
+    assert send(a, "remote", command="wipe:750").status_code == 403
+    assert send(a, "remote", command="wipe_preview").status_code == 403
+    send(host, "close", True)
+    assert send(host, "status").json["wipe_ms"] == 0
+
+
+@patch.dict("os.environ", {"OPENAI_API_KEY": "test-only"})
+@patch("pikaraoke.lib.emcee.requests.post")
+@patch("pikaraoke.lib.chatgpt_plan.connected", return_value=True)
+@patch("pikaraoke.lib.chatgpt_plan.draft")
+def test_plan_is_explicit_and_no_paid_fallback(draft, connected, api, room):
+    host, a, *_ = room
+    assert send(host, "status").json["chatgpt"]
+    assert "chatgpt" not in send(a, "status").json
+    assert send(a, "chatgpt", True).status_code == 403
+    draft.return_value = json.dumps(
+        {"lines": ["One", "Two"], "banter": ["Sports desk"]}
+    )
+    response = send(host, "chatgpt", True)
+    assert response.json["banter"] == ["Sports desk"]
+    assert "Secret" not in str(draft.call_args)
+    send(host, "close", True)
+    send(host, "open", True)
+    assert send(host, "ai", True).status_code == 409
+    assert not a.get("/api/party/stage").json["banter"]
+    api.assert_not_called()
+
+
+def test_open_locked_allows_participation_without_granting_remote(room):
+    host, a, *_ = room
+    assert send(host, "close", True).status_code == 200
+    assert send(a, "open_locked", True).status_code == 403
+    assert send(host, "open_locked", True).status_code == 200
+    assert send(a, "join").status_code == 200
+    assert send(a, "status").json["joined"]
+    assert not send(a, "status").json["remote"]
+    assert send(a, "remote", command="play").status_code == 403
+    assert send(host, "remote", command="wake").status_code == 200

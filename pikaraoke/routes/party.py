@@ -9,7 +9,7 @@ import requests
 from flask import abort, current_app, jsonify, request, session
 from flask_smorest import Blueprint
 
-from pikaraoke.lib import emcee, game_night
+from pikaraoke.lib import chatgpt_plan, emcee, game_night
 from pikaraoke.lib.auth import public
 from pikaraoke.lib.current_app import (
     broadcast_event,
@@ -17,6 +17,7 @@ from pikaraoke.lib.current_app import (
     get_admin_auth,
     get_karaoke_instance,
     get_stage_season,
+    get_wipe_ms,
     is_admin,
 )
 from pikaraoke.lib.singer_manager import SINGER_NAME_MAX_LENGTH, normalize_name
@@ -60,7 +61,8 @@ def _state():
             "draft": None,
             "show": None,
             "banter": [],
-            "next_ai": 0,
+            "voice": emcee.DEFAULT_VOICE.copy(),
+            "script_language": "en",
         }
     state["sid"] = sid
     for token, person in list(state["people"].items()):
@@ -189,7 +191,10 @@ def stage():
         banter=state["banter"],
         voting=state["voting"],
         season=get_stage_season(),
+        wipe_ms=get_wipe_ms(),
         game=_game_view(state),
+        voice=state["voice"],
+        script_language=state["script_language"],
     )
 
 
@@ -200,19 +205,45 @@ def host():
     data = _body()
     action = data.get("action")
     state = _state()
-    if action == "open":
+    if action in ("open", "open_locked"):
         if not state["active"]:
             state["expires"] = monotonic() + 14400
         state["active"] = True
-        state["shared"] = True
+        state["shared"] = action == "open"
     elif action in ("lock", "share") and state["active"]:
         state["shared"] = action == "share"
     elif action == "close":
         current_app.extensions.pop("family_stage", None)
         current_app.extensions.pop("family_night", None)
+        broadcast_event("emcee_update", {"stop": True})
         broadcast_event("family_game", {})
     elif not state["active"]:
         return _error("Open the party first.")
+    elif action in ("voice", "voice_test"):
+        options = data.get("options")
+        if (
+            not isinstance(options, dict)
+            or set(options) != set(emcee.DEFAULT_VOICE)
+            or not isinstance(options["style"], str)
+            or options["style"] not in emcee.STYLES
+            or not isinstance(options["language"], str)
+            or options["language"] not in emcee.LANGUAGES
+            or not isinstance(options["enabled"], bool)
+            or not isinstance(options["names"], bool)
+            or type(options["volume"]) is not int
+            or not 1 <= options["volume"] <= 100
+        ):
+            abort(400)
+        if action == "voice_test":
+            if _game_view(state) or state["show"] or state["voting"]:
+                return _error("Finish games, voting or awards before the voice test.")
+            broadcast_event("emcee_test", options)
+        else:
+            state["voice"] = options
+            broadcast_event("emcee_update", {"stop": True})
+    elif action == "silence":
+        state["voice"]["enabled"] = False
+        broadcast_event("emcee_update", {"stop": True})
     elif action == "contest":
         state.update(voting=True, entrants={}, votes={}, winners=[], draft=None)
     elif action == "finish":
@@ -224,35 +255,72 @@ def host():
         ]
         state["voting"] = False
         state["draft"] = None
-    elif action in ("draft", "ai"):
+    elif action in ("draft", "ai", "chatgpt"):
         cards = emcee.awards(
             get_karaoke_instance().play_history, state["sid"], state["winners"]
         )
-        banter = emcee.BANTER.copy()
-        if action == "ai":
-            if not os.getenv("OPENAI_API_KEY"):
+        style, language = state["voice"]["style"], state["voice"]["language"]
+        cards, banter = emcee.local_script(cards, style, language)
+        if action in ("ai", "chatgpt"):
+            if action == "chatgpt" and not chatgpt_plan.connected():
+                return _error(
+                    "Run Connect ChatGPT on the Mac first or use the local script."
+                )
+            if action == "ai" and not os.getenv("OPENAI_API_KEY"):
                 return _error("No API key configured. Use the local script.")
             if len(cards) > 40:
                 return _error("Use the local script for more than 40 award cards.")
-            if monotonic() < state["next_ai"]:
+            if monotonic() < current_app.extensions.get("emcee_next_ai", 0):
                 return _error("Wait a minute between AI drafts.")
-            state["next_ai"] = monotonic() + 60
+            current_app.extensions["emcee_next_ai"] = monotonic() + 60
+            previous_draft = state["draft"]
             try:
-                cards, banter = emcee.ai_copy(cards)
+                cards, banter = emcee.ai_copy(
+                    cards, style, language, use_plan=action == "chatgpt"
+                )
+            except chatgpt_plan.PlanError as exc:
+                return _error(str(exc))
             except (
                 requests.RequestException,
+                OSError,
+                ImportError,
                 ValueError,
                 KeyError,
                 TypeError,
+                AttributeError,
                 StopIteration,
             ):
                 return _error(
                     "AI draft unavailable. Use the local script or try again later."
                 )
+            if (
+                state["draft"] is not previous_draft
+                or state["voice"]["style"] != style
+                or state["voice"]["language"] != language
+            ):
+                return _error(
+                    "The host changed the script or voice during this request. Preview again."
+                )
         if _state() is not state:
             return _error("Session changed. Start a new draft.")
-        state["draft"] = {"id": uuid4().hex, "cards": cards, "banter": banter}
+        closing = emcee.recap(cards, _night(state)["stars"], language)
+        state["draft"] = {
+            "id": uuid4().hex,
+            "cards": cards,
+            "banter": banter,
+            "language": language,
+            "recap": closing,
+        }
         return jsonify(**state["draft"], photos=_photos())
+    elif action == "suggest":
+        draft = state["draft"]
+        if not draft or draft["id"] != data.get("id"):
+            return _error("Please preview a fresh script.")
+        index = data.get("index")
+        if type(index) is not int or not 0 <= index < 10:
+            abort(400)
+        language = emcee.language_at(draft["language"], index)
+        return jsonify(idea=emcee.song_idea(get_karaoke_instance(), language))
     elif action in ("publish", "start"):
         draft = state["draft"]
         if not draft or draft["id"] != data.get("id"):
@@ -291,12 +359,37 @@ def host():
                 if not isinstance(line, str) or not 1 <= len(line.strip()) <= 120:
                     return _error("Each award needs a short punchline.")
                 cards.append(dict(card, line=line, photo=photo or None))
+            recap = data.get("recap", "")
+            if not isinstance(recap, str) or len(recap) > 120:
+                return _error("The recap needs to fit in 120 characters.")
+            if recap.strip():
+                spanish = draft["language"] == "es"
+                cards.append(
+                    {
+                        "title": "Resumen de la noche"
+                        if spanish
+                        else "Tonight’s recap",
+                        "name": "¡Qué noche!" if spanish else "What a night!",
+                        "line": recap.strip(),
+                        "count": 0,
+                        "photo": None,
+                        "lang": "es" if spanish else "en",
+                        "recap": True,
+                    }
+                )
             state["show"] = {"id": uuid4().hex, "cards": cards}
+        state["script_language"] = draft["language"]
         state["banter"] = banter
+        broadcast_event("emcee_update", {"stop": False})
     elif action == "stop":
         state["show"] = None
+        broadcast_event("emcee_update", {"stop": True})
     else:
         abort(400)
+    if action in ("open", "open_locked", "lock", "share", "contest", "finish"):
+        broadcast_event("party_change", {})
+        if action in ("contest", "finish"):
+            broadcast_event("family_game", {})
     return jsonify(ok=True)
 
 
@@ -306,7 +399,6 @@ def interact():
     data = _body()
     action = data.get("action")
     state = _state()
-    admin = is_admin() and get_admin_auth().is_password_set()
     device = session.get("party_id")
     people, invites = state["people"], state["invitations"]
     seats = state["seats"]
@@ -319,9 +411,13 @@ def interact():
         if not isinstance(profile, str):
             abort(400)
         token = seats.get((device, normalize_name(profile).casefold()))
-        people.pop(token, None)
+        if people.pop(token, None):
+            broadcast_event("party_change", {})
         return jsonify(ok=True)
     if action == "status":
+        permitted = is_admin()
+        protected = get_admin_auth().is_password_set()
+        admin = permitted and protected
         # Polling on Home keeps all explicitly joined singers on this phone
         # available. Only the active singer receives the invitation contents.
         here = {token: p for token, p in people.items() if p["device"] == device}
@@ -332,13 +428,14 @@ def interact():
         )
         result = {
             "active": state["active"],
-            "remote": is_admin() or state["shared"],
+            "remote": permitted or state["shared"],
             "season": get_stage_season(),
+            "wipe_ms": get_wipe_ms(),
             "seasons": SEASONS,
             "game": _game_view(state),
             "stars": _night(state)["stars"],
             "shared": state["shared"],
-            "videos": get_admin_auth().is_password_set() and playlist()["enabled"],
+            "videos": protected and playlist()["enabled"],
             "host": admin,
             "joined": me in people,
             "family_inbox": dict(counts),
@@ -352,7 +449,13 @@ def interact():
         }
         if admin:
             result.update(
-                ai=bool(os.getenv("OPENAI_API_KEY")), showing=bool(state["show"])
+                ai=bool(os.getenv("OPENAI_API_KEY")),
+                chatgpt=chatgpt_plan.connected(),
+                showing=bool(state["show"]),
+                voice=state["voice"],
+                speaker=current_app.extensions.get("club_speakers", {}).get(
+                    current_app.extensions.get("club_speaker")
+                ),
             )
         if me in people:
             result.update(
@@ -411,6 +514,7 @@ def interact():
             token = seats.setdefault((device, singer.casefold()), uuid4().hex)
             person = people.setdefault(token, {})
             person.update(name=singer, seen=monotonic(), device=device)
+        broadcast_event("party_change", {})
         return jsonify(ok=True)
     if me not in people:
         return _error("Join the party again.")
@@ -477,6 +581,9 @@ def interact():
             del invites[key]
     else:
         return _error("This round is closed.")
+    # Notify phones without sharing names, titles, votes or invitation data.
+    # Each browser then refreshes only the status of its own signed session.
+    broadcast_event("party_change", {})
     return jsonify(ok=True)
 
 
@@ -484,7 +591,10 @@ def _remote(command):
     """A shared transport can never invoke arbitrary routes or change saved preferences."""
     k = get_karaoke_instance()
     player = k.playback_controller
-    if isinstance(command, str) and command.startswith("season:"):
+    if command in ("wipe:0", "wipe:750", "wipe:1500", "wipe:2000"):
+        current_app.extensions["club_wipe_ms"] = int(command.removeprefix("wipe:"))
+        broadcast_event("family_remote", command)
+    elif isinstance(command, str) and command.startswith("season:"):
         season = command.removeprefix("season:")
         if season not in SEASONS:
             return _error("That seasonal theme is unavailable.")
@@ -492,6 +602,7 @@ def _remote(command):
         broadcast_event("family_remote", command)
     elif command in (
         "wake",
+        "wipe_preview",
         "next",
         "photos",
         "score",

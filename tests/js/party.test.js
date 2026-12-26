@@ -71,3 +71,35 @@ it("waits for an empty queue, resumes interrupted awards, then returns to the lo
   stage.update({up_next:"Duet",next_user:"Alex"}, false);
   expect(root.textContent).toContain("Alex");
 });
+
+it("refreshes consent before replaying an interrupted award or its picture",async()=>{
+  vi.resetModules();
+  vi.useFakeTimers();
+  history.replaceState(null, "", "/splash?party=1");
+  document.body.innerHTML = '<div id="party" hidden></div>';
+  const root = document.querySelector("#party");
+  vi.stubGlobal("PikaraokeConfig",{ideasUrl:"/ideas"});
+  vi.stubGlobal("pikaraokeConfig",{basePath:""});
+  vi.stubGlobal("socket",{on:vi.fn()});
+  const award = vi.fn();
+  vi.stubGlobal("initClubEmcee",()=>({award,configure:vi.fn(),stop:vi.fn()}));
+  let photo="approved";
+  vi.stubGlobal("fetch",async url=>({ok:true,json:async()=>url.endsWith("/stage")?
+    {show:{id:"night",cards:[{title:"Bravo",name:"Jo",line:"Well done",photo}]},banter:[],voting:false}:
+    url.endsWith("/selfies")?{enabled:true,approved:photo?[photo]:[]}:[]}));
+  await import("../../pikaraoke/static/party.js");
+  const stage=window.partyStage;
+  stage.update({},false);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(award).toHaveBeenCalledOnce();
+  expect(root.querySelector("img").src).toContain("/approved");
+  stage.update({now_playing:"Track"},false);
+  photo=null;
+  stage.update({},false);
+  expect(root.querySelector("img").hasAttribute("src")).toBe(false);
+  expect(award).toHaveBeenCalledOnce();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(award).toHaveBeenCalledTimes(2);
+  expect(award.mock.lastCall[0].photo).toBe(null);
+  expect(root.querySelector("img").hidden).toBe(true);
+});

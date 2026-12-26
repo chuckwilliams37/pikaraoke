@@ -1,5 +1,5 @@
 // One cursor per TV browser. Only displayed media time consumes a turn.
-window.startReels = (root, scene) => {
+window.startReels = (root, scene, bus) => {
   const api = window.pikaraokeConfig.basePath + "/api/reels";
   const storage = "club-reels:" + api;
   let saved = {};
@@ -16,10 +16,13 @@ window.startReels = (root, scene) => {
     document.getElementById("screensaver").style.visibility !== "visible" &&
     !document.getElementById("permissions-modal").classList.contains("is-active");
 
+  let savedText;
   function save() {
     if (!current()) return;
     saved = {positions, active:key(current()), used, remaining};
-    try { localStorage.setItem(storage, JSON.stringify(saved)); } catch {}
+    const value=JSON.stringify(saved);
+    if (value===savedText) return;
+    try { localStorage.setItem(storage,value);savedText=value; } catch {}
   }
   function show(active) {
     const changed = active !== root.classList.contains("rolling");
@@ -65,7 +68,7 @@ window.startReels = (root, scene) => {
       cutting=true;
       film.pause();
       finishWipe=window.clubWipe(root,()=>{
-        revealAt=performance.now()+520;
+        revealAt=performance.now()+(window.clubWipe.duration?.() ?? 1500)*.33;
         cutting=false;
         advance(ended,delay);
       });
@@ -129,8 +132,9 @@ window.startReels = (root, scene) => {
       v.play().catch(() => { if (v === film && visible() && !paused) advance(false,5); });
     } else if (root.classList.contains("rolling")) show(true);
   }
+  let dirty=false;
   async function refresh() {
-    if (loading) return;
+    if (loading) {dirty=true;return;}
     loading = true;
     try {
       const res = await fetch(api,{cache:"no-store",signal:AbortSignal.timeout(4500)});
@@ -149,8 +153,13 @@ window.startReels = (root, scene) => {
       remaining = Math.min(gap,saved.remaining || 0);
     } catch {
       finishWipe?.(); record(); save(); unload(); clips = []; signature = null;
-    } finally { loading = false; }
+    } finally {
+      loading = false;
+      if(dirty) {dirty=false;refresh();}
+    }
   }
+  bus?.on("reels_change",refresh);
+  bus?.on("connect",refresh);
   refresh();
   setInterval(refresh,5000);
   setInterval(tick,80);
@@ -164,7 +173,12 @@ window.startReels = (root, scene) => {
     if (!current()) return;
     if (command === "reel_pause") paused = !paused;
     if (command === "reel_next") { record(); advance(false,0,true); paused = false; }
-    if (command === "reel_full") { full = !full; remaining = 0; paused = false; }
+    if (command === "reel_full") {
+      // If the old section has ended, apply Full to the incoming one.
+      tick();
+      if (cutting) finishWipe?.();
+      full = !full; remaining = 0; paused = false;
+    }
     if (["photos","nature","visitor","next"].includes(command)) {
       finishWipe?.(); record(); unload(); remaining = 10;
     }

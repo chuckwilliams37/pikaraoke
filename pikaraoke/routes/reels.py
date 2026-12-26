@@ -16,7 +16,7 @@ from werkzeug.utils import secure_filename
 
 from pikaraoke.lib import drive_video
 from pikaraoke.lib.auth import public
-from pikaraoke.lib.current_app import get_admin_auth
+from pikaraoke.lib.current_app import get_admin_auth, notify_media_change
 from pikaraoke.lib.get_platform import get_data_directory
 
 reels_bp = Blueprint("reels", __name__, url_prefix="/api/reels")
@@ -183,6 +183,7 @@ def write_playlist(clean):
     with NamedTemporaryFile(mode="w", dir=target.parent, delete=False) as temp:
         json.dump(clean, temp)
     os.replace(temp.name, target)
+    notify_media_change("reels_change")
 
 
 @reels_bp.route("/upload", methods=["POST"])

@@ -34,7 +34,10 @@ window.initPartySelfies = function () {
       const data = await response.json();
       if (current !== generation) return;
       if (!panel.isConnected) return;
-      document.getElementById("phone-guide")?.update?.({gallery:{enabled:data.enabled,protected:data.protected}});
+      document.getElementById("phone-guide")?.update?.({gallery:{
+        enabled:data.enabled,protected:data.protected,watching:data.watching,
+        waiting:data.pending?.length,approved:data.approved?.length,full:data.full
+      }});
       const signature = JSON.stringify(data);
       if (signature === previous) return;
       previous = signature;
@@ -126,6 +129,13 @@ window.initPartySelfies = function () {
       file.disabled = false;
     }
   };
+  let next;
+  function schedule(){
+    clearTimeout(next);
+    next=setTimeout(()=>{if(panel.isConnected) update();},130);
+  }
+  window.onPageSocket("gallery_change",schedule);
+  window.onPageSocket("connect",schedule);
   update();
   const poll = setInterval(() => {
     if (!panel.isConnected) {
