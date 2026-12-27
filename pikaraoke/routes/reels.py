@@ -1,8 +1,10 @@
 """Host-curated, local intermission videos with seekable byte ranges."""
 
+import errno
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -12,6 +14,7 @@ import gevent
 import requests
 from flask import abort, current_app, jsonify, request, send_file
 from flask_smorest import Blueprint
+from werkzeug.exceptions import ClientDisconnected, RequestEntityTooLarge
 from werkzeug.utils import secure_filename
 
 from pikaraoke.lib import drive_video
@@ -38,6 +41,13 @@ def playlist():
         return {"enabled": False, "gap": 10, "clips": []}
 
 
+def file_key(path):
+    stat = path.stat()
+    return hashlib.sha256(
+        f"{path.name}:{stat.st_size}:{stat.st_mtime_ns}".encode()
+    ).hexdigest()
+
+
 def catalog():
     result = {}
     if folder().is_dir():
@@ -49,11 +59,7 @@ def catalog():
                 or not path.is_file()
             ):
                 continue
-            stat = path.stat()
-            key = hashlib.sha256(
-                f"{path.name}:{stat.st_size}:{stat.st_mtime_ns}".encode()
-            ).hexdigest()
-            result[key] = path
+            result[file_key(path)] = path
     return result
 
 
@@ -186,35 +192,85 @@ def write_playlist(clean):
     notify_media_change("reels_change")
 
 
-@reels_bp.route("/upload", methods=["POST"])
-def upload():
-    host()
-    filename = Path(request.args.get("name", ""))
+# Keep the player and remote responsive while a host copies a large movie.
+# The app serves one room in one process. Share the slot with Drive imports.
+UPLOAD_MAX = 2 * 1024**3
+NO_SPACE = "Free up space on the Mac. Leave at least 512 MiB free after uploading."
+TOO_LARGE = "Over 2 GiB. Copy the file into Karaoke Club Videos on the Mac instead."
+BAD_FORMAT = "Use MP4, M4V or WebM. Export other formats as H.264 MP4 first."
+
+
+def _read_chunk(stream, size):
+    with gevent.Timeout(90, TimeoutError()):
+        return stream.read(size)
+
+
+def _receive_upload(filename):
     name = secure_filename(filename.stem) or "Video"
     ext = filename.suffix.lower()
+    total = request.content_length
     if ext not in TYPES:
-        abort(400)
-    header = request.stream.read(12)
+        return jsonify(error=BAD_FORMAT), 400
+    if total is not None and total > UPLOAD_MAX:
+        return jsonify(error=TOO_LARGE), 413
+    directory = folder()
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    free = shutil.disk_usage(directory).free - drive_video.RESERVE
+    if free < (total or 12):
+        return jsonify(error=NO_SPACE), 507
+    stream = request.stream
+    header = _read_chunk(stream, 12)
     valid = (
         header.startswith(b"\x1aE\xdf\xa3")
         if ext == ".webm"
         else header[4:8] == b"ftyp"
     )
-    if not valid:
-        abort(400)
-    directory = folder()
-    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if len(header) != 12 or not valid:
+        return jsonify(error=BAD_FORMAT), 400
     dest = directory / f"{name[:80]}-{uuid4().hex[:8]}{ext}"
+    # A slow disk write must not block the event loop serving the whole party.
+    disk_io = gevent.get_hub().threadpool.apply
     with NamedTemporaryFile(dir=directory, delete=False) as temp:
+        path = Path(temp.name)
         try:
+            received = len(header)
             temp.write(header)
-            while chunk := request.stream.read(512 * 1024):
-                temp.write(chunk)
-            temp.close()
-            os.replace(temp.name, dest)
+            while chunk := _read_chunk(stream, 512 * 1024):
+                received += len(chunk)
+                if received > UPLOAD_MAX:
+                    return jsonify(error=TOO_LARGE), 413
+                if received > free:
+                    return jsonify(error=NO_SPACE), 507
+                disk_io(temp.write, (chunk,))
+            if received == len(header) or (total is not None and received != total):
+                return jsonify(error="Incomplete video. Choose the file again."), 400
+            disk_io(temp.close)
+            os.replace(path, dest)
         finally:
-            Path(temp.name).unlink(missing_ok=True)
-    return jsonify(name=dest.name)
+            path.unlink(missing_ok=True)
+    return jsonify(name=dest.name, key=file_key(dest))
+
+
+@reels_bp.route("/upload", methods=["POST"])
+def upload():
+    host()
+    store = current_app.extensions
+    if store.get("reel_upload") or store.get("drive_video", {}).get("running"):
+        return jsonify(error="A video transfer is already running. Wait for it to finish."), 409
+    store["reel_upload"] = True
+    try:
+        return _receive_upload(Path(request.args.get("name", "")))
+    except RequestEntityTooLarge:
+        return jsonify(error=TOO_LARGE), 413
+    except (TimeoutError, ClientDisconnected):
+        return jsonify(error="Upload interrupted. Keep Home open and choose the file again."), 408
+    except OSError as exc:
+        if exc.errno in (errno.ENOSPC, errno.EDQUOT):
+            return jsonify(error=NO_SPACE), 507
+        current_app.logger.warning("Video upload interrupted (errno %s)", exc.errno)
+        return jsonify(error="Upload failed. Check Wi-Fi and write access to the Mac video folder."), 500
+    finally:
+        store.pop("reel_upload", None)
 
 
 def _import_video(app, link, job):
@@ -269,8 +325,8 @@ def import_video():
     except drive_video.DriveError as exc:
         return jsonify(error=str(exc)), 400
     app = current_app._get_current_object()
-    if app.extensions.get("drive_video", {}).get("running"):
-        return jsonify(error="Another Drive download is in progress."), 409
+    if app.extensions.get("reel_upload") or app.extensions.get("drive_video", {}).get("running"):
+        return jsonify(error="A video transfer is already running. Wait for it to finish."), 409
     data = playlist()
     if len(data["clips"]) >= 100:
         return jsonify(error="Remove a section first. The limit is 100."), 409

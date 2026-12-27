@@ -145,19 +145,79 @@ window.initReelEditor = () => {
     return follow(job);
   });
   get("add").onclick = () => run(() => { add({turn:30,sky:true}); return "Section added. Save when ready."; });
+  function upload(file, position) {
+    const transfer = get("transfer"), progress = get("progress"), cancel = get("cancel");
+    const interrupted = "Connection interrupted. Check the Mac video folder before retrying.";
+    const label = position + " · " + file.name;
+    return new Promise((resolve,reject) => {
+      const xhr = new XMLHttpRequest();
+      let stalled = false, timer;
+      const arm = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => { stalled = true; xhr.abort(); }, 90000);
+      };
+      xhr.open("POST",api+"upload?name="+encodeURIComponent(file.name));
+      xhr.setRequestHeader("X-Club-Reels","1");
+      xhr.responseType = "json";
+      xhr.upload.onprogress = e => {
+        arm();
+        progress.value = Math.min(100,Math.floor(100*e.loaded/file.size));
+        status.textContent = progress.value===100 ? "Saving on the Mac… " + label :
+          "Uploading " + label + " · " + progress.value + "%";
+      };
+      xhr.onerror = () => reject(Error(interrupted));
+      xhr.onabort = () => reject(Error(stalled ? interrupted : "Upload canceled. Check the folder if the transfer was nearly finished."));
+      xhr.onload = () => {
+        if (xhr.status===403) return reject(Error("Sign in as host under Settings → Admin."));
+        if (xhr.status===413) return reject(Error("Over 2 GiB. Copy it to the Mac video folder instead."));
+        if (xhr.status!==200 || !xhr.response?.key)
+          return reject(Error(xhr.response?.error || interrupted));
+        resolve(xhr.response);
+      };
+      xhr.onloadend = () => clearTimeout(timer);
+      cancel.onclick = () => xhr.abort();
+      progress.value = 0;
+      transfer.hidden = false;
+      status.textContent = "Uploading " + label + " · Keep Home open.";
+      status.scrollIntoView?.({block:"nearest"});
+      xhr.send(file);
+      arm();
+    }).finally(() => {
+      cancel.onclick = null;
+      transfer.hidden = true;
+    });
+  }
   get("upload").onchange = e => run(async () => {
     const input = e.target;
-    for (const file of input.files) {
-      status.textContent = "Uploading " + file.name + "…";
-      const result = await request("upload?name="+encodeURIComponent(file.name),
-        {method:"POST",headers,body:file});
-      files = (await request("edit")).files;
-      const id = Object.keys(files).find(k => files[k] === result.name);
-      for (const select of list.querySelectorAll("select")) select.add(new Option(result.name,id));
-      add({file:id,turn:30,sky:true});
+    const batch = Array.from(input.files);
+    let completed = 0;
+    try {
+      if (batch.length + list.childElementCount > 100)
+        throw Error("Choose fewer videos or remove a section first. The limit is 100.");
+      for (const file of batch) {
+        if (!/\.(mp4|m4v|webm)$/i.test(file.name))
+          throw Error(file.name + " needs to be exported as an H.264 MP4 first.");
+        if (file.size <= 12) throw Error("Empty or incomplete video. Check the file on this phone.");
+        if (file.size > 2*1024**3)
+          throw Error(file.name + " is over 2 GiB. Copy it to Karaoke Club Videos on the Mac instead.");
+      }
+      for (const file of batch) {
+        if (!panel.isConnected) return "";
+        const result = await upload(file,(completed+1)+" of "+batch.length);
+        if (!panel.isConnected) return "";
+        files[result.key] = result.name;
+        for (const select of list.querySelectorAll("select")) select.add(new Option(result.name,result.key));
+        add({file:result.key,turn:30,sky:true});
+        completed++;
+      }
+      return "Uploaded. Check your sections and save to share.";
+    } catch (err) {
+      const saved = completed ? completed + " uploaded. Save those sections when ready. " : "";
+      throw Error(saved + err.message);
+    } finally {
+      // Selecting the same file after a failed copy must fire change again.
+      input.value = "";
     }
-    input.value = "";
-    return "Uploaded. Check your sections and save to share.";
   });
   get("save").onclick = () => run(async () => {
     const data = rotation();

@@ -121,6 +121,10 @@
 <details class="box mt-4" id="reel-editor">
   <summary class="has-text-weight-bold"><i class="ph ph-film-strip"></i> Intermission videos</summary>
   <p role="status" class="my-3" data-reel="status"></p>
+  <div data-reel="transfer" class="mb-3" hidden>
+    <progress class="progress is-link is-small mb-2" data-reel="progress" value="0" max="100" aria-label="Video upload"></progress>
+    <button type="button" class="button" data-reel="cancel"><i class="ph ph-x-circle mr-2"></i>Cancel upload</button>
+  </div>
   <fieldset data-reel="controls" hidden>
     <div class="box p-3 mb-3">
       <label class="has-text-weight-bold">Google Drive video
@@ -133,7 +137,7 @@
       </button>
       <p class="is-size-7 mt-2">Adds a 30-second turn to your saved rotation. If playback is on, the whole file becomes available on the karaoke network.</p>
     </div>
-    <p>Upload MP4 or WebM files up to 2 GiB each, or copy them on the server to <strong data-reel="folder"></strong> and refresh Home.</p>
+    <p>Upload MP4, M4V or WebM up to 2 GiB each. Keep Home open until it finishes. For large videos, copy the file to <strong data-reel="folder"></strong> and refresh Home.</p>
     <input class="my-3" type="file" aria-label="Upload videos" multiple accept=".mp4,.m4v,.webm" data-reel="upload">
     <p class="mb-3">Playback is muted. Anyone on the karaoke network can access each enabled file in full, including audio and unused sections. Only share with permission.</p>
     <label><input type="checkbox" data-reel="enabled"> Play videos between songs</label>

@@ -133,7 +133,7 @@ window.initPartyGuide = () => {
       if(draft) item("sparkle","Review your script","Edit lobby jokes and song suggestions. After a performance or vote, add approved selfies, prize lines and an optional recap.",
         "emcee-draft",labels("#emcee-draft button"));
     }
-    item("film-strip","Intermission videos","Upload from this phone or paste a Google Drive link. Add, reorder or remove sections. Set start, stop, time per turn and scene gaps.",
+    item("film-strip","Intermission videos","Upload MP4, M4V or WebM up to 2 GiB each. Keep Home open for progress or Cancel upload. You can also paste a Google Drive link, reorder sections and set start, stop, time per turn and scene gaps.",
       "reel-editor",["Background","Sky theater","Full screen","Play videos between songs","Save rotation"]);
   }
 

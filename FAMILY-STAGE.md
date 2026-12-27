@@ -197,6 +197,12 @@ Developers can run `npm ci` and `npm run build:stage` to rebuild the offline bun
 4. Choose **Sky theater** for a floating screen, full screen for an unobstructed view, or neither for a background. Set the gap to zero with multiple sections to see the club crest sweep between turns while idle. Add more sections, order them with Earlier and Later, and set the time for normal scenes between turns (zero for continuous videos). Check **Play videos between songs** and tap **Save rotation**. Allow about five seconds for the TV to update. Keep the overlay enabled. Set the screensaver timeout to zero for uninterrupted lobby playback.
 5. Use **TV remote** to skip to the next video, pause/resume the rotation or switch the current turn between full screen and background. Guests get these controls when the host shares the remote. To stop sharing, uncheck **Play videos between songs** and save.
 
+### If a phone upload stops
+
+Keep Home open and the phone awake. Progress shows the bytes sent. Wait for the Mac to confirm the save. **Cancel upload** stops the current transfer and the remaining files in that batch. Previously completed sections can still be saved. There is one video transfer at a time, including Drive imports. Phone uploads check for 512 MiB of free space beyond the video size. An interrupted transfer can be retried by selecting the same file again.
+
+If the connection dropped near the end, check **Karaoke Club Videos** on the Mac before retrying. A completed file can be added with **Add section** after refreshing Home. Save any other rotation edits before refreshing. For a long video, copying an H.264 MP4 directly to this folder also avoids competing with guest phones for Wi-Fi. An iPhone MOV needs to be exported as a compatible video. Changing its filename alone will not convert it.
+
 ### Drive imports
 
 The server downloads one video at a time, checks the file with FFprobe and adds a 30-second background turn. You can leave the phone page and reopen it to check progress. Keep the Mac awake and the app running. If **Play videos between songs** is already on, the video joins the rotation automatically. Otherwise, enable playback and save when ready. Disable playback before importing if you want to edit the timing first.

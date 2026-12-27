@@ -54,3 +54,58 @@ def test_reels(tmp_path, monkeypatch):
     assert save().status_code == 200
     assert guest.get(media).status_code == 404
     assert not guest.get(api).json["clips"]
+
+
+def test_reel_upload_failures_are_retryable_and_leave_no_partial_file(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from pikaraoke.routes import reels
+
+    folder = tmp_path / "videos"
+    monkeypatch.setenv("PIKARAOKE_VIDEOS", str(folder))
+    monkeypatch.setenv("PIKARAOKE_DATA_DIR", str(tmp_path))
+    app = Flask(__name__)
+    app.secret_key = "test"
+    app.config["ADMIN_AUTH"] = StubAdminAuth(False)
+    app.register_blueprint(reels_bp)
+    install_auth_gate(app)
+    host = app.test_client()
+    with host.session_transaction() as session:
+        session["admin"] = app.config["ADMIN_AUTH"].session_token
+    data = b"1234ftypisom" + b"data" * 150000
+
+    def upload(filename="video.mp4"):
+        return host.post("/api/reels/upload?name=" + filename, data=data, headers={"X-Club-Reels": "1"})
+
+    assert upload("video.mov").status_code == 400
+    with monkeypatch.context() as m:
+        m.setattr(reels, "UPLOAD_MAX", 32)
+        assert upload().status_code == 413
+    with monkeypatch.context() as m:
+        m.setattr(reels.shutil, "disk_usage", lambda path: SimpleNamespace(free=128))
+        assert upload().status_code == 507
+    assert not list(folder.iterdir())
+    app.extensions["drive_video"] = {"running": True}
+    assert upload().status_code == 409
+    app.extensions.pop("drive_video")
+    app.extensions["reel_upload"] = True
+    assert upload().status_code == 409
+    assert app.extensions.pop("reel_upload")
+
+    def interrupt(stream, size):
+        if stream.tell() > 12:
+            raise TimeoutError()
+        return stream.read(size)
+
+    with monkeypatch.context() as m:
+        m.setattr(reels, "_read_chunk", interrupt)
+        assert upload().status_code == 408
+        assert not list(folder.iterdir())
+        assert "reel_upload" not in app.extensions
+
+    saved = upload()
+    assert saved.status_code == 200
+    result = saved.get_json()
+    assert (folder / result["name"]).read_bytes() == data
+    assert reels.catalog() == {result["key"]: folder / result["name"]}
+    assert not reels.playlist()["enabled"]

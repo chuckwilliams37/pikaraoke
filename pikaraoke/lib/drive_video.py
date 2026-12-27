@@ -12,6 +12,7 @@ from time import monotonic
 from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
+import gevent
 import requests
 from werkzeug.http import parse_options_header
 from werkzeug.utils import secure_filename
@@ -215,6 +216,8 @@ def download(link, directory, job):
                 raise DriveError("Free up space on the Mac before importing.")
             job.update(total=total, received=0)
             deadline = monotonic() + 7200
+            # Large writes can otherwise block all phones on the same server.
+            disk_io = gevent.get_hub().threadpool.apply
             with NamedTemporaryFile(dir=directory, delete=False) as temp:
                 path = Path(temp.name)
                 try:
@@ -227,8 +230,8 @@ def download(link, directory, job):
                             raise DriveError(
                                 "Import exceeded the disk, size or two-hour limit."
                             )
-                        temp.write(chunk)
-                    temp.close()
+                        disk_io(temp.write, (chunk,))
+                    disk_io(temp.close)
                     if total and total != job["received"]:
                         raise DriveError("Incomplete download. Try again.")
                     suffix = check_video(path)
