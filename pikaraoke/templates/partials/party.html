@@ -1,5 +1,5 @@
 <details class="box mt-4" id="party-ready" hidden>
-  <summary><i class="ph ph-list-checks" aria-hidden="true"></i> Party readiness <small></small></summary>
+  <summary><i class="ph ph-list-checks" aria-hidden="true"></i> Party readiness <small></small><small data-video-summary></small></summary>
   <div class="ready-switches">
     <button id="hold-next-song" type="button" data-break></button>
     <p></p>
@@ -7,6 +7,7 @@
     <p></p>
   </div>
   <small role="status"></small>
+  {% if admin %}<div data-incoming class="reel-incoming" hidden></div>{% endif %}
   <div class="ready-list"></div>
   <div class="ready-actions">
     <button type="button" data-go="aux-check"><i class="ph ph-speaker-high"></i> AUX sound check</button>
@@ -97,15 +98,37 @@
   <div data-part="contest"></div>
 </details>
 <script>window.initBackstage();</script>
-{% if admin %}
-<details class="box mt-4" id="reel-editor">
-  <summary class="has-text-weight-bold"><i class="ph ph-film-strip"></i> Intermission videos</summary>
+<details class="box mt-4 reel-panel" {% if admin %}id="reel-editor"{% else %}id="guest-videos" hidden{% endif %}>
+  <summary class="has-text-weight-bold"><i class="ph ph-film-strip"></i> {{ "Intermission videos" if admin else "Share a video" }}<small data-reel="indicator"></small></summary>
+  {% if admin %}
+  <section data-reel="gate" class="reel-gate" hidden>
+    <h3><i class="ph ph-users-three"></i> Guest uploads</h3>
+    <p class="reel-note" data-reel="gate-note"></p>
+    <button class="button is-fullwidth" type="button" data-reel="switch"></button>
+    <p class="reel-note" data-reel="storage"></p>
+    <p role="status" data-reel="gate-status"></p>
+  </section>
+  <div data-incoming class="reel-incoming" hidden></div>
+  {% else %}
+  <p class="reel-note">Ask everyone in the video first. The host reviews a silent copy on the Mac. If approved and shared, the whole silent video is available on this network.</p>
+  <fieldset data-reel="controls">
+    <label class="button is-fullwidth"><i class="ph ph-video-camera mr-2"></i> Choose videos
+      <input class="is-sr-only" type="file" aria-label="Choose videos" multiple accept=".mp4,.m4v,.mov,.webm,video/mp4,video/quicktime,video/webm" data-reel="upload">
+    </label>
+    <p class="reel-note">MP4, MOV, M4V or WebM · up to 2 GiB each. Keep Home open and your phone awake.</p>
+    <p data-reel="selection" class="mb-2"></p>
+    <button class="button is-primary is-fullwidth" type="button" data-reel="send" disabled><i class="ph ph-paper-plane-tilt mr-2"></i> Send for review</button>
+  </fieldset>
+  <p data-reel="saved" hidden></p>
+  {% endif %}
   <p role="status" class="my-3" data-reel="status"></p>
-  <div data-reel="batch" class="reel-batch"></div>
   <div data-reel="transfer" class="mb-3" hidden>
     <progress class="progress is-link is-small mb-2" data-reel="progress" value="0" max="100" aria-label="Video upload"></progress>
+    <p class="mb-2" data-reel="bytes"></p>
     <button type="button" class="button" data-reel="cancel"><i class="ph ph-x-circle mr-2"></i>Cancel upload</button>
   </div>
+  <div data-reel="batch" class="reel-batch"></div>
+  {% if admin %}
   <fieldset data-reel="controls" hidden>
     <section class="reel-inbox">
       <div class="reel-heading">
@@ -129,6 +152,7 @@
       </div>
       <p class="reel-note">MP4, M4V or WebM, up to 2 GiB each. Keep Home open. This phone sends one at a time.</p>
       <button class="button is-fullwidth mb-2" type="button" hidden data-reel="jump">Go to TV rotation <i class="ph ph-arrow-down ml-2"></i></button>
+      <div data-reel="pending"></div>
       <div data-reel="review"></div>
       <details data-reel="aside" class="mt-3" hidden>
         <summary>Set aside <span data-reel="aside-count"></span></summary>
@@ -150,6 +174,6 @@
       <p>Copy videos to <strong data-reel="folder"></strong>, then refresh the review list.</p>
     </details>
   </fieldset>
+  {% endif %}
 </details>
 <script>window.initReelEditor();</script>
-{% endif %}

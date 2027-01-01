@@ -47,6 +47,8 @@ EXPECTED_PUBLIC_ENDPOINTS = {
     "party.stage",
     "reels.stage",
     "reels.media",
+    "reels.guest_status",
+    "reels.submit",
     "selfies.gallery",
     "selfies.photo",
     "selfies.submit",

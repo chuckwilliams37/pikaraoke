@@ -141,7 +141,7 @@ window.initPartyGuide = () => {
       "reel-editor",["Preview","Approve","Set aside","Restore","Start and stop","Time per turn","Scene gaps","Sky theater","Full screen","Play videos between songs","Save rotation"]);
   }
 
-  let np, party, gallery, signature, geek, watch=false, draft=false, offline=false;
+  let np, party, gallery, videos, signature, geek, watch=false, draft=false, offline=false;
   panel.update = data => {
     if (data.np) np=data.np;
     if ("geek" in data) geek=data.geek;
@@ -149,11 +149,12 @@ window.initPartyGuide = () => {
     if ("offline" in data) offline=data.offline;
     if ("draft" in data) draft=data.draft;
     if ("party" in data) party=data.party;
+    if ("videos" in data) videos=data.videos;
     if ("gallery" in data) gallery=data.gallery;
     const name=getUserCookie();
     const song=np?.now_playing, next=np?.next_user;
     const state=JSON.stringify([geek,name,song,np?.playback_id,np?.now_playing_user,np?.up_next,next,
-      np?.now_loading,np?.is_paused,np?.autoplay,np?.party_break,np?.next_after,np?.next_after_user,party,gallery,watch,draft,offline,
+      np?.now_loading,np?.is_paused,np?.autoplay,np?.party_break,np?.next_after,np?.next_after_user,party,gallery,videos,watch,draft,offline,
       draft && labels("#emcee-draft button")]);
     if (signature===state) return;
     signature=state;
@@ -217,6 +218,17 @@ window.initPartyGuide = () => {
       remote(party,song);
       backstage(party,name,draft);
     } else item("wifi-high","Checking party controls…","Availability updates automatically.");
+    if(videos && !isAdmin) {
+      if(videos.enabled) item("video-camera","Share a video","Ask everyone in it first. Choose videos and tap Send for review. Keep Home open to see progress. The host reviews a silent copy before sharing.",
+        "guest-videos",["Upload","Cancel upload","Retry","MP4","MOV","M4V","WebM"]);
+      else item("lock","Guest video uploads closed","Ask the host to open guest uploads in Intermission videos.");
+    }
+    if(videos && isAdmin && gallery?.protected) {
+      item("users-three","Guest videos · "+videos.waiting+" waiting",
+        videos.enabled ? "Guests can send silent copies. Close guest uploads to stop unfinished transfers. Review each video privately." :
+          "Open guest uploads for 4 hours. Watch progress here or in Party readiness. Review a silent copy before sharing.",
+        "reel-editor",["Preview","Approve","Delete","Save rotation"]);
+    }
     if(gallery?.enabled && !gallery.full) item("camera","Share a selfie","Ask everyone in the shot first. Choose a photo, preview it and tap Send for review.","selfie-panel");
     if(gallery?.protected) {
       if(!gallery.enabled) item("camera","Open selfie uploads","Allow guest submissions for four hours. Review photos before showing them on TV.","selfie-panel");

@@ -102,6 +102,12 @@ The installer creates `~/Karaoke Club Videos`. Copy a downloaded Google Drive vi
 
 Open **Home → Intermission videos** as a signed-in host. Choose **Add videos** or **Drive link**. Use **Refresh** to see new arrivals from another phone. Preview a video, then choose **Approve** to add a section to your draft or **Set aside** to keep the file off TV. Select **Play videos between songs** and **Save rotation** to publish the draft. Anyone on the karaoke network can then fetch the whole saved file. **Club Orbit** is an included sample you can preview right away.
 
+### Let guests send videos
+
+On the host phone choose **Home → Intermission videos → Open guest uploads for 4 hours**. Guests use **Home → Share a video → Choose videos → Send for review** without signing in. Leave Home open until a receipt appears. The Mac uses the existing FFmpeg tools to make a silent copy. A guest can send iPhone MOV files directly. For reliable playback across devices, use H.264 MP4.
+
+Check **Party readiness** for live upload progress. **Intermission videos** shows each new silent copy with its receipt code. Choose **Preview**, then **Delete** or **Approve**. Enable playback and **Save rotation** to share the whole silent copy. Closing uploads keeps completed copies private until you review them. See [guest video uploads](../FAMILY-STAGE.md#guest-video-uploads) for storage limits and privacy details.
+
 ## Local library search
 
 Both search paths update small additions, removals, renames and rescans incrementally. On Apple Silicon with macOS 15+ and Xcode Command Line Tools, the installer tries to build a local [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) helper. Without a matching compiler on PATH it downloads a checksum-verified compiler archive of about 125 MiB to `~/Library/Caches/Karaoke Club`. The build and a test query run before the helper becomes available. Installation continues with Python if any of these steps fail.

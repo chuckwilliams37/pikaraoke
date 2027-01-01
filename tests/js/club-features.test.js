@@ -48,6 +48,11 @@ it("updates phone guidance when control, queue, voting and photo access change",
   expect(guide.querySelector("img")).toBeNull();
   expect(guide.textContent).toContain("Air guitar live");
   expect(guide.textContent).toContain("Share a selfie");
+  guide.update({videos:{enabled:true}});
+  expect(guide.textContent).toContain("Share a video");
+  guide.update({videos:{enabled:false}});
+  expect(guide.textContent).not.toContain("Share a video");
+  expect(guide.textContent).toContain("Guest video uploads closed");
   guide.update({np:{now_playing:"Test",now_playing_user:"Kay"},party,gallery:{enabled:false}});
   expect(guide.textContent).toContain("Your playback controls");
   expect(guide.textContent).not.toContain("Share a selfie");

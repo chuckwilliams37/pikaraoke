@@ -108,3 +108,51 @@ it("keeps the next file moving and retries just the failure without publishing",
   expect(get("list").children.length).toBe(0);
   expect(fetch).toHaveBeenCalledTimes(1);
 });
+
+it("stages guest choices, reports real progress and waits for confirmation before showing a receipt",async()=>{
+  vi.stubGlobal("pikaraokeConfig",{basePath:"/club"});
+  const pages=new AbortController();
+  vi.stubGlobal("pageSignal",()=>pages.signal);
+  vi.stubGlobal("onPageSocket",vi.fn());
+  vi.stubGlobal("fetch",vi.fn(async()=>({ok:true,json:async()=>({enabled:true})})));
+  const calls=[];
+  vi.stubGlobal("XMLHttpRequest",class {
+    upload={};
+    open(method,url){this.url=url;}
+    setRequestHeader(){}
+    send(){calls.push(this);}
+    abort(){this.onabort();this.onloadend();}
+  });
+  document.body.innerHTML='<details id="guest-videos" hidden>'+
+    ["status","saved","controls","indicator","transfer","progress","bytes","cancel","upload","batch","send","selection"]
+      .map(key=>'<div data-reel="'+key+'"></div>').join("")+"</details>";
+  const get=name=>document.querySelector('[data-reel="'+name+'"]');
+  window.initReelEditor();
+  await vi.waitFor(()=>expect(document.querySelector("#guest-videos").hidden).toBe(false));
+  const input=get("upload");
+  input.files=["private family name.MOV","two.mp4"].map(name=>({name,size:2**20}));
+  input.onchange({target:input});
+  expect(calls.length).toBe(0);
+  expect(get("selection").textContent).toContain("private family name.MOV");
+  const done=get("send").onclick();
+  expect(calls).toHaveLength(1);
+  expect(calls[0].url).toBe("/club/api/reels/submit?format=mov");
+  calls[0].upload.onprogress({loaded:2**19});
+  expect(get("indicator").textContent).toContain("1 of 2 · 50%");
+  expect(get("bytes").textContent).toContain("512 KiB of 1.0 MiB");
+  calls[0].upload.onprogress({loaded:2**20});
+  expect(get("status").textContent).toContain("Making a silent copy");
+  expect(get("batch").textContent).not.toContain("In review");
+  Object.assign(calls[0],{status:201,response:{submitted:true,receipt:"ab12ef"}});
+  calls[0].onload();
+  calls[0].onloadend();
+  await vi.waitFor(()=>expect(calls).toHaveLength(2));
+  expect(get("batch").textContent).toContain("In review · AB12EF");
+  expect(get("indicator").textContent).toContain("2 of 2");
+  get("cancel").click();
+  await done;
+  expect(get("transfer").hidden).toBe(true);
+  expect(get("batch").textContent).toContain("Retry");
+  expect(fetch).toHaveBeenCalledTimes(1);
+  pages.abort();
+});

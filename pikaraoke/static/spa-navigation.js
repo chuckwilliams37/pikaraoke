@@ -508,6 +508,10 @@
             return;
         }
 
+        if (addToHistory && document.querySelector('.reel-panel[data-uploading]') &&
+            !window.confirm('Leave Home and interrupt your video upload?')) {
+            return;
+        }
         isNavigating = true;
 
         // Close hamburger menu if open

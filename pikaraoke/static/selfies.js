@@ -113,19 +113,45 @@ window.initPartySelfies = function () {
     }
   };
 
+  const progress = find("progress");
+  function uploadPhoto() {
+    return new Promise((resolve,reject)=>{
+      const xhr = new XMLHttpRequest();
+      const signal = window.pageSignal();
+      const abort = ()=>xhr.abort();
+      xhr.open("POST",api+"/submit");
+      xhr.setRequestHeader("X-Party-Photo","1");
+      xhr.timeout = 90000;
+      progress.hidden = false;
+      progress.value = 0;
+      status.textContent = "Sending photo…";
+      xhr.upload.onprogress = e=>{
+        if (!e.lengthComputable || !e.total) return;
+        progress.value = Math.floor(100*e.loaded/e.total);
+        status.textContent = progress.value===100 ? "Saving photo…" : "Sending photo · "+progress.value+"%";
+      };
+      xhr.onerror = xhr.onabort = xhr.ontimeout = ()=>reject(Error("Upload interrupted. Check Wi-Fi and try again."));
+      xhr.onload = ()=>resolve(xhr.status);
+      signal.addEventListener("abort",abort,{once:true});
+      xhr.onloadend = ()=>signal.removeEventListener("abort",abort);
+      xhr.send(jpeg);
+    });
+  }
+
   send.onclick = async () => {
     send.disabled = file.disabled = true;
     try {
-      const response = await fetch(api + "/submit", {method: "POST", headers, body: jpeg});
-      if (response.status === 409) throw Error("Gallery full. Ask the host to make space.");
-      if (!response.ok) throw Error("Photo not accepted. Check with the host.");
+      const code = await uploadPhoto();
+      if (code === 409) throw Error("Gallery full. Ask the host to make space.");
+      if (code !== 201) throw Error("Photo not accepted. Check with the host.");
       reset();
       status.textContent = "Sent! The host gets the first look.";
       update();
     } catch (error) {
       status.textContent = error.message;
-      send.disabled = false;
+      send.disabled = !jpeg;
     } finally {
+      progress.hidden = true;
       file.disabled = false;
     }
   };

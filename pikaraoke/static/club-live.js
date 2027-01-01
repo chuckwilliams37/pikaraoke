@@ -152,7 +152,6 @@ window.ClubLive = (() => {
           r.screens + " visible players. Close extras to avoid echoes." : "One local Club player connected.",
         r.local !== 1 || r.screens > 1);
       if (r.search) row("magnifying-glass", "Library search · " + r.search,
-        r.uploading ? r.uploading + " of 3 phone transfers active." :
           r.search === "Blood ready" ? "Starts on the first song search." :
           "Search stays available even when the native helper is offline.");
       row("music-notes", r.songs.toLocaleString() + " songs indexed · " + r.queue + " queued",

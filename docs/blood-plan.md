@@ -22,7 +22,7 @@ export PYTHONPATH=.
 PIKARAOKE_BLOOD_SEARCH="$out/club-search" .venv/bin/python scripts/bench_party_load.py
 ```
 
-Set `CLUB_TEST_COLD=1` to make the first search build the index during uploads. The fixture deliberately interrupts an HTTP request, so one interruption warning is expected.
+Set `CLUB_TEST_GUESTS=1` to use three anonymous uploaders while a signed-in host checks progress. This mode also requires FFprobe. Set `CLUB_TEST_COLD=1` to make the first search build the index during uploads. The fixture deliberately interrupts an HTTP request, so one interruption warning is expected.
 
 ## Results on Linux
 
@@ -38,3 +38,17 @@ Set `CLUB_TEST_COLD=1` to make the first search build the index during uploads. 
 Each row is one rehearsal. Every measured command overlapped all three transfers. The timings cover the HTTP acknowledgment. The TV event counts are a separate check. In an earlier cold trial, bulk index work blocked a control for 993 ms. After moving this work off the request loop, the first retest peaked at 121 ms. The data do not isolate the cause of any previous outage.
 
 The 390- and 320-pixel phone layouts were exercised in Chromium, including a three-file batch, private preview, setting aside and restoring a clip, approval and saving exactly one clip. On the actual Mac, repeat with the TV visible, a real song playing, larger files, independent phones, Wi-Fi disconnect and reconnect. Network congestion, disk exhaustion, real-time media playback, Apple hardware and the full 2 GiB limit are outside these measurements.
+
+## Guest upload rehearsal
+
+With both flags enabled, three guest clients submitted six clips per run to the private inbox. Twelve other simulated phones issued 240 control requests and 80 searches. Every control overlapped an upload. The Socket.IO receiver got all 240 expected commands in every run. The script also tests an interrupted host transfer and a successful retry.
+
+| Cold search engine | Median | p95 | Slowest | Controls during all three transfers |
+| --- | ---: | ---: | ---: | ---: |
+| Blood, initial run | 5.86 ms | 43.91 ms | 207.13 ms | 240/240 |
+| Python fallback | 10.97 ms | 44.42 ms | 134.29 ms | 235/240 |
+| Blood, repeat | 6.48 ms | 45.18 ms | 217.80 ms | 240/240 |
+
+These are HTTP timing measurements on Linux loopback with simulated playback. The numbers do not predict a particular Mac or Wi-Fi network.
+
+A separate Chromium test used two phone sessions and a throttled upload. It checked guest progress, host progress, receipt codes, private preview, deletion, access before and after saving, a host closing uploads mid-transfer and a separate selfie submission. A media test checked that the resulting copy contained one video stream and omitted the audio, title and location tags.

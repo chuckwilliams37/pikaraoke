@@ -210,11 +210,25 @@ Developers can run `npm ci` and `npm run build:stage` to rebuild the offline bun
 4. Choose **Sky theater** for a floating screen, full screen for an unobstructed view, or neither for a background. Set the gap to zero with multiple sections to see the club crest sweep between turns while idle. Add more sections, order them with Earlier and Later, and set the time for normal scenes between turns (zero for continuous videos). Check **Play videos between songs** and tap **Save rotation**. Allow about five seconds for the TV to update. Keep the overlay enabled. Set the screensaver timeout to zero for uninterrupted lobby playback.
 5. Use **Remote → Intermission video** to skip to the next video, pause/resume the rotation or switch the current turn between full screen and background. Guests get these controls when the host shares the remote. To stop sharing, uncheck **Play videos between songs** and save.
 
+### Guest video uploads
+
+The host opens video uploads separately from **Party selfies**. The switch starts off. It works without Backstage and with the remote locked.
+
+1. Sign in on the host phone. Choose **Home → Intermission videos → Open guest uploads for 4 hours**. Anyone who can reach the server can submit during this window. Use a trusted network.
+2. On a guest phone, choose **Home → Share a video → Choose videos**. Check the filenames and sizes, then tap **Send for review**. No sign-in or singer name is needed. Ask everyone in the video first. Each phone sends one file at a time. Keep the page open and the phone awake.
+3. A progress bar shows the file number, bytes and percentage sent. At 100% the Mac still has to prepare the silent copy. Wait for **In review** and the six-character receipt. Give that code to the host to identify your clip. Guests cannot browse pending videos or other phones’ progress.
+4. The host sees incoming transfers in **Party readiness** and **Intermission videos**. New submissions appear automatically above the other videos without overwriting section edits. Tap **Preview** to watch privately. Choose **Delete** to permanently discard a pending copy, or **Approve** to add it to the draft. Select **Play videos between songs** and **Save rotation** to share it.
+5. **Close guest uploads** stops new and unfinished submissions. The window also closes after four hours, a session change or a server restart. Completed submissions stay on the Mac in the video folder’s hidden `.guest-review` directory until approved and saved or deleted. Saving moves approved copies into the regular video folder. Remove all sections and save to take a shared video off the network.
+
+The Mac receives the original file temporarily. It uses FFprobe and FFmpeg to keep only the main video stream, discard audio and standard metadata and assign a random filename. An enabled rotation makes the **entire silent copy** accessible to the network. The start and stop controls only affect TV playback. Keep the folder separate from your song library and cloud sync. Files added through the signed-in host uploader or Drive still retain their original audio.
+
+Guest submissions support H.264 and HEVC in MP4, M4V and MOV, and VP8 or VP9 in WebM. HEVC playback depends on the phone and TV browser. Use H.264 MP4 for the widest compatibility. Each file can be up to 2 GiB. The guest inbox has space for 24 pending videos or 4 GiB, including space reserved for incoming copies. Leave room on disk for both the temporary original and the silent copy.
+
 ### If a phone upload stops
 
-Keep Home open and the phone awake until the server confirms the save. Each phone sends one file at a time. Up to three signed-in host phones can upload together. A fourth must retry after a slot opens. The app reserves room for the remaining data and leaves 512 MiB free. A Drive download uses the transfer slots exclusively.
+Keep Home open and the phone awake until the server confirms the save. Each phone sends one file at a time. Up to three phones can upload together across hosts and guests. A fourth must retry after a slot opens. The app reserves room for the remaining data and leaves 512 MiB free. A Drive download uses the transfer slots exclusively.
 
-One failed file does not stop the batch. **Retry** resends just that file. **Clear** drops the failed row. **Cancel upload** stops the active file and pauses the remaining selections for individual retry. Completed videos stay in review. If the connection dropped just before the save finished, use **Refresh** to check for a completed copy before retrying. Save any draft edits first. If Wi-Fi is busy, copy long videos to the Mac folder directly. Export iPhone MOV videos as H.264 MP4 first.
+One failed file does not stop the batch. **Retry** resends just that file. **Clear** drops the failed row. **Cancel upload** stops the active file and pauses the remaining selections for individual retry. Completed videos stay in review. If the connection dropped just before the save finished, use **Refresh** to check for a completed copy before retrying. Save any draft edits first. If Wi-Fi is busy, copy long videos to the Mac folder directly. For the signed-in host uploader, export iPhone MOV videos as H.264 MP4 first. Guests can send MOV directly. If a guest loses the connection near the end, check with the host before retrying.
 
 ### Drive imports
 

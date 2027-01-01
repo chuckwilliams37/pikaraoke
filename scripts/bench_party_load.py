@@ -119,6 +119,18 @@ def exercise(url, cookies, folder, movie):
     reels = url + "/api/reels/"
     dest = reels + "upload?name=sample.mp4"
     assert guests[0].post(dest, data=b"denied", headers=UPLOADED).status_code == 403
+    guest_uploads = bool(os.getenv("CLUB_TEST_GUESTS"))
+    senders = hosts[:3]
+    if guest_uploads:
+        assert (
+            hosts[-1]
+            .post(
+                reels + "guests", headers=UPLOADED, json={"action": "open"}, timeout=3
+            )
+            .json()["enabled"]
+        )
+        senders = [client(f"Uploader{i}") for i in range(3)]
+        assert senders[0].get(reels + "guests", timeout=3).json() == {"enabled": True}
     events = []
     tv = socketio.Client(reconnection=False)
     tv.on("family_remote", lambda cmd: events.append(cmd))
@@ -166,13 +178,19 @@ def exercise(url, cookies, folder, movie):
     def batch(phone):
         saved = []
         for _ in range(2):
-            r = phone.post(dest, headers=UPLOADED, data=Stream(), timeout=20)
-            assert r.status_code == 200, (r.status_code, r.text[:200])
+            target = reels + "submit?format=mp4" if guest_uploads else dest
+            r = phone.post(target, headers=UPLOADED, data=Stream(), timeout=20)
+            assert r.status_code == (201 if guest_uploads else 200), (
+                r.status_code,
+                r.text[:200],
+            )
+            if guest_uploads:
+                assert set(r.json()) == {"submitted", "receipt"}
             saved.append(r.json())
         return saved
 
     with ThreadPoolExecutor(max_workers=PHONES + 3) as pool:
-        jobs = [pool.submit(batch, c) for c in hosts[:3]]
+        jobs = [pool.submit(batch, c) for c in senders]
         for _ in range(150):
             status = hosts[-1].get(reels + "edit", timeout=3)
             if status.headers["X-Test-Active"] == "3":
@@ -183,7 +201,14 @@ def exercise(url, cookies, folder, movie):
         assert (
             hosts[-1].post(dest, headers=UPLOADED, data=movie[:32]).status_code == 409
         )
+        progress = []
         for i in range(20):
+            if i % 4 == 0:
+                snapshot = hosts[-1].get(reels + "guests", timeout=3).json()
+                for j in snapshot["transfers"]:
+                    assert j["guest"] == guest_uploads
+                    assert j["total"] == len(movie)
+                    progress.append(j["received"])
             tasks = [pool.submit(control, j, i) for j in range(PHONES)]
             for t in tasks:
                 t.result()
@@ -206,6 +231,15 @@ def exercise(url, cookies, folder, movie):
     tv.disconnect()
     assert Counter(events) == Counter(expected), (Counter(events), Counter(expected))
     assert max(in_flight) == 3 and len(saved) == 6
+    assert any(0 < n < len(movie) for n in progress)
+    if guest_uploads:
+        inbox = hosts[-1].get(reels + "guests", timeout=3).json()["pending"]
+        assert len(inbox) == 6
+        assert {v[6:12] for v in inbox.values()} == {r["receipt"] for r in saved}
+        assert len(list((folder / ".guest-review").iterdir())) == len(inbox)
+        assert not hosts[-1].get(reels + "edit", timeout=3).json()["files"]
+        assert not guests[0].get(reels.rstrip("/"), timeout=3).json()["clips"]
+        saved = [{"name": ".guest-review/" + v, "key": k} for k, v in inbox.items()]
     if os.getenv("PIKARAOKE_BLOOD_SEARCH") not in (None, "", "off"):
         assert engines == {"Blood"}, engines
 
@@ -225,8 +259,8 @@ def exercise(url, cookies, folder, movie):
     retry = hosts[0].post(dest, headers=UPLOADED, data=movie, timeout=15)
     assert retry.status_code == 200
     saved.append(retry.json())
-    assert len(list(folder.iterdir())) == len(saved)
-    for item in saved:
+    assert len(list(folder.iterdir())) == (2 if guest_uploads else len(saved))
+    for item in saved[-1:] if guest_uploads else saved:
         assert (
             hashlib.sha256((folder / item["name"]).read_bytes()).digest()
             == hashlib.sha256(movie).digest()
@@ -235,9 +269,12 @@ def exercise(url, cookies, folder, movie):
     assert guests[0].get(reels + "media/" + key).status_code == 404
     assert guests[0].get(reels + "preview/" + key).status_code == 403
     peek = hosts[0].get(reels + "preview/" + key, headers={"Range": "bytes=0-63"})
-    assert peek.status_code == 206 and peek.content == movie[:64]
+    assert peek.status_code == 206 and peek.content[4:8] == b"ftyp"
+    if not guest_uploads:
+        assert peek.content == movie[:64]
     assert len(durations) == 240
     return {
+        "guest_uploads": guest_uploads,
         "engine": sorted(engines),
         "phones": PHONES,
         "controls": len(events),

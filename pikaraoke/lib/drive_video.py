@@ -155,7 +155,7 @@ def private_video(session, ident, key):
     ), details["name"]
 
 
-def check_video(path):
+def video_codec(path):
     result = subprocess.run(
         [
             "ffprobe",
@@ -183,9 +183,13 @@ def check_video(path):
     streams = details.get("streams")
     if not streams or float(details.get("format", {}).get("duration", 0)) <= 0:
         raise DriveError(BAD_VIDEO)
+    return streams[0]["codec_name"]
+
+
+def check_video(path):
+    codec = video_codec(path)
     with path.open("rb") as fp:
         header = fp.read(12)
-    codec = streams[0]["codec_name"]
     if header[4:8] == b"ftyp" and codec == "h264":
         return ".mp4"
     if header.startswith(b"\x1aE\xdf\xa3") and codec in ("vp8", "vp9"):
