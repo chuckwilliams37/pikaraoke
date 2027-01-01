@@ -1,13 +1,15 @@
-# Chuck & Deborah’s Karaoke Club
+# Chuck & Deborah’s Karaoke Club · Family Stage party guide
 
-[Install or update on a Mac with an existing library](mac/README.md)
+[Install or update on any platform](docs/README.md) · [Mac migration](mac/README.md) · [What’s in Alpha 1](docs/alpha.md)
+
+**Start here.** Sign in under **Menu → Settings → Admin** on the host phone. Go to **Home → Party readiness**, then open **What can I do now?** on a guest phone to see the controls that are available right now. The examples below use a Mac. On Windows and Linux, use the computer running the TV player for the same steps. See the [platform notes](docs/README.md#optional-tools) for account connections.
 
 Open [party-preview.html](party-preview.html) locally for a demo that starts muted with sample names and titles. It uses the files in this checkout. The preview skips the drum roll. Tap Jazz for music, again for bossa nova and again for silence. Try Your videos with local clips. **Geek Mode demo** uses sample results and never opens a mic.
 
 ## Sharing a phone
 
 1. Tap **Using phone** and choose or add the person holding it. A handoff sets both labels to that name. Tap **Selected singer** to add another stage name. Up to 20 names stay on this browser. Pick unique nicknames the whole room can see.
-2. Tap a name shortcut to change the selected singer while keeping the operator. Favorites, individual playback controls, Backstage invitations and votes follow that singer. Switching reloads the page, so save edits first.
+2. Tap a name shortcut to change the selected singer while keeping the operator. Favorites, individual playback controls, Backstage invitations and votes follow that singer. Save edits before switching. Active uploads stay with the phone tab, even when the selected singer changes.
 3. With multiple names, adding a song asks **Who’s singing this one?** Check the title and tap **Queue for** with the right name. This choice is for one song and leaves both labels alone. A filled host **Queue for singer** field overrides the picker. Clear that field to return to family choices.
 4. Check **On stage** and **Up next** across phone pages. Tap the turn banner for Home. With Autoplay off, select the waiting singer and tap **Start**. If a different singer on this phone is up, Home offers **Switch to** with their name. Switching keeps the operator and waits for a separate Start tap. If someone changes the queue before Start reaches the player, check the updated turn and tap again when ready. Either joined partner of an accepted Backstage duet can start it. The host can start any song. Lock the shared TV remote if guests should only start their own turns.
 5. In **Home → Backstage**, join individually or tap **Join all**. An envelope on a name means an invitation is waiting. Switch to that singer to accept or decline. **Home → What can I do now?** explains available actions during the show.
@@ -215,8 +217,8 @@ Developers can run `npm ci` and `npm run build:stage` to rebuild the offline bun
 The host opens video uploads separately from **Party selfies**. The switch starts off. It works without Backstage and with the remote locked.
 
 1. Sign in on the host phone. Choose **Home → Intermission videos → Open guest uploads for 4 hours**. Anyone who can reach the server can submit during this window. Use a trusted network.
-2. On a guest phone, choose **Home → Share a video → Choose videos**. Check the filenames and sizes, then tap **Send for review**. No sign-in or singer name is needed. Ask everyone in the video first. Each phone sends one file at a time. Keep the page open and the phone awake.
-3. A progress bar shows the file number, bytes and percentage sent. At 100% the Mac still has to prepare the silent copy. Wait for **In review** and the six-character receipt. Give that code to the host to identify your clip. Guests cannot browse pending videos or other phones’ progress.
+2. On a guest phone, choose **Home → Share a video → Choose videos**. Check the filenames and sizes, then tap **Send for review**. No sign-in or singer name is needed. Ask everyone in the video first. Each video batch sends one file at a time. Keep the tab open and the phone awake. You can browse songs or use Remote while files upload.
+3. Tap the progress bar on any Club page or in **Remote** for file names, bytes, percentages, receipts, Cancel and Retry. At 100% the Mac still has to prepare the silent copy. Wait for **In review** and the six-character receipt. Give that code to the host to identify your clip. Guests cannot browse pending videos or other phones’ progress.
 4. The host sees incoming transfers in **Party readiness** and **Intermission videos**. New submissions appear automatically above the other videos without overwriting section edits. Tap **Preview** to watch privately. Choose **Delete** to permanently discard a pending copy, or **Approve** to add it to the draft. Select **Play videos between songs** and **Save rotation** to share it.
 5. **Close guest uploads** stops new and unfinished submissions. The window also closes after four hours, a session change or a server restart. Completed submissions stay on the Mac in the video folder’s hidden `.guest-review` directory until approved and saved or deleted. Saving moves approved copies into the regular video folder. Remove all sections and save to take a shared video off the network.
 
@@ -226,7 +228,7 @@ Guest submissions support H.264 and HEVC in MP4, M4V and MOV, and VP8 or VP9 in 
 
 ### If a phone upload stops
 
-Keep Home open and the phone awake until the server confirms the save. Each phone sends one file at a time. Up to three phones can upload together across hosts and guests. A fourth must retry after a slot opens. The app reserves room for the remaining data and leaves 512 MiB free. A Drive download uses the transfer slots exclusively.
+Stay in the same tab and keep the phone awake until the server confirms the save. The upload bar follows you through the songbook, queue and remote. Refreshing the page, closing the tab, locking the screen or switching apps can interrupt transfers. The browser keeps the files in memory for retry until you leave. Each video batch sends one file at a time. Up to three phones can upload together across hosts and guests. A fourth must retry after a slot opens. The app reserves room for the remaining data and leaves 512 MiB free. A Drive download uses the transfer slots exclusively.
 
 One failed file does not stop the batch. **Retry** resends just that file. **Clear** drops the failed row. **Cancel upload** stops the active file and pauses the remaining selections for individual retry. Completed videos stay in review. If the connection dropped just before the save finished, use **Refresh** to check for a completed copy before retrying. Save any draft edits first. If Wi-Fi is busy, copy long videos to the Mac folder directly. For the signed-in host uploader, export iPhone MOV videos as H.264 MP4 first. Guests can send MOV directly. If a guest loses the connection near the end, check with the host before retrying.
 
@@ -244,7 +246,7 @@ The TV browser stores progress locally for each file and range. Use the same bro
 
 **Privacy** — Anyone who can reach the karaoke server can retrieve the entire enabled file, including audio and footage outside the chosen ranges. Trim private material out of the source file before sharing. Removing a section leaves the original file on disk. Video sharing persists across restarts until disabled. Use only a trusted network.
 
-## Development priorities
+## Rehearsal checklist and future ideas
 
 The [Blood evaluation plan](docs/blood-plan.md) covers the search benchmark and criteria for a safe trial with a growing song library.
 

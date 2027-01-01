@@ -73,7 +73,7 @@ app.permanent_session_lifetime = datetime.timedelta(days=90)
 app.jinja_env.add_extension("jinja2.ext.i18n")
 app.config["BABEL_TRANSLATION_DIRECTORIES"] = "translations"
 app.config["JSON_SORT_KEYS"] = False
-# Upload size cap. The host is the only uploader, so this guards a slip, not an attack.
+# Per-request ceiling. Guest routes also enforce host permission and storage limits.
 app.config["MAX_CONTENT_LENGTH"] = 2 * 1024 * 1024 * 1024
 app.config["APPLICATION_ROOT"] = args.base_path or "/"
 app.config["SESSION_COOKIE_PATH"] = args.base_path or "/"
@@ -103,7 +103,7 @@ app.jinja_env.globals.update(
 # Only expose the Swagger UI when --enable-swagger is passed.
 from flask_smorest import Api
 
-app.config["API_TITLE"] = "PiKaraoke API"
+app.config["API_TITLE"] = "Chuck & Deborah’s Karaoke Club API"
 app.config["API_VERSION"] = VERSION
 app.config["OPENAPI_VERSION"] = "3.0.2"
 app.config["OPENAPI_URL_PREFIX"] = "/"

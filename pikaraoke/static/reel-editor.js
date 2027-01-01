@@ -21,9 +21,9 @@ window.initReelEditor = () => {
   async function request(url, options) {
     let res;
     try { res = await fetch(api+url,options); }
-    catch { throw Error("Couldn’t reach the Mac. Check Wi-Fi, then refresh the review list."); }
+    catch { throw Error("Couldn’t reach the host computer. Check Wi-Fi, then refresh the review list."); }
     if (res.status === 403) throw Error("Set a host password and sign in first.");
-    if (res.status === 413) throw Error("Over 2 GiB. Copy this file into the Mac folder instead.");
+    if (res.status === 413) throw Error("Over 2 GiB. Copy this file into the video folder instead.");
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
       throw Error(data.error || "Check the video format and section times, then try again.");
@@ -158,7 +158,7 @@ window.initReelEditor = () => {
       const buttons = node("div","","reel-tools");
       const code = pending[key].slice(6,12).toUpperCase();
       const discard = action("Delete","trash",()=>run(async()=>{
-        if (!confirm("Delete guest video "+code+" from the Mac? This cannot be undone.")) return "Kept for review.";
+        if (!confirm("Delete guest video "+code+" from the host computer? This cannot be undone.")) return "Kept for review.";
         await manage("discard",key);
         return "Guest video deleted.";
       }));
@@ -262,7 +262,7 @@ window.initReelEditor = () => {
             body:JSON.stringify({file:key,shelved:!hidden})});
           shelved = new Set(result.shelved);
           redraw();
-          return hidden ? "Back in review." : "Set aside. The original stays on the Mac.";
+          return hidden ? "Back in review." : "Set aside. The original stays on the host computer.";
         });
         buttons.append(action("Preview","play-circle",()=>watch(key,card)));
         if (!hidden) buttons.append(approve(key));
@@ -353,8 +353,8 @@ window.initReelEditor = () => {
     get("gap").value = clock(data.gap);
     get("folder").textContent = data.folder;
     get("access").textContent = data.connected ?
-      "Using the Mac’s linked Google account. Only import videos you have permission to share." :
-      "Use a downloadable link that works signed out. For restricted files, connect Drive on the Mac.";
+      "Using the host’s linked Google account. Only import videos you have permission to share." :
+      "Use a downloadable link that works signed out. For restricted files, connect Drive on macOS or upload a local copy.";
     list.replaceChildren();
     data.clips.forEach(add);
     redraw();
@@ -363,7 +363,7 @@ window.initReelEditor = () => {
   }
   async function follow(job) {
     while (job?.running && panel.isConnected) {
-      status.textContent = "Downloading on the Mac… " + size(job.received) +
+      status.textContent = "Downloading on the host computer… " + size(job.received) +
         (job.total ? " of " + size(job.total) : "") + ". You can leave this page.";
       await new Promise(resolve => setTimeout(resolve,1500));
       job = await request("drive");
@@ -486,7 +486,7 @@ window.initReelEditor = () => {
     if (!box.hidden) get("link").focus();
   };
   get("refresh").onclick = () => run(async()=>{
-    if (baseline !== JSON.stringify(rotation()) && !confirm("Discard unsaved section edits and reload the Mac’s rotation?")) return "Kept your edits.";
+    if (baseline !== JSON.stringify(rotation()) && !confirm("Discard unsaved section edits and reload the saved rotation?")) return "Kept your edits.";
     render(await request("edit"));
     return "Review list updated.";
   });

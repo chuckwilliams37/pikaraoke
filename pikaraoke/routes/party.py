@@ -282,7 +282,7 @@ def _soundcheck(state):
     store = current_app.extensions
     local = store.get("local_players", {})
     if not local:
-        return _error("Open the Club TV window on this Mac first.")
+        return _error("Open the Club TV window on the host computer first.")
     # The speaker list contains visible TVs. A plain splash with Party mode
     # disabled can still play the test and checks its own visibility.
     target = next((sid for sid in local if sid in store.get("club_speakers", {})), next(iter(local)))
@@ -292,11 +292,11 @@ def _soundcheck(state):
     try:
         reply = store["socketio"].call("club_soundcheck", {}, to=target, timeout=3)
     except SocketTimeout:
-        return _error("No reply from the Mac. Reload its TV screen and try again.")
+        return _error("No reply from the host computer. Reload its TV screen and try again.")
     if reply == "busy":
-        return _error("Keep the Mac TV screen visible and wait for a break.")
+        return _error("Keep the TV screen visible and wait for a break.")
     if reply != "playing":
-        return _error("Check audio permissions on the Mac. Click the TV window and retry.")
+        return _error("Check audio permissions on the host computer. Click the TV window and retry.")
     return jsonify(ok=True)
 
 
@@ -386,7 +386,7 @@ def host():
         if action in ("ai", "chatgpt"):
             if action == "chatgpt" and not chatgpt_plan.connected():
                 return _error(
-                    "Run Connect ChatGPT on the Mac first or use the local script."
+                    "Run Connect ChatGPT on Mac or Linux first or use the local script."
                 )
             if action == "ai" and not os.getenv("OPENAI_API_KEY"):
                 return _error("No API key configured. Use the local script.")

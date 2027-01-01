@@ -1,7 +1,7 @@
 [project]
 name = "pikaraoke"
 version = "1.23.0"
-description = "Youtube-based Karaoke machine for Raspberry Pi, OSX, Windows, and Linux"
+description = "Chuck & Deborah’s Karaoke Club — family karaoke, phone remotes and party games for macOS, Windows, Linux and Raspberry Pi"
 authors = [{name = "Vic Wong"}]
 readme = "docs/README.md"
 requires-python = ">=3.10"
@@ -57,8 +57,8 @@ translations = [
 pikaraoke = "pikaraoke.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/vicwomg/pikaraoke"
-Repository = "https://github.com/vicwomg/pikaraoke"
+Homepage = "https://github.com/chuckwilliams37/pikaraoke"
+Repository = "https://github.com/chuckwilliams37/pikaraoke"
 
 [build-system]
 requires = ["hatchling"]

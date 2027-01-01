@@ -1,4 +1,4 @@
-# Local search and party load testing
+# Chuck & Deborah’s Karaoke Club · Search and party load tests
 
 [Mac setup and fallback](../mac/README.md#local-library-search) · [Earlier isolated benchmark](https://github.com/chuckwilliams37/pikaraoke/blob/experiment/blood-karaoke/experiments/blood/RESULTS.md) · [ThreeBlood scene](../graphics/threeblood/README.md)
 
@@ -52,3 +52,23 @@ With both flags enabled, three guest clients submitted six clips per run to the 
 These are HTTP timing measurements on Linux loopback with simulated playback. The numbers do not predict a particular Mac or Wi-Fi network.
 
 A separate Chromium test used two phone sessions and a throttled upload. It checked guest progress, host progress, receipt codes, private preview, deletion, access before and after saving, a host closing uploads mid-transfer and a separate selfie submission. A media test checked that the resulting copy contained one video stream and omitted the audio, title and location tags.
+
+## Alpha 1 phone and TV checks
+
+Install the developer dependencies with `npm ci` and `uv sync --frozen --python 3.12 --extra chatgpt`. Run from the repository root on Linux or macOS with FFmpeg and ffprobe on PATH.
+
+```sh
+export PYTHONPATH=. CLUB_TEST_GUESTS=1 CLUB_TEST_COLD=1 CLUB_TEST_BROWSER=1
+.venv/bin/python scripts/bench_party_load.py
+# For a compiled Blood worker, set PIKARAOKE_BLOOD_SEARCH to its absolute path and repeat.
+```
+
+The browser option runs the exact Socket.IO JavaScript client shipped with the TV inside jsdom. It uses real HTTP polling and checks every play, pause and stage command. The Python-only test receiver can disconnect when a poll contains more than 16 packets. One stress run reproduced that failure with 17 packets. The browser test leaves server settings and expected counts unchanged.
+
+| Cold search engine | TV commands received | Median | p95 | Slowest |
+| --- | ---: | ---: | ---: | ---: |
+| Blood | 240/240 | 14.28 ms | 44.46 ms | 128.48 ms |
+| Python | 240/240 | 7.44 ms | 43.82 ms | 149.27 ms |
+| Blood, repeat | 240/240 | 8.31 ms | 43.73 ms | 105.82 ms |
+
+All controls overlapped an upload in each run. These timings are for control requests on Linux loopback. They do not establish a search speed advantage. A separate 390-pixel Chromium rehearsal sent two throttled videos while visiting the songbook, changing filters, opening Remote, checking progress, navigating to the queue and returning Home. Both receipts matched private submissions on the server.

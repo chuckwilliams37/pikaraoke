@@ -1,145 +1,112 @@
-# PiKaraoke
+# Chuck & Deborah’s Karaoke Club · Setup and updates
 
-<img width="588" alt="pikaraoke-banner" src="https://raw.githubusercontent.com/vicwomg/pikaraoke/master/docs/images/banner.png" />
+[Club home](../README.md) · [Download the latest alpha](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/main.zip) · [Family Stage guide](../FAMILY-STAGE.md) · [Alpha notes](alpha.md)
 
-PiKaraoke is a cross-platform karaoke server that brings the professional "KTV" experience to your home. It transforms your computer or Raspberry Pi into a dedicated karaoke station with a full-screen player and an instant web interface. Guests can join by simply scanning a QR code—no app downloads required—to browse your local library, manage the queue, and access countless karaoke hits from YouTube.
+Install once on the computer that drives the TV. Everyone else joins from a browser. The ZIP includes the full Club source, controls, games, scenes and setup scripts. Initial setup and updates need internet access. Bring your own songs.
 
-- 📱 Instant Mobile Remote: Search and queue songs from any smartphone—just scan and sing.
-- 📺 Dedicated Player: High-performance splash screen that can be opened on any web browser for a true karaoke room feel.
-- 🌐 YouTube & Local Media: Play your own files or access more from the web.
-- 🎹 Live Pitch Shifting: Adjust the key of any song to match your vocal range.
-- 🛠️ Admin Control: Manage the queue and settings via a password-protected admin mode.
-- 📊 Session Management: Every night is recorded automatically—browse the play history, then see which songs and performers topped the charts.
-- 🎯 Hyper-accurate vocal performance scoring system: (not really, it's random. But kind of fun!)
-- 🐧 Lightweight & Versatile: Runs anywhere from a basic Raspberry Pi to a high-end PC.
+## Before you start
 
-Love PiKaraoke? This project is independently maintained and free for everyone to enjoy. If PiKaraoke has made your parties better and you'd like to help keep the project alive and growing, feel free to [buy me a coffee](https://www.buymeacoffee.com/vicwomg)! <br/><br/>
-<a href="https://www.buymeacoffee.com/vicwomg" target="_blank"><img src="https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png" alt="Buy Me A Coffee" style="height: 41px !important;width: 174px !important;box-shadow: 0px 3px 2px 0px rgba(190, 190, 190, 0.5) !important;-webkit-box-shadow: 0px 3px 2px 0px rgba(190, 190, 190, 0.5) !important;" ></a>
+1. Back up your library and settings, connect any external song drive and stop PiKaraoke or a running Club server. Use your regular login.
+2. Download and **extract the whole ZIP**. The GitHub folder is called `pikaraoke-main`. If you downloaded a copy named `Karaoke Club`, open that folder instead.
+3. Open the installer for your computer below. Check the song folder it reports. For a new library, press Enter if offered to create `pikaraoke-songs` in your home folder. Otherwise enter the full path of a dedicated song folder without quotes.
+4. **Set a host password** when prompted. A blank password gives everyone administrator access and disables protected party features. To set it later, stop the Club and rerun setup.
+5. Open **Start Karaoke Club**. Keep its terminal open. If the TV browser does not open, visit [the local player](http://127.0.0.1:5555/splash) on the computer. Keep just one TV player visible.
 
-[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-green.svg)](https://conventionalcommits.org)
+## macOS
 
-## Table of Contents
-
-- [Supported Devices / OS / Platforms](#supported-devices--os--platforms)
-- [Quick Install](#quick-install)
-- [Manual Installation](#manual-installation-advanced-users)
-- [Usage](#usage)
-- [Docker](#docker-instructions)
-- [Screenshots](#screenshots)
-- [Contributing](#contributing)
-- [Troubleshooting](#troubleshooting-and-guides)
-
-## Supported Devices / OS / Platforms
-
-- OSX
-- Windows
-- Linux
-- Raspberry Pi 4 or higher (Pi3 works ok with overclocking)
-
-## Quick Install
-
-For a streamlined installation that handles all dependencies (uv, ffmpeg, deno) and installs PiKaraoke, run the following in your terminal:
-
-### Linux & macOS
+Open Terminal and run the following for a GitHub download extracted in Downloads.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/vicwomg/pikaraoke/master/build_scripts/install/install.sh | bash
+cd "$HOME/Downloads/pikaraoke-main"
+bash "Install Mac.command"
 ```
 
-### Windows (installer)
+Install Chrome for automatic TV playback. Setup offers to install missing uv and FFmpeg tools with Homebrew if it is already installed. Otherwise install [uv](https://docs.astral.sh/uv/getting-started/installation/) and [FFmpeg with ffprobe](https://ffmpeg.org/download.html) first. Launchers are on the desktop. See the [Mac guide](../mac/README.md) for external audio, existing installs, Blood search and connecting accounts.
 
-Download `PiKaraoke-<version>-setup.exe` from the [latest release](https://github.com/vicwomg/pikaraoke/releases) and run it. It adds Start Menu and desktop shortcuts.
+## Windows
 
-Windows shows a blue "Windows protected your PC" screen because the installer is unsigned. Click **More info**, then **Run anyway**.
+In File Explorer choose **Extract All**, then double-click **Install Windows.cmd** inside the extracted folder. The installer uses [WinGet](https://learn.microsoft.com/en-us/windows/package-manager/winget/install) for missing tools. If it requests a fresh terminal, close the window and run the installer again. With no WinGet, install uv and FFmpeg including ffprobe, make sure they are on PATH and retry. Chrome or Edge can run the TV.
 
-To uninstall, use **Settings > Apps**.
+Look on the desktop for **Start Karaoke Club.cmd**. If the desktop shortcut is missing, paste `%LOCALAPPDATA%\Karaoke Club` into File Explorer’s address bar. Allow network access only on the trusted private network where guests will connect.
 
-### Windows (PowerShell)
+## Linux and Raspberry Pi
+
+For a desktop Linux computer or 64-bit Raspberry Pi OS, open a terminal in the extracted folder and run the following.
+
+```sh
+bash "Install Linux.sh"
+```
+
+Run setup as your regular user. It can offer to install FFmpeg via apt, dnf or pacman. Only the system package step needs elevated permissions. If uv is missing, the installer checks a pinned download for x86-64 or ARM64 GNU/Linux before installing it under `~/.local/bin`. Have curl, tar and Chromium or Chrome available.
+
+Find **Start Karaoke Club** in Applications. If the menu has not refreshed, run the launcher directly.
+
+```sh
+bash "${XDG_DATA_HOME:-$HOME/.local/share}/karaoke-club/Start Karaoke Club.sh"
+```
+
+Raspberry Pi uses the Linux installer. Test TV playback and 3D performance on your board before relying on it for a party. A desktop session is needed to launch the TV automatically.
+
+## Existing libraries
+
+Setup creates a separate installation and copies the detected configuration, database, history, favorites and saved video rotation when present. It checks a SQLite snapshot before switching. Later upgrades copy the active Club profile. Reconnect removable drives before starting. If the reported song directory is wrong, stop before making library edits and rerun setup with the correct path.
+
+| Host | First profile checked | Club installation and launch options |
+| --- | --- | --- |
+| macOS | `~/.pikaraoke` | `~/Library/Application Support/Karaoke Club` |
+| Windows | `%APPDATA%\pikaraoke` | `%LOCALAPPDATA%\Karaoke Club` |
+| Linux | `~/.pikaraoke` | `$XDG_DATA_HOME/karaoke-club` or `~/.local/share/karaoke-club` |
+
+Songs stay in place. A rename or deletion affects every app using that folder. Keep a separate backup of music and family media. Use the same browser for TV playback to retain video positions. Sign in again where needed. Live parties and unfinished transfers end when the server stops.
+
+For a custom setup, set the relevant environment variables in the shell you use to start installation. Use absolute paths. `PIKARAOKE_SOURCE_DATA` points to the original profile directory, `PIKARAOKE_SOURCE_CONFIG` to a particular config.ini and `PIKARAOKE_SONGS` to the song folder. For example, on Windows in PowerShell inside the extracted folder, run
 
 ```powershell
-irm https://raw.githubusercontent.com/vicwomg/pikaraoke/master/build_scripts/install/install.ps1 | iex
+$env:PIKARAOKE_SONGS = 'D:\Family Music\Karaoke'
+& '.\Install Windows.cmd'
 ```
 
-To uninstall, swap `install.ps1` for `uninstall.ps1`.
-
-After installation, you can launch pikaraoke from the command line with `pikaraoke` or from a desktop shortcut. Re-running the above command will update a previous pikaraoke installation to the latest version.
-
-Uninstalling removes the pikaraoke package and its shortcuts. Your songs, settings, ffmpeg, deno and uv are left in place.
-
-## Manual installation (advanced users)
-
-### Prerequisites
-
-- A modern web browser (Chrome/Chromium/Edge recommended)
-- Python 3.10 or greater: [Python downloads](https://www.python.org/downloads/)
-- FFmpeg (preferably a build with lib-rubberband for transposing): [FFmpeg downloads](https://ffmpeg.org/download.html)
-- A js runtime installed to your PATH. [Node.js](https://nodejs.org/en/download/) is most common, [Deno](https://deno.com/) is probably easiest for non-developers.
-
-### Install the pikaraoke package
-
-We recommend installing pikaraoke via [uv](https://github.com/astral-sh/uv).
+On Linux, use a command like
 
 ```sh
-uv tool install pikaraoke
+PIKARAOKE_SONGS="/media/party/Karaoke" bash "Install Linux.sh"
 ```
 
-You may alternately use the standard python `pip install pikaraoke` installer if you are familiar with virtual environments or you are not concerned with global package isolation.
+For persistent launch options create `launch-args.txt` inside the Club installation folder in the table. Use one argument per line without quotes. For a manual TV window use `--headless`. Leave profile, song and backup paths to the launcher. To change the default port, set `PIKARAOKE_PORT` for setup, launch and updates.
 
-## Usage
+## Hosting and privacy
 
-Run pikaraoke from the command line with:
+- Scan the code on your own TV or open the address it shows. Join the same local network. On the host phone, sign in under **Menu → Settings → Admin**, then open **Home → Party readiness**.
+- Run on a trusted private network. The default server uses HTTP. Do not expose it to the internet or forward its port. Use a unique host password. Keep credentials and API keys off shared phones.
+- **Home → Backstage** opens shared controls. Choose the locked option if you want the host to control the stage. **Party Break** holds the queue for games. [See what each person can do](../FAMILY-STAGE.md#sharing-a-phone).
+- Open guest selfies and videos separately. Only share media with permission. The host reviews submissions before TV use. Video transfers continue across Club pages in the same tab. Keep the phone awake. [Video limits, retries and deletion](../FAMILY-STAGE.md#guest-video-uploads)
+- Host uploads and Drive imports can retain sound. Guest video copies are silent. Anyone on the karaoke network can access an entire shared file, even when you select a shorter interval. Keep `Karaoke Club Videos` separate from your songs. Close uploads and review or delete outstanding submissions after a party.
+- [Geek Mode](../FAMILY-STAGE.md#geek-mode) is optional per solo. It uses the TV browser’s local microphone and estimates vocal features without saving audio. An AUX cable from the computer to a karaoke machine supplies no return microphone signal. Ask before enabling room audio.
 
-```sh
-pikaraoke
-```
+## Optional tools
 
-Launches the player in "headed" mode via your default browser. Scan the QR code to connect mobile remotes. Use `pikaraoke --headless` to run as a background server for external browsers.
+| Feature | Setup |
+| --- | --- |
+| Local song search | Python handles incremental changes on all platforms. The [Mac installer](../mac/README.md#local-library-search) also attempts a native Blood worker on Apple Silicon with macOS 15+ and Xcode Command Line Tools. A compatible POSIX worker can be selected with an absolute path in `PIKARAOKE_BLOOD_SEARCH`. Set it to `off` to use Python. Check Party readiness for the active engine. |
+| Online search | Requires internet access. A supported JavaScript runtime such as Deno may be needed for the download provider. Keep a local queue ready for offline use. |
+| Family videos | Direct uploads and downloadable Drive links work from the phone. Use [Mac Drive setup](../mac/README.md#restricted-google-drive-links) for restricted links or upload a copy you have permission to use. |
+| Emcee | Local scripts and games work without an account. Browser voices vary. **Connect ChatGPT** is optional on Mac and Linux. [Account setup and data handling](../mac/README.md#optional-chatgpt-connection) uses a local browser sign-in. On Linux the launcher is in Applications. A separate server environment variable, `OPENAI_API_KEY`, enables optional paid drafts on all platforms. Review drafts before publishing. |
 
-See the help command `pikaraoke --help` for available options.
+## Updates and rollback
 
-To upgrade to the latest version of pikaraoke, run:
+Stop the server with Ctrl+C. Open **Update Karaoke Club** from the same place as Start, let it finish, then open **Start Karaoke Club**. On Linux these are also `.sh` scripts in the installation folder. Updates fetch the Club’s `main` branch. The original Family Stage Mac updater can take the transition update from `family-stage` and will use `main` for subsequent updates. If a launcher is missing, extract the latest ZIP and run setup again.
 
-```sh
-uv tool upgrade pikaraoke
-```
+To undo a Club update, stop the server and open **Roll Back Karaoke Club**, then start again. You get the previous program and its profile, including its settings and history as of that update. Later changes stay in the other profile. Songs and shared video files are outside the rollback. You can also stop the Club and launch the original PiKaraoke installation.
 
-## Docker instructions
+## Quick fixes
 
-Run PiKaraoke in Docker using the command below. Note the requirements for port mapping, LAN IP specification, and persistent volume mounts (set to ~/.pikaraoke in the example for simplicity):
+| Symptom | Try first |
+| --- | --- |
+| Phone cannot connect | Open [Home](http://127.0.0.1:5555/) on the host. If it works, rescan the TV code and check Wi-Fi, network isolation and the host firewall. A phone needs the TV’s network address. |
+| TV plays but controls stop | Check the host terminal and **Party readiness**. Use **Retry now** on a phone. Confirm the queue before repeating a command. |
+| Upload failed or stuck at 100% | Leave time for the silent copy. Tap the upload bar. Check the host inbox before retrying, check free space and wait for one of three upload slots. Keep the tab open. |
+| No sound | Select the computer’s intended sound output after connecting HDMI. Run **Backstage → AUX sound check** and check the karaoke machine’s input and volume. |
+| Missing song drive or port in use | Mount the drive at the original path or stop the other server. Run the launcher again. |
+| Need help with a test build | Share the OS, browser, which installer you used, the step and any error text. Remove private names, media, QR codes, network addresses and credentials first. |
 
-```sh
-docker run -p 5555:5555 \
-  -e TZ=Europe/London \
-  -v ~/pikaraoke-songs:/app/pikaraoke-songs \
-  -v ~/.pikaraoke:/home/pikaraoke/.pikaraoke \
-  vicwomg/pikaraoke:latest \
-  -u http://<YOUR_LAN_IP>:5555
-```
-
-Set `TZ` to your own timezone, taken from the "TZ identifier" column of the [tz database list](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones).
-
-For more information and a configurable docker-compose example, [see official Dockerhub repo](https://hub.docker.com/r/vicwomg/pikaraoke)
-
-To run under a path prefix (e.g., `/karaoke`), add `--base-path /your-path` and set `-u` to the public origin. Example: `--base-path /karaoke -u https://example.com`. PiKaraoke will generate links under `/karaoke` automatically. For reverse proxy setups, the proxy must forward both HTTP and WebSocket traffic for that path to PiKaraoke. Path-based nginx-proxy setups typically also need `VIRTUAL_PATH=/karaoke` with `VIRTUAL_DEST=/`.
-
-## Screenshots
-
-<div style="display: flex; flex-wrap: wrap;">
-<img width="250" alt="pikaraoke-nowplaying" src="https://raw.githubusercontent.com/vicwomg/pikaraoke/master/docs/images/screenshot-now-playing.png">
-<img width="250" alt="pikaraoke-queue" src="https://raw.githubusercontent.com/vicwomg/pikaraoke/master/docs/images/screenshot-queue.png">
-<img width="250" alt="pikaraoke-browse" src="https://raw.githubusercontent.com/vicwomg/pikaraoke/master/docs/images/screenshot-songs-all.png">
-<img width="250" alt="pikaraoke-search" src="https://raw.githubusercontent.com/vicwomg/pikaraoke/master/docs/images/screenshot-songs-search.png">
-<img width="250" alt="pikaraoke-add-new" src="https://raw.githubusercontent.com/vicwomg/pikaraoke/master/docs/images/screenshot-add-new.png">
-<img width="250" alt="pikaraoke-play-history" src="https://raw.githubusercontent.com/vicwomg/pikaraoke/master/docs/images/screenshot-play-history.png">
-<img width="400" alt="pikaraoke-tv2" src="https://raw.githubusercontent.com/vicwomg/pikaraoke/master/docs/images/tv.png">
-</div>
-
-## Contributing
-
-Contributions are welcome. See the [development guide](https://github.com/vicwomg/pikaraoke/blob/master/docs/development.md) for setup, tests and the PR conventions.
-
-## Troubleshooting and guides
-
-See the [Troubleshooting wiki](https://github.com/vicwomg/pikaraoke/wiki/Troubleshooting) for help with issues.
-
-There are also some great guides [on the wiki](https://github.com/vicwomg/pikaraoke/wiki/) to running pikaraoke in all manner of bizarre places including Android, Chromecast, and embedded TVs!
+The [original PiKaraoke project](https://github.com/vicwomg/pikaraoke) maintains its own distribution. For this edition, use the Club ZIP and launchers above. [Developer setup](development.md) · [License](LICENSE)

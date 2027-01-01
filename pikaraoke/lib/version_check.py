@@ -16,8 +16,8 @@ from pikaraoke.lib.get_platform import is_running_in_docker, is_windows
 
 _ = flask_babel.gettext
 
-_RELEASES_API = "https://api.github.com/repos/vicwomg/pikaraoke/releases/latest"
-_RELEASES_PAGE = "https://github.com/vicwomg/pikaraoke/releases/latest"
+_RELEASES_API = "https://api.github.com/repos/chuckwilliams37/pikaraoke/releases/latest"
+_RELEASES_PAGE = "https://github.com/chuckwilliams37/pikaraoke/blob/main/docs/README.md#updates-and-rollback"
 
 # Daily: releases arrive no faster, and this sits far under the unauthenticated
 # rate limit. First check delayed past the cold-start library scan.
@@ -70,7 +70,7 @@ def _upgrade_action(latest: str) -> tuple[str, str | None]:
     if is_running_in_docker():
         # uv tool upgrade in a container vanishes on recreation, so it is worse than nothing.
         return "docker compose pull && docker compose up -d", None
-    return "uv tool upgrade pikaraoke", None
+    return _("Download the update"), _RELEASES_PAGE
 
 
 def check_for_update(events: EventSystem) -> None:

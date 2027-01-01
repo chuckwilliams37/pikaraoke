@@ -61,11 +61,11 @@ class TestCheckForUpdate:
 
 
 class TestUpgradeAction:
-    """One condition, three messages: a link on Windows, a command elsewhere."""
+    """Club launchers own desktop updates. Keep Compose guidance for containers."""
 
     def test_windows_links_to_the_release_page(self):
         with patch.object(version_check, "is_windows", return_value=True):
-            label, url = version_check._upgrade_action("9.9.9")
+            _label, url = version_check._upgrade_action("9.9.9")
         assert url == version_check._RELEASES_PAGE
 
     def test_container_offers_a_compose_command_not_a_link(self):
@@ -75,12 +75,12 @@ class TestUpgradeAction:
         assert url is None
         assert "docker compose" in label
 
-    def test_everything_else_offers_uv_tool_upgrade(self):
+    def test_desktops_use_club_instructions_to_keep_family_stage(self):
         with patch.object(version_check, "is_windows", return_value=False):
             with patch.object(version_check, "is_running_in_docker", return_value=False):
-                label, url = version_check._upgrade_action("9.9.9")
-        assert url is None
-        assert label == "uv tool upgrade pikaraoke"
+                _label, url = version_check._upgrade_action("9.9.9")
+        assert url == version_check._RELEASES_PAGE
+        assert "chuckwilliams37/pikaraoke" in url
 
 
 class TestTestSeam:

@@ -3,6 +3,7 @@
 import json
 import os
 import sys
+from contextlib import contextmanager
 from pathlib import Path
 
 PHONES = 12
@@ -80,7 +81,54 @@ def serve():
     server.serve_forever()
 
 
-def exercise(url, cookies, folder, movie):
+@contextmanager
+def tv_receiver(url):
+    """Keep the Python-only rehearsal available alongside the bundled JS client."""
+    import subprocess
+    from threading import Event, Thread
+
+    events = []
+    if os.getenv("CLUB_TEST_BROWSER"):
+        ready = Event()
+        with subprocess.Popen(
+            ["node", Path(__file__).with_name("bench_tv.mjs"), url],
+            stdout=subprocess.PIPE,
+            text=True,
+        ) as client:
+
+            def read():
+                for line in client.stdout:
+                    if line.strip() == "ready":
+                        ready.set()
+                    else:
+                        events.append(line.strip())
+
+            listener = Thread(target=read, daemon=True)
+            listener.start()
+            try:
+                if not ready.wait(10):
+                    raise RuntimeError("TV client did not start. Run npm ci first.")
+                yield events
+                assert client.poll() is None, "TV client disconnected"
+            finally:
+                client.terminate()
+                listener.join(timeout=3)
+        return
+
+    import socketio
+
+    tv = socketio.Client(reconnection=False)
+    tv.on("family_remote", lambda cmd: events.append(cmd))
+    tv.on("pause", lambda: events.append("pause"))
+    tv.on("play", lambda: events.append("play"))
+    tv.connect(url, transports=["polling"], wait_timeout=5)
+    try:
+        yield events
+    finally:
+        tv.disconnect()
+
+
+def exercise(url, cookies, folder, movie, events):
     import hashlib
     import socket
     import time
@@ -90,7 +138,6 @@ def exercise(url, cookies, folder, movie):
     from statistics import median
 
     import requests
-    import socketio
 
     def client(name, cookie=None):
         c = requests.Session()
@@ -131,12 +178,6 @@ def exercise(url, cookies, folder, movie):
         )
         senders = [client(f"Uploader{i}") for i in range(3)]
         assert senders[0].get(reels + "guests", timeout=3).json() == {"enabled": True}
-    events = []
-    tv = socketio.Client(reconnection=False)
-    tv.on("family_remote", lambda cmd: events.append(cmd))
-    tv.on("pause", lambda: events.append("pause"))
-    tv.on("play", lambda: events.append("play"))
-    tv.connect(url, transports=["polling"], wait_timeout=5)
     commands = [
         "cheer",
         "visitor",
@@ -228,7 +269,6 @@ def exercise(url, cookies, folder, movie):
         if len(events) >= len(expected):
             break
         time.sleep(0.02)
-    tv.disconnect()
     assert Counter(events) == Counter(expected), (Counter(events), Counter(expected))
     assert max(in_flight) == 3 and len(saved) == 6
     assert any(0 < n < len(movie) for n in progress)
@@ -274,6 +314,7 @@ def exercise(url, cookies, folder, movie):
         assert peek.content == movie[:64]
     assert len(durations) == 240
     return {
+        "receiver": "browser" if os.getenv("CLUB_TEST_BROWSER") else "Python",
         "guest_uploads": guest_uploads,
         "engine": sorted(engines),
         "phones": PHONES,
@@ -325,17 +366,10 @@ def run():
         ) as server:
             try:
                 port, cookies = json.loads(server.stdout.readline())
-                print(
-                    json.dumps(
-                        exercise(
-                            f"http://127.0.0.1:{port}",
-                            cookies,
-                            folder,
-                            movie.read_bytes(),
-                        ),
-                        indent=2,
-                    )
-                )
+                url = f"http://127.0.0.1:{port}"
+                with tv_receiver(url) as events:
+                    results = exercise(url, cookies, folder, movie.read_bytes(), events)
+                print(json.dumps(results, indent=2))
             finally:
                 server.terminate()
                 server.wait(timeout=5)

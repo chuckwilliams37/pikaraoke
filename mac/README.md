@@ -1,4 +1,6 @@
-# Mac rehearsal with your existing PiKaraoke library
+# Chuck & Deborah’s Karaoke Club for Mac
+
+[All platforms](../docs/README.md) · [Party guide](../FAMILY-STAGE.md) · [Alpha 1 notes](../docs/alpha.md)
 
 Quit PiKaraoke, connect your song drive and check that your media backup is current. Use the same Mac login that runs karaoke. Keep the original installation.
 
@@ -6,7 +8,7 @@ Quit PiKaraoke, connect your song drive and check that your media backup is curr
 
 You need internet access, uv, a current FFmpeg with ffprobe, and a browser such as Chrome. If tools are missing and you have Homebrew, run `brew install uv ffmpeg deno`. Deno helps with online downloads.
 
-Download the [installer](https://raw.githubusercontent.com/chuckwilliams37/pikaraoke/family-stage/mac/Install%20or%20Update.command) as `Install-Karaoke-Club.command` in Downloads. In Terminal run
+Download the [installer](https://raw.githubusercontent.com/chuckwilliams37/pikaraoke/main/mac/Install%20or%20Update.command) as `Install-Karaoke-Club.command` in Downloads. In Terminal run
 
 ```bash
 bash "$HOME/Downloads/Install-Karaoke-Club.command"
@@ -15,10 +17,10 @@ bash "$HOME/Downloads/Install-Karaoke-Club.command"
 Alternatively, unzip the Mac kit into Downloads and run the included snapshot with
 
 ```bash
-bash "$HOME/Downloads/Karaoke Club/mac/Install or Update.command"
+bash "$HOME/Downloads/Karaoke Club/Install Mac.command"
 ```
 
-For the [GitHub branch ZIP](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/family-stage.zip), the extracted directory is named `pikaraoke-family-stage`. From Downloads the equivalent command is `bash "$HOME/Downloads/pikaraoke-family-stage/mac/Install or Update.command"`.
+For the [GitHub branch ZIP](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/main.zip), the extracted directory is named `pikaraoke-main`. From Downloads the equivalent command is `bash "$HOME/Downloads/pikaraoke-main/Install Mac.command"`.
 
 Check the printed settings, database and song paths. If the installer asks for the song folder, enter the full path without quotes. Set a host password when prompted to enable selfie moderation and Backstage controls. Keep the server on your trusted home network.
 
@@ -66,7 +68,7 @@ For extra startup options create a plain text file at `~/Library/Application Sup
 
 ## Update or go back
 
-Quit the server first. **Update Karaoke Club.command** fetches the latest family-stage branch and copies the current Club profile. **Roll Back Karaoke Club.command** switches between the two most recent Club installations and their respective saved profiles. Each update retains the earlier release on disk. Open **Start Karaoke Club.command** after switching.
+Quit the server first. **Update Karaoke Club.command** fetches the latest `main` branch and copies the current Club profile. **Roll Back Karaoke Club.command** switches between the two most recent Club installations and their respective saved profiles. Each update retains the earlier release on disk. Open **Start Karaoke Club.command** after switching.
 
 To return to standard PiKaraoke at any time, stop the Club and start your original app as usual.
 
@@ -104,7 +106,7 @@ Open **Home → Intermission videos** as a signed-in host. Choose **Add videos**
 
 ### Let guests send videos
 
-On the host phone choose **Home → Intermission videos → Open guest uploads for 4 hours**. Guests use **Home → Share a video → Choose videos → Send for review** without signing in. Leave Home open until a receipt appears. The Mac uses the existing FFmpeg tools to make a silent copy. A guest can send iPhone MOV files directly. For reliable playback across devices, use H.264 MP4.
+On the host phone choose **Home → Intermission videos → Open guest uploads for 4 hours**. Guests use **Home → Share a video → Choose videos → Send for review** without signing in. You can browse songs or use Remote while sending. Keep the tab open and phone awake. Tap the progress bar for details and a receipt. The Mac uses the existing FFmpeg tools to make a silent copy. A guest can send iPhone MOV files directly. For reliable playback across devices, use H.264 MP4.
 
 Check **Party readiness** for live upload progress. **Intermission videos** shows each new silent copy with its receipt code. Choose **Preview**, then **Delete** or **Approve**. Enable playback and **Save rotation** to share the whole silent copy. Closing uploads keeps completed copies private until you review them. See [guest video uploads](../FAMILY-STAGE.md#guest-video-uploads) for storage limits and privacy details.
 

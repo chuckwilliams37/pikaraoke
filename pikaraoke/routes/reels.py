@@ -358,7 +358,7 @@ def _save_rotation(data, clips):
         for path, dest in moved:
             dest.rename(path)
         return jsonify(
-            error="Could not save the rotation. Check space and permissions on the Mac."
+            error="Could not save the rotation. Check space and permissions on the host computer."
         ), 500
     notify_media_change("reels_change")
     if promoted:
@@ -386,8 +386,8 @@ def write_playlist(clean):
 # phones, and leave Drive imports exclusive because their size can be unknown.
 MAX_TRANSFERS = 3
 UPLOAD_MAX = 2 * 1024**3
-NO_SPACE = "Free up space on the Mac. Leave at least 512 MiB free after uploading."
-TOO_LARGE = "Over 2 GiB. Copy the file into Karaoke Club Videos on the Mac instead."
+NO_SPACE = "Free up space on the host computer. Leave at least 512 MiB free after uploading."
+TOO_LARGE = "Over 2 GiB. Copy the file into Karaoke Club Videos on the host computer instead."
 BAD_FORMAT = "Use MP4, M4V or WebM. Export other formats as H.264 MP4 first."
 
 
@@ -553,7 +553,7 @@ def _transfer(filename, room=None):
             return jsonify(error=NO_SPACE), 507
         current_app.logger.warning("Video upload interrupted (errno %s)", exc.errno)
         return jsonify(
-            error="Upload failed. Check Wi-Fi and write access to the Mac video folder."
+            error="Upload failed. Check Wi-Fi and write access to the video folder."
         ), 500
     finally:
         with lock:
@@ -582,7 +582,7 @@ def _import_video(app, link, job):
         ):
             # A network exception may contain private IDs or OAuth details.
             job["error"] = (
-                "Could not import. Check the Mac’s connection, disk space and FFprobe."
+                "Could not import. Check the server’s connection, disk space and FFprobe."
             )
         finally:
             job["running"] = False

@@ -31,7 +31,7 @@ class TestRaiseVariants:
         with patch.object(ytdl_health, "binary_path", return_value=str(tmp_path / "absent")):
             ytdl_health.raise_ytdl_broken(events)
         _, args = seen[0]
-        assert args[4].startswith("https://github.com/vicwomg/pikaraoke")
+        assert args[4].startswith("https://github.com/chuckwilliams37/pikaraoke")
 
     def test_current_carries_no_action(self):
         events = EventSystem()

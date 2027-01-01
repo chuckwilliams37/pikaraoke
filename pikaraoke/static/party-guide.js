@@ -26,7 +26,7 @@ window.initPartyGuide = () => {
       window.clubRemote.open(target==="tv-remote" ? null : target);
       return;
     }
-    if(target==="browse" || target==="settings") {dest.click();return;}
+    if(target==="browse" || target==="settings" || target==="transfer-progress") {dest.click();return;}
     if(target==="family-strip") {dest.querySelector("#family-select").click();return;}
     for(let el=dest;el;el=el.parentElement) if(el.tagName==="DETAILS") el.open=true;
     const focus=dest.tagName==="DETAILS"?dest.querySelector("summary"):dest;
@@ -124,10 +124,10 @@ window.initPartyGuide = () => {
         "cheer-switch",labels("#party-ready [data-reaction-switch]"));
     }
     const aux=document.querySelector("#aux-check button");
-    if(aux) item("speaker-high","AUX sound check","External karaoke machine and microphones · Check the Mac speaker output before singing."+
+    if(aux) item("speaker-high","AUX sound check","External karaoke machine and microphones · Check the computer’s audio output before singing."+
       (aux.disabled?" Wait for a break.":" The test uses no microphone."),"aux-check",aux.disabled?[]:labels("#aux-check button"));
     item("trophy","Host desk",party.active?"Share or lock the remote, run air guitar voting and review jokes and nightly awards before airing."+
-      (party.chatgpt || party.ai ? " AI drafts use the selected account." : " For optional AI drafts, run Connect ChatGPT on the Mac."):
+      (party.chatgpt || party.ai ? " AI drafts use the selected account." : " For optional AI drafts, use Connect ChatGPT on Mac or Linux, or set an API key on the server."):
       "Open Backstage for audience reactions, invitations, voting, emcee and awards. Open locked to keep control of the TV.",
       "host-desk",labels("#host-desk button, #host-desk a"));
     if(party.active) {
@@ -153,12 +153,14 @@ window.initPartyGuide = () => {
     if ("gallery" in data) gallery=data.gallery;
     const name=getUserCookie();
     const song=np?.now_playing, next=np?.next_user;
-    const state=JSON.stringify([geek,name,song,np?.playback_id,np?.now_playing_user,np?.up_next,next,
+    const transfers=document.getElementById("transfer-progress")?.hidden===false;
+    const state=JSON.stringify([transfers,geek,name,song,np?.playback_id,np?.now_playing_user,np?.up_next,next,
       np?.now_loading,np?.is_paused,np?.autoplay,np?.party_break,np?.next_after,np?.next_after_user,party,gallery,videos,watch,draft,offline,
       draft && labels("#emcee-draft button")]);
     if (signature===state) return;
     signature=state;
     body.replaceChildren();
+    if(transfers) item("cloud-arrow-up","Your uploads","Check progress, receipts and retries. Keep this tab open and your phone awake while browsing or using Remote.","transfer-progress");
     if(offline) {
       panel.querySelector("small").textContent="Reconnecting…";
       item("wifi-high","Waiting for the club","Controls will return when the phone reconnects. Check the queue before repeating an action.");
@@ -238,5 +240,8 @@ window.initPartyGuide = () => {
     if(isAdmin) item("gear","Set the pace","Settings → Queue controls Autoplay. Set the delay in Playback and audio, or turn Autoplay off to wait for Start.","settings");
     filter();
   };
+  if (window.pageSignal) window.clubUploads?.subscribe(event=>{
+    if (event.type==="change") panel.update({});
+  },window.pageSignal());
   panel.update({np:typeof lastNp==="undefined"?null:lastNp});
 };

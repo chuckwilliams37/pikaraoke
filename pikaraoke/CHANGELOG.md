@@ -1,3 +1,11 @@
+# Chuck & Deborah’s Karaoke Club
+
+## Alpha 1
+
+[Club release notes and Family Stage checklist](../docs/alpha.md) · [Install and update](../docs/README.md)
+
+The Club edition adds family games, a phone remote, local party media, host review, optional microphone highlights, Blood search with Python fallback and cross-platform launchers. This release carries forward the PiKaraoke base history below.
+
 # Changelog
 
 ## [1.23.0](https://github.com/vicwomg/pikaraoke/compare/1.22.0...1.23.0) (2026-08-28)

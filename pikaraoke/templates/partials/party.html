@@ -45,10 +45,10 @@
   <details id="aux-check" class="mb-3" hidden>
     <summary><i class="ph ph-speaker-high" aria-hidden="true"></i> AUX sound check</summary>
     <div class="aux-paths">
-      <div><i class="ph ph-laptop" aria-hidden="true"></i><span><b>Mac headphones out → AUX IN</b>Choose AUX or LINE on the karaoke machine. Start with the volume low.</span></div>
-      <div><i class="ph ph-microphone-stage" aria-hidden="true"></i><span><b>Mics → karaoke machine</b>Adjust voice volume and echo on the machine. Leave Mac mic passthrough off.</span></div>
+      <div><i class="ph ph-laptop" aria-hidden="true"></i><span><b>Computer audio out → AUX IN</b>Choose AUX or LINE on the karaoke machine. Start with the volume low.</span></div>
+      <div><i class="ph ph-microphone-stage" aria-hidden="true"></i><span><b>Mics → karaoke machine</b>Adjust voice volume and echo on the machine. Leave computer mic passthrough off.</span></div>
     </div>
-    <p>After connecting the TV, choose Headphones or your audio adapter in Mac System Settings → Sound → Output.</p>
+    <p>After connecting the TV, choose Headphones or your audio adapter in the computer’s sound settings.</p>
     <p data-aux-routing class="my-2"></p>
     <button type="button" class="button is-primary is-fullwidth"><i class="ph ph-play-circle mr-2" aria-hidden="true"></i>Play 2 seconds of applause</button>
     <p role="status" class="mt-2"></p>
@@ -110,7 +110,7 @@
   </section>
   <div data-incoming class="reel-incoming" hidden></div>
   {% else %}
-  <p class="reel-note">Ask everyone in the video first. The host reviews a silent copy on the Mac. If approved and shared, the whole silent video is available on this network.</p>
+  <p class="reel-note">Ask everyone in the video first. The host reviews a silent copy on the host computer. If approved and shared, the whole silent video is available on this network.</p>
   <fieldset data-reel="controls">
     <label class="button is-fullwidth"><i class="ph ph-video-camera mr-2"></i> Choose videos
       <input class="is-sr-only" type="file" aria-label="Choose videos" multiple accept=".mp4,.m4v,.mov,.webm,video/mp4,video/quicktime,video/webm" data-reel="upload">
@@ -170,7 +170,7 @@
     <button type="button" class="button mb-2" data-reel="add">＋ Add section</button>
     <button type="button" class="button is-primary mb-2" data-reel="save">Save rotation</button>
     <p data-reel="saved" role="status"></p>
-    <details class="mt-3"><summary>Copy large files on the Mac</summary>
+    <details class="mt-3"><summary>Copy large files on the host computer</summary>
       <p>Copy videos to <strong data-reel="folder"></strong>, then refresh the review list.</p>
     </details>
   </fieldset>

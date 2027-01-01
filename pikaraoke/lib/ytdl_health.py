@@ -34,7 +34,7 @@ def raise_ytdl_broken(events: EventSystem) -> None:
         message = _("Searches are failing. yt-dlp cannot update itself on this platform.")
         # MSG: Button on the yt-dlp-broken alert linking to the PiKaraoke releases.
         label = _("How to update PiKaraoke")
-        url = "https://github.com/vicwomg/pikaraoke/releases/latest"
+        url = "https://github.com/chuckwilliams37/pikaraoke/blob/main/docs/README.md#updates-and-rollback"
     events.emit("alert", "ytdl.broken", "danger", message, label, url)
 
 

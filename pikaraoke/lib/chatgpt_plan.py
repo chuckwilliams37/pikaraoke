@@ -82,7 +82,7 @@ def _read(name):
     if not file.exists():
         return {}
     if file.is_symlink() or file.stat().st_mode & 0o077:
-        raise PlanError("Private ChatGPT files must be readable only by the Mac user.")
+        raise PlanError("Private ChatGPT files must be readable only by your user account.")
     return json.loads(file.read_text(encoding="utf8"))
 
 
@@ -118,7 +118,7 @@ def _identity(encoded, client_id, nonce):
         )
     except jwt.PyJWTError:
         raise PlanError(
-            "Could not verify the ChatGPT identity. Reconnect on the Mac."
+            "Could not verify the ChatGPT identity. Reconnect on the host computer."
         ) from None
     if nonce is not None and claims.get("nonce") != nonce:
         raise PlanError("This sign-in belongs to another attempt.")
@@ -135,7 +135,7 @@ def _exchange(client_id, fields, previous, nonce=None):
         allow_redirects=False,
     )
     if result.status_code != 200:
-        raise PlanError("ChatGPT sign-in needs attention. Reconnect on the Mac.")
+        raise PlanError("ChatGPT sign-in needs attention. Reconnect on the host computer.")
     data = result.json()
     if not data.get("access_token") or data.get("token_type", "").lower() != "bearer":
         raise PlanError("ChatGPT did not return a usable connection.")
@@ -146,7 +146,7 @@ def _exchange(client_id, fields, previous, nonce=None):
     )
     if not REQUIRED.issubset(scopes):
         raise PlanError(
-            "ChatGPT plan usage was not enabled. Review permissions on the Mac."
+            "ChatGPT plan usage was not enabled. Review permissions on the host computer."
         )
     # A refresh need not supply another ID token. An initial sign-in always must.
     subject = previous.get("subject")
@@ -160,7 +160,7 @@ def _exchange(client_id, fields, previous, nonce=None):
     refresh = data.get("refresh_token") or previous.get("refresh_token")
     lifetime = int(data["expires_in"])
     if not subject or not refresh or lifetime <= 0:
-        raise PlanError("The ChatGPT connection was incomplete. Reconnect on the Mac.")
+        raise PlanError("The ChatGPT connection was incomplete. Reconnect on the host computer.")
     return {
         "client_id": client_id,
         "subject": subject,
@@ -241,14 +241,14 @@ def _authorize(registration, state, nonce, verifier):
         server.timeout = 1
         Callback.timeout = 4
         if not webbrowser.open(ISSUER + "/api/accounts/authorize?" + urlencode(params)):
-            raise PlanError("Open the connection helper in the Mac desktop session.")
+            raise PlanError("Open the connection helper in your desktop session.")
         deadline = time.monotonic() + 240
         while not server.result and time.monotonic() < deadline:
             server.handle_request()
         if isinstance(server.result, PlanError):
             raise server.result
         if not server.result:
-            raise PlanError("ChatGPT sign-in timed out. Start again on the Mac.")
+            raise PlanError("ChatGPT sign-in timed out. Start again on the host computer.")
         return server.result[0], server.result[1], redirect
 
 
@@ -315,7 +315,7 @@ def disconnect():
 def _access():
     profile = _read("session.json")
     if not REQUIRED.issubset(profile.get("scopes", [])):
-        raise PlanError("Connect ChatGPT on the Mac and allow plan usage first.")
+        raise PlanError("Connect ChatGPT on the host computer and allow plan usage first.")
     if profile["expires_at"] < time.time() + 90:
         profile = _exchange(
             profile["client_id"],
@@ -332,7 +332,7 @@ def _check(response):
             "ChatGPT limit reached. Open Manage usage or use the local script."
         )
     if response.status_code in (401, 403):
-        raise PlanError("Review ChatGPT access on the Mac and reconnect.")
+        raise PlanError("Review ChatGPT access on the host computer and reconnect.")
     if response.status_code != 200:
         raise PlanError(
             "ChatGPT is unavailable. Use the local script or try again later."
@@ -376,7 +376,7 @@ def draft(payload):
             m["slug"] for m in catalog.json()["models"] if m.get("visibility") == "list"
         ]
         if not slugs:
-            raise PlanError("No available ChatGPT models. Review access on the Mac.")
+            raise PlanError("No available ChatGPT models. Review access on the host computer.")
         request = {
             **payload,
             "model": slugs[0],
@@ -400,7 +400,7 @@ def draft(payload):
 def main():
     if sys.argv[1:] == ["--disconnect"]:
         if disconnect():
-            print("Signed out of ChatGPT on this Mac.")
+            print("Signed out of ChatGPT on this computer.")
         else:
             print(
                 "Local tokens cleared. Remote revocation unconfirmed. Disconnect the app in ChatGPT settings."
@@ -415,7 +415,7 @@ def main():
         "Any signed-in Karaoke Club host can request a draft. Review access before sharing a phone."
     )
     if (
-        input("Continue with ChatGPT? Type yes to open your Mac browser. ")
+        input("Continue with ChatGPT? Type yes to open your browser. ")
         .strip()
         .lower()
         != "yes"
@@ -443,5 +443,5 @@ if __name__ == "__main__":
         requests.RequestException,
     ):
         sys.exit(
-            "Could not connect. Check your Mac’s connection and try again. No credentials are printed."
+            "Could not connect. Check your computer’s connection and try again. No credentials are printed."
         )

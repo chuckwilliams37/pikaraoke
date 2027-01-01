@@ -23,7 +23,7 @@ window.createClubUploads = function (base) {
     const photo=kind==="photo", guest=kind==="guest";
     const state = {kind,items:[],active:null,message:"",cancel,submit,retry,clear};
     channels.set(kind,state);
-    let canceled=false, xhr;
+    let canceled=false, denied=false, xhr;
 
     function clear(item) {
       if (state.active) return;
@@ -83,7 +83,10 @@ window.createClubUploads = function (base) {
         xhr.onabort=()=>reject(Error(stalled?interrupted:"Upload canceled."));
         xhr.onload=()=>{
           const {status,response}=xhr;
-          if (status===403) return reject(Error(photo || guest ? "Uploads closed. Ask the host to reopen them." : "Sign in as host under Settings → Admin."));
+          if (status===403) {
+            denied=true;
+            return reject(Error(photo || guest ? "Uploads closed. Ask the host to reopen them." : "Sign in as host under Settings → Admin."));
+          }
           if (photo && status===409) return reject(Error("Gallery full. Ask the host to make space."));
           if (status===413) return reject(Error(photo?"Photo too large.":"Over 2 GiB. Choose a smaller video."));
           if (guest || photo ? status!==201 || !response?.submitted || (guest && !response.receipt) :
@@ -98,9 +101,10 @@ window.createClubUploads = function (base) {
     }
     async function run(batch) {
       canceled=false;
+      denied=false;
       state.message="";
       for (const [i,item] of batch.entries()) {
-        if (canceled) {item.state="Stopped";item.error="Not sent";continue;}
+        if (canceled || denied) {item.state="Stopped";item.error="Not sent";continue;}
         state.active=item;
         Object.assign(item,{position:(i+1)+" of "+batch.length,state:"Uploading",error:"",loaded:0});
         emit();
@@ -121,7 +125,8 @@ window.createClubUploads = function (base) {
       }
       state.active=null;
       const failed=batch.filter(i=>i.error);
-      state.message=failed.length && batch.length===1 ? failed[0].error :
+      state.message=denied ? failed.find(i=>i.state==="Failed")?.error || "Uploads closed." :
+        failed.length && batch.length===1 ? failed[0].error :
         canceled ? "Upload canceled. Retry individual files below." :
         photo ? "Sent! The host gets the first look." :
         (batch.length-failed.length)+" in private review. "+

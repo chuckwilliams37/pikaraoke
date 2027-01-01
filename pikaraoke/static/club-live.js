@@ -95,7 +95,7 @@ window.ClubLive = (() => {
       root.classList.toggle("holding", hold);
       root.querySelector("summary small").textContent = hold ?
         (playing ? "Break after this song" : "Queue held · Resume here") :
-        (!state.ready.local ? "Check the Mac TV" : !state.ready.songs ? "Check the library" :
+        (!state.ready.local ? "Check the TV player" : !state.ready.songs ? "Check the library" :
           state.ready.alerts ? "Review alerts" : state.ready.songs.toLocaleString() + " songs · Check sound");
     }
 
@@ -147,7 +147,7 @@ window.ClubLive = (() => {
       ready.replaceChildren();
       if (root.hidden) return;
       const r = s.ready;
-      row("television", r.local === 1 ? "Mac TV visible" : r.local ? "Multiple Mac TVs" : "Mac TV missing",
+      row("television", r.local === 1 ? "TV player visible" : r.local ? "Multiple TV players" : "TV player missing",
         !r.local ? "Open the local Club player and keep it visible." : r.screens > 1 ?
           r.screens + " visible players. Close extras to avoid echoes." : "One local Club player connected.",
         r.local !== 1 || r.screens > 1);
@@ -166,7 +166,7 @@ window.ClubLive = (() => {
         "Fair queue " + (r.fair ? "on" : "off") + " · Lucky Points " + (r.score ? "on" : "off") + " in Settings.");
       row("qr-code", r.qr ? "QR and overlays enabled" : "QR or overlays hidden",
         (r.screensaver ? "Screensaver after " + r.screensaver + " s" : "Screensaver off") +
-        (r.awake ? " · Keep awake on" : " · Check Mac sleep settings"), !r.qr || !r.awake);
+        (r.awake ? " · Keep awake on" : " · Check computer sleep settings"), !r.qr || !r.awake);
       row("users-three", !s.active ? "Backstage closed" : s.shared ? "Remote shared" : "Remote locked",
         !s.active ? "Open Backstage to allow reactions and invitations." :
         "Reactions " + (s.reactions ? "on" : "paused") + " · Talking emcee " + (s.voice.enabled ? "on" : "off"));

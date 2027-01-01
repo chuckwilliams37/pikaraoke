@@ -60,3 +60,32 @@ it("links the guide to the singer picker, songbook and handoff without starting 
   open("Add your song","browse",true);
   open("Switch to Diego","switch-for-turn",false);
 });
+
+it("opens the current upload from the guide and detaches when Home is left", async ()=>{
+  await import("../../pikaraoke/static/uploads.js");
+  const life = new AbortController();
+  vi.stubGlobal("pageSignal",()=>life.signal);
+  vi.stubGlobal("clubUploads",window.createClubUploads("/club"));
+  vi.stubGlobal("isAdmin",false);
+  vi.stubGlobal("getUserCookie",()=>"Sam");
+  document.body.innerHTML=`
+    <button id="transfer-progress" hidden></button>
+    <details id="phone-guide"><small></small><section></section></details>`;
+  const chip=document.getElementById("transfer-progress");
+  const guide=document.getElementById("phone-guide");
+  chip.onclick=vi.fn();
+  const uploads=window.clubUploads;
+  const guest=uploads.channel("guest");
+  uploads.subscribe(()=>{chip.hidden=!guest.items.length;});
+  window.initPartyGuide();
+  expect(guide.textContent).not.toContain("Your uploads");
+  // Local validation produces a retry detail without any network request.
+  await guest.submit([{name:"invalid.mp4",size:0}]);
+  const action=[...guide.querySelectorAll("button")].find(b=>b.textContent.includes("Your uploads"));
+  action.click();
+  expect(chip.onclick).toHaveBeenCalledOnce();
+  life.abort();
+  guest.clear(guest.items[0]);
+  expect(chip.hidden).toBe(true);
+  expect(guide.textContent).toContain("Your uploads");
+});

@@ -13,7 +13,7 @@ fi
 client="${1:-$HOME/Downloads/drive-client.json}"
 if [ ! -f "$client" ]; then
   echo "Save a Google Drive API Desktop OAuth client JSON as $HOME/Downloads/drive-client.json."
-  echo "Instructions: https://github.com/chuckwilliams37/pikaraoke/blob/family-stage/mac/README.md#restricted-google-drive-links"
+  echo "Instructions: https://github.com/chuckwilliams37/pikaraoke/blob/main/mac/README.md#restricted-google-drive-links"
   exit 1
 fi
 echo "This grants read access to ALL files available to the selected Google account."

@@ -183,11 +183,11 @@ window.initBackstage = function () {
   testOutput.onclick=async()=>{
     if(testing || aux.hidden || auxBusy || auxSong) return;
     testing=true;
-    feedback.textContent="Checking the Mac player…";
+    feedback.textContent="Checking the TV player…";
     soundCheckState();
     try {
       await call("host","soundcheck");
-      feedback.textContent="The Mac started playback. If you heard applause from the machine, try speaking into each mic while a song plays.";
+      feedback.textContent="The TV player started playback. If you heard applause from the machine, try speaking into each mic while a song plays.";
     } catch(error) {feedback.textContent=error.message;}
     finally {testing=false;soundCheckState();}
   };
@@ -198,7 +198,7 @@ window.initBackstage = function () {
     auxSong=!!(window.lastNp?.now_playing || window.lastNp?.now_loading);
     aux.querySelector("[data-aux-routing]").textContent=s.passthrough ?
       "Mic passthrough is enabled. For AUX only, relaunch without --enable-mic-passthrough." :
-      s.geek.enabled ? "Geek Mode is offered. AUX sends no vocals back to the Mac. Turn off Geek Mode below for output only." :
+      s.geek.enabled ? "Geek Mode is offered. AUX sends no vocals back to the host computer. Turn off Geek Mode below for output only." :
       "Output only · Geek Mode and mic passthrough are off.";
     soundCheckState();
   }
@@ -220,8 +220,8 @@ window.initBackstage = function () {
       s.voting ? hostButton("Finish voting", "finish", "Round closed. Preview the awards.")
         : hostButton("Start air guitar round", "contest", "Ask guests to join and volunteer."),
       button("Preview local script", () => preview("draft")));
-    admin.append(element("p", "Geek Mode · " + (s.geek.ready ? "Local TV ready." : "Open the TV locally on the Mac.") +
-      " AUX only sends music out. Geek Mode uses the Mac browser’s input, which may pick up the whole room. Offer it for a separate vocal feed. Each solo singer opts in."),
+    admin.append(element("p", "Geek Mode · " + (s.geek.ready ? "Local TV ready." : "Open the TV locally on the host computer.") +
+      " AUX only sends music out. Geek Mode uses the TV browser’s input, which may pick up the whole room. Offer it for a separate vocal feed. Each solo singer opts in."),
       s.geek.enabled ? hostButton("Turn off Geek Mode", "geek_off", "Geek Mode closed.")
         : hostButton("Offer Geek Mode", "geek_on", "Singers can opt in on the phone that queued their solo."));
     if(s.chatgpt) {
@@ -238,7 +238,7 @@ window.initBackstage = function () {
     }
     if (s.ai || s.chatgpt) {
       admin.append(element("p","AI drafts send only award categories and counts with the writing instructions. One draft per minute. Review before publishing."));
-    } else admin.append(element("p", "Optional AI drafts · Run Connect ChatGPT on the Mac or set OPENAI_API_KEY on the server. Local scripts and speech work without either."));
+    } else admin.append(element("p", "Optional AI drafts · Run Connect ChatGPT on Mac or Linux or set OPENAI_API_KEY on the server. Local scripts and speech work without either."));
     if (s.showing) admin.append(hostButton("Clear awards", "stop", "Awards cleared."));
     admin.append(button("Close Backstage", () => {
       if (confirm("End voting, invitations, emcee and awards for everyone?")) return act("close", {}, "", true);

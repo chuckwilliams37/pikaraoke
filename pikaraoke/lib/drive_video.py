@@ -217,7 +217,7 @@ def download(link, directory, job):
                 raise DriveError("Drive imports are limited to 8 GiB each.")
             free = shutil.disk_usage(directory).free - RESERVE
             if free < total:
-                raise DriveError("Free up space on the Mac before importing.")
+                raise DriveError("Free up space on the host computer before importing.")
             job.update(total=total, received=0)
             deadline = monotonic() + 7200
             # Large writes can otherwise block all phones on the same server.

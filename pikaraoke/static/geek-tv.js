@@ -1,4 +1,4 @@
-// The Mac's visible local player is the only microphone endpoint. Never connect
+// The host computer's visible local player is the only microphone endpoint. Never connect
 // to the audio destination. Even the singer's own phone receives just totals.
 window.initGeekTV = (bus, video, playback, badge) => {
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia || !window.AudioContext ||

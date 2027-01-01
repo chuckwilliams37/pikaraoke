@@ -42,20 +42,20 @@ window.initGeekPhone=(call,refresh)=>{
     reveal.textContent=say("Reveal for ","Mostrar a ")+actor;
     report.hidden=!report.childElementCount;
     q("[data-geek-copy]").textContent=say(
-      "For this solo only. AUX doesn’t return vocals. The Mac browser’s mic may hear the whole room, so ask everyone nearby first. No audio saved or sent. Keep Home open and awake.",
-      "Solo para esta canción. AUX no devuelve las voces. El micrófono del Mac puede captar toda la sala. Pide permiso primero. No se guarda ni se envía audio. Mantén la pantalla abierta y activa.");
+      "For this solo only. AUX doesn’t return vocals. The TV browser’s mic may hear the whole room, so ask everyone nearby first. No audio saved or sent. Keep Home open and awake.",
+      "Solo para esta canción. AUX no devuelve las voces. El micrófono del equipo puede captar toda la sala. Pide permiso primero. No se guarda ni se envía audio. Mantén la pantalla abierta y activa.");
     q("label span").textContent=say("Also show my highlights on TV with Lucky Points","Mostrar mis datos en la TV con los puntos de la suerte");
     start.textContent=say("Start for ","Activar para ")+actor;
     stop.textContent=say("Stop & discard","Parar y borrar");
     clear.textContent=say("Clear","Borrar");
     const modes={
-      prompt:say("Check the Mac for a microphone permission prompt.","Revisa el permiso del micrófono en el Mac."),
-      live:say("Mac mic live · Keep Home open.","Micrófono del Mac activo · Mantén Inicio abierto."),
+      prompt:say("Check the host computer for a microphone permission prompt.","Revisa el permiso del micrófono en el equipo."),
+      live:say("TV mic live · Keep Home open.","Micrófono del equipo activo · Mantén Inicio abierto."),
       paused:say("Paused · Mic off until play resumes.","En pausa · Micrófono apagado hasta reanudar.")
     };
     const visibility=share.checked?say("TV if points are on + this phone.","TV si hay puntos y este teléfono."):say("Results on this phone only.","Resultados solo en este teléfono.");
     note.textContent=message || (run?(modes[phase]||say("Starting…","Iniciando…"))+" "+visibility:
-      !access.ready?say("Open the TV screen on the Mac in Chrome.","Abre la pantalla de TV en Chrome en el Mac."):
+      !access.ready?say("Open the TV screen on the host computer in Chrome.","Abre la pantalla de TV en Chrome en el equipo."):
       lastNp?.is_paused?say("Resume your song first.","Reanuda tu canción primero."):
       access.busy?say("A session is already in progress.","Ya hay una sesión activa."):visibility);
     const controls=[start,stop,reveal,clear].filter(el=>!el.hidden && !el.closest("[hidden]") && !el.disabled).map(el=>el.textContent);
@@ -130,7 +130,7 @@ window.initGeekPhone=(call,refresh)=>{
     if(["prompt","live","paused"].includes(phase)) {render();return;}
     const messages={
       quiet:say("No clear pattern this time. Try a closer mic next time!","No se detectaron notas claras. ¡Acércate al micrófono la próxima vez!"),
-      blocked:say("Mic unavailable. Check microphone access in Chrome and Mac settings.","Revisa el permiso del micrófono en Chrome y en el Mac."),
+      blocked:say("Mic unavailable. Check microphone access in Chrome and system settings.","Revisa el permiso del micrófono en Chrome y en el equipo."),
       stop:say("Ended. No results kept.","Fin. Datos borrados.")
     };
     reset(messages[data.event]||"",false);
