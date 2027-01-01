@@ -5,6 +5,7 @@ import os
 import shutil
 import sqlite3
 import sys
+import tempfile
 from contextlib import closing
 from pathlib import Path
 
@@ -135,5 +136,29 @@ def prepare(source, target):
     print(f"Using songs in place: {songs} ({count} indexed before rescan)")
 
 
+def protect_legacy_updater(target):
+    """Keep an old Mac updater's open script intact through its final in-place cp."""
+    base = Path.home() / "Library/Application Support/Karaoke Club"
+    script = base / "Update.command"
+    if (
+        target.parent.parent != base / "releases"
+        or script.is_symlink()
+        or not script.is_file()
+    ):
+        return
+    original = script.read_bytes()
+    if b"cp 'mac/Install or Update.command' " not in original:
+        return
+    # Legacy launchers call this helper before copying over their own pathname.
+    # Detach that pathname from the file Bash is still reading, preserving its bytes.
+    with tempfile.TemporaryDirectory(dir=base) as folder:
+        copy = Path(folder) / script.name
+        copy.write_bytes(original)
+        copy.chmod(0o700)
+        copy.replace(script)
+
+
 if __name__ == "__main__":
-    prepare(Path(sys.argv[1]), Path(sys.argv[2]))
+    destination = Path(sys.argv[2])
+    prepare(Path(sys.argv[1]), destination)
+    protect_legacy_updater(destination)

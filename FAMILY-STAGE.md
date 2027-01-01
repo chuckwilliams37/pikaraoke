@@ -1,6 +1,6 @@
 # Chuck & Deborah’s Karaoke Club · Family Stage party guide
 
-[Install or update on any platform](docs/README.md) · [Mac migration](mac/README.md) · [What’s in Alpha 1](docs/alpha.md)
+[Install or update on any platform](docs/README.md) · [Mac migration](mac/README.md) · [What’s in Alpha 1.1](docs/alpha.md)
 
 **Start here.** Sign in under **Menu → Settings → Admin** on the host phone. Go to **Home → Party readiness**, then open **What can I do now?** on a guest phone to see the controls that are available right now. The examples below use a Mac. On Windows and Linux, use the computer running the TV player for the same steps. See the [platform notes](docs/README.md#optional-tools) for account connections.
 

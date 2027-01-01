@@ -81,9 +81,15 @@ if ! .venv/bin/pikaraoke set-admin-password --status; then
   .venv/bin/pikaraoke set-admin-password
 fi
 if [ -n "$current" ]; then printf '%s\n' "$current" > "$base/previous"; fi
-cp mac/Start.command "$base/Start.command"
-cp 'mac/Install or Update.command' "$base/Update.command"
-chmod u+x "$base/Start.command" "$base/Update.command"
+# Replace the pathname atomically. Bash may still be reading the running updater.
+for launcher in Start Update; do
+  source_file="mac/Start.command"
+  if [ "$launcher" = Update ]; then source_file="mac/Install or Update.command"; fi
+  staged=$(mktemp "$base/.launcher-XXXXXXXX")
+  cp "$source_file" "$staged"
+  chmod 700 "$staged"
+  mv -f "$staged" "$base/$launcher.command"
+done
 for name in "Start Karaoke Club" "Update Karaoke Club" "Roll Back Karaoke Club" "Connect ChatGPT"; do
   file="$HOME/Desktop/$name.command"
   if [ -e "$file" ] || [ -L "$file" ]; then

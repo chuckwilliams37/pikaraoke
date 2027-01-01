@@ -48,3 +48,28 @@ def test_separate_profile_survives_upgrade(tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="Song folder unavailable"):
         prepare(second, tmp_path / "third")
     assert not songs.exists()
+
+
+def test_old_mac_updater_cannot_truncate_the_script_bash_is_reading(
+    tmp_path, monkeypatch
+):
+    from pathlib import Path
+
+    from mac.copy_profile import protect_legacy_updater
+
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    club = tmp_path / "Library/Application Support/Karaoke Club"
+    target = club / "releases/club-test/data"
+    target.mkdir(parents=True)
+    script = club / "Update.command"
+    old = (
+        b"""cp 'mac/Install or Update.command' "$base/Update.command"\n""" + b"#" * 8192
+    )
+    script.write_bytes(old)
+    with script.open("rb") as running:
+        protect_legacy_updater(target)
+        assert script.read_bytes() == old
+        script.write_bytes(b"new version")
+        assert running.read() == old
+    protect_legacy_updater(target)
+    assert script.read_bytes() == b"new version"

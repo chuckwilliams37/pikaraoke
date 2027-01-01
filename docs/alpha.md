@@ -1,8 +1,12 @@
-# Chuck & Deborah’s Karaoke Club · Alpha 1
+# Chuck & Deborah’s Karaoke Club · Alpha 1.1
 
 [Download](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/main.zip) · [Install or upgrade](README.md) · [Party guide](../FAMILY-STAGE.md) · [Automated checks](https://github.com/chuckwilliams37/pikaraoke/actions/workflows/club.yml)
 
 This release builds directly on the [Family Stage guest-video build](https://github.com/chuckwilliams37/pikaraoke/commit/d59b803343b38a874456dae085d686b661fbfc9a). The default branch is `main`. Existing Mac launchers can update through `family-stage`. The older `master` history remains available.
+
+## Mac updater fix
+
+Alpha 1.1 fixes a legacy Mac updater that could replace its own script while it was running. If an earlier update ended with a shell syntax error, stop the server, extract the latest ZIP and run `bash "Install Mac.command"` in the new folder. The installer copies the current profile and keeps the existing song folder.
 
 ## What’s new
 

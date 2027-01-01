@@ -5,7 +5,7 @@
 # Chuck & Deborah’s Karaoke Club
 
 [![Club alpha checks](https://github.com/chuckwilliams37/pikaraoke/actions/workflows/club.yml/badge.svg?branch=main)](https://github.com/chuckwilliams37/pikaraoke/actions/workflows/club.yml)
-**[Download Alpha 1](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/main.zip)** · [Setup and updates](docs/README.md) · [Party guide](FAMILY-STAGE.md) · [What’s in this alpha](docs/alpha.md)
+**[Download Alpha 1.1](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/main.zip)** · [Setup and updates](docs/README.md) · [Party guide](FAMILY-STAGE.md) · [What’s in this alpha](docs/alpha.md)
 
 Put karaoke on the TV and pass the mic around. Guests scan a QR code, pick songs and run the show from their phone. Kids can share a parent’s phone, play bilingual games between turns and send a flying saucer across the stage.
 

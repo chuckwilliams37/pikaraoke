@@ -1,6 +1,6 @@
 # Chuck & Deborah’s Karaoke Club
 
-## Alpha 1
+## Alpha 1.1
 
 [Club release notes and Family Stage checklist](../docs/alpha.md) · [Install and update](../docs/README.md)
 

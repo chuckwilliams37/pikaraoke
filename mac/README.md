@@ -1,6 +1,6 @@
 # Chuck & Deborah’s Karaoke Club for Mac
 
-[All platforms](../docs/README.md) · [Party guide](../FAMILY-STAGE.md) · [Alpha 1 notes](../docs/alpha.md)
+[All platforms](../docs/README.md) · [Party guide](../FAMILY-STAGE.md) · [Alpha 1.1 notes](../docs/alpha.md)
 
 Quit PiKaraoke, connect your song drive and check that your media backup is current. Use the same Mac login that runs karaoke. Keep the original installation.
 
@@ -67,6 +67,8 @@ export PIKARAOKE_SOURCE_CONFIG="$HOME/My PiKaraoke Profile/config.ini"
 For extra startup options create a plain text file at `~/Library/Application Support/Karaoke Club/launch-args.txt`. Use one argument per line, including values on their own lines. Use absolute paths without quotes. Avoid overriding the profile, backup or song paths. For example, to run the server without opening the TV automatically, add a single line containing `--headless`.
 
 ## Update or go back
+
+For a previous Family Stage install, use **Update Karaoke Club.command** as usual. If an earlier update stopped with a shell syntax error, extract the latest ZIP and run `bash "Install Mac.command"` from that folder once. Alpha 1.1 replaces the launcher safely while the old script finishes.
 
 Quit the server first. **Update Karaoke Club.command** fetches the latest `main` branch and copies the current Club profile. **Roll Back Karaoke Club.command** switches between the two most recent Club installations and their respective saved profiles. Each update retains the earlier release on disk. Open **Start Karaoke Club.command** after switching.
 

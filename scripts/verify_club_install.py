@@ -80,7 +80,20 @@ def exercise(home):
         db.execute("INSERT INTO singers(name) VALUES(?)", ("Sofía",))
         db.commit()
     del env["PIKARAOKE_SONGS"]
-    subprocess.run(setup, env=env, input=b"", check=True, timeout=200)
+    if MAC:
+        # Model the installed updater still being read by Bash during replacement.
+        updater = base / "Update.command"
+        previous_script = updater.read_bytes() + b"\n# prior build\n"
+        updater.write_bytes(previous_script)
+        with updater.open("rb") as running:
+            subprocess.run(setup, env=env, input=b"", check=True, timeout=200)
+            assert running.read() == previous_script
+        assert (
+            updater.read_bytes()
+            == (REPO / "mac/Install or Update.command").read_bytes()
+        )
+    else:
+        subprocess.run(setup, env=env, input=b"", check=True, timeout=200)
     second = current()
     assert first != second
     assert settings.read_bytes() == (second / "data/reels.json").read_bytes()
