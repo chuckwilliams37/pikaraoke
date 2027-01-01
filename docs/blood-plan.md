@@ -1,5 +1,7 @@
 # Should Karaoke Club move to Blood?
 
+See the [isolated Blood trial and results](../experiments/blood/RESULTS.md) on this experiment branch.
+
 **Recommendation** — Keep the existing Mac app and browser interfaces. Evaluate Blood on a single measurable library operation first. The release requires no Blood compiler, extra service or data migration.
 
 Blood can compile native executables and WebAssembly. Its [README](https://github.com/anomalyco/blood#readme) describes early pre-alpha development and breaking changes before 1.0. The [target matrix](https://github.com/anomalyco/blood/blob/dev/docs/targets.md) lists Apple Silicon on macOS 15+ as tested. Intel Mac support is cross-compilation only. Confirm the host Mac model and OS before a native trial.

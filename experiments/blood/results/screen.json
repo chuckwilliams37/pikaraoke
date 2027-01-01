@@ -1,0 +1,54 @@
+{
+  "renderer": "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4060/PCIe/SSE2, OpenGL 4.5.0)",
+  "size": [
+    1920,
+    1080
+  ],
+  "maxError": 1.6653346031121838e-17,
+  "matrix_ms": {
+    "app": {
+      "median": 0.064,
+      "p95": 0.06933
+    },
+    "direct": {
+      "median": 0.05333,
+      "p95": 0.05667
+    },
+    "blood": {
+      "median": 0.02733,
+      "p95": 0.02933
+    }
+  },
+  "frame_ms": {
+    "app": {
+      "median": 1.5,
+      "p95": 2.6
+    },
+    "direct": {
+      "median": 1.5,
+      "p95": 2.3
+    },
+    "blood": {
+      "median": 1.4,
+      "p95": 2.3
+    }
+  },
+  "app_prerender_ms": {
+    "jpeg": 4534,
+    "total": 6191
+  },
+  "direct_prerender_ms": {
+    "jpeg": 4748,
+    "total": 6319
+  },
+  "blood_prerender_ms": {
+    "jpeg": 4703,
+    "total": 6276
+  },
+  "replay": {
+    "totalVideoFrames": 150,
+    "droppedVideoFrames": 0,
+    "fullscreen": true,
+    "seconds": 5
+  }
+}

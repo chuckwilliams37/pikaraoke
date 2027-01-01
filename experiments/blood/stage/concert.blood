@@ -1,0 +1,58 @@
+namespace concert
+
+// Column-major transforms for the actual equalizer and ribbon instances in
+// graphics/stage.js. JS owns the two reusable, disjoint scratch slices.
+@export("animate")
+pub fn animate(t: f64, power: f64, pieces: [f64], mut out: [f32]) -> u32 {
+    if !(power >= 0.0 && power <= 1.0) || pieces.len() != 420 * 4 || out.len() != 484 * 16 {
+        return 0
+    }
+    let beat = t * (3.6 + power * 3.6)
+    for i in 0..64 {
+        let j = i.to_f64()
+        let pulse = std.f64.sin(beat + j * 0.3) + 0.45 * std.f64.sin(j * 1.7 + t * 7.0)
+        let h = 0.3 + std.f64.abs(pulse) * (0.9 + 0.15 * power)
+        let k = i * 16
+        for n in 0..16 { out[k + n] = 0.0 }
+        out[k] = 0.34
+        out[k + 5] = h.to_f32()
+        out[k + 10] = 0.42
+        out[k + 12] = ((j - 31.5) * 0.42).to_f32()
+        out[k + 13] = (-2.92 + h / 2.0).to_f32()
+        out[k + 14] = -5.0
+        out[k + 15] = 1.0
+    }
+    let count = std.f64.floor(420.0 * power).to_u64()
+    for i in 0..count {
+        let j = i.to_f64()
+        let x = pieces[4 * i]
+        let fall = pieces[4 * i + 1] + t * (0.18 + 0.19 * pieces[4 * i + 3])
+        let rx = j + t * 5.0
+        let ry = t * 4.0 + j
+        let rz = t * 3.0 * x
+        let a = std.f64.cos(rx)
+        let b = std.f64.sin(rx)
+        let c = std.f64.cos(ry)
+        let d = std.f64.sin(ry)
+        let e = std.f64.cos(rz)
+        let f = std.f64.sin(rz)
+        let k = (64 + i) * 16
+        out[k] = (c * e * 0.055).to_f32()
+        out[k + 1] = ((a * f + b * e * d) * 0.055).to_f32()
+        out[k + 2] = ((b * f - a * e * d) * 0.055).to_f32()
+        out[k + 3] = 0.0
+        out[k + 4] = (-c * f * 0.15).to_f32()
+        out[k + 5] = ((a * e - b * f * d) * 0.15).to_f32()
+        out[k + 6] = ((b * e + a * f * d) * 0.15).to_f32()
+        out[k + 7] = 0.0
+        out[k + 8] = (d * 0.014).to_f32()
+        out[k + 9] = (-b * c * 0.014).to_f32()
+        out[k + 10] = (a * c * 0.014).to_f32()
+        out[k + 11] = 0.0
+        out[k + 12] = ((x - 0.5) * 18.0 + std.f64.sin(t * 2.0 + j) * 0.55).to_f32()
+        out[k + 13] = (6.0 - (fall - std.f64.floor(fall)) * 11.0).to_f32()
+        out[k + 14] = (pieces[4 * i + 2] * 7.0 - 4.0).to_f32()
+        out[k + 15] = 1.0
+    }
+    (64 + count).to_u32()
+}

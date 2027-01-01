@@ -1,0 +1,14 @@
+{
+  "app": {
+    "host_mib": 116.6,
+    "helper_mib": 0.0
+  },
+  "python": {
+    "host_mib": 118.5,
+    "helper_mib": 0.0
+  },
+  "blood": {
+    "host_mib": 130.0,
+    "helper_mib": 4.8
+  }
+}

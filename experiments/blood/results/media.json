@@ -1,0 +1,46 @@
+{
+  "32mib_ms": {
+    "requests": 15.969,
+    "blood": 12.042
+  },
+  "5000_files_ms": {
+    "python": 9.353,
+    "blood": 7.322
+  },
+  "video_300_frames": {
+    "median_ms": {
+      "direct_cpu": 605.331,
+      "blood_cpu": 603.829,
+      "direct_nvenc": 666.132,
+      "blood_nvenc": 708.943,
+      "direct_cuda": 696.256,
+      "blood_cuda": 739.464
+    },
+    "sample": {
+      "blood_cuda": {
+        "bytes": 8418213,
+        "psnr_db": 48.02
+      },
+      "direct_cpu": {
+        "bytes": 7443066,
+        "psnr_db": 53.57
+      },
+      "blood_cpu": {
+        "bytes": 7443066,
+        "psnr_db": 53.57
+      },
+      "direct_nvenc": {
+        "bytes": 8101647,
+        "psnr_db": 54.99
+      },
+      "blood_nvenc": {
+        "bytes": 8101647,
+        "psnr_db": 54.99
+      },
+      "direct_cuda": {
+        "bytes": 8418213,
+        "psnr_db": 48.02
+      }
+    }
+  }
+}

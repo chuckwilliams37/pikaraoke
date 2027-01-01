@@ -1,0 +1,26 @@
+{
+  "32mib_ms": {
+    "requests": 15.061,
+    "blood": 11.048
+  },
+  "5000_files_ms": {
+    "python": 9.302,
+    "blood": 5.952
+  },
+  "video_300_frames": {
+    "median_ms": {
+      "direct_cpu": 597.884,
+      "blood_cpu": 610.684
+    },
+    "sample": {
+      "blood_cpu": {
+        "bytes": 7443066,
+        "psnr_db": 53.57
+      },
+      "direct_cpu": {
+        "bytes": 7443066,
+        "psnr_db": 53.57
+      }
+    }
+  }
+}

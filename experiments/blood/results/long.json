@@ -1,0 +1,38 @@
+{
+  "video_1800_frames": {
+    "median_ms": {
+      "direct_cpu": 2814.478,
+      "blood_cpu": 2909.825,
+      "direct_nvenc": 2089.83,
+      "blood_nvenc": 2145.478,
+      "direct_cuda": 2440.047,
+      "blood_cuda": 2420.134
+    },
+    "sample": {
+      "blood_cuda": {
+        "bytes": 46376671,
+        "psnr_db": 47.91
+      },
+      "direct_cpu": {
+        "bytes": 45052719,
+        "psnr_db": 53.77
+      },
+      "blood_cpu": {
+        "bytes": 45052719,
+        "psnr_db": 53.77
+      },
+      "direct_nvenc": {
+        "bytes": 46029258,
+        "psnr_db": 54.42
+      },
+      "blood_nvenc": {
+        "bytes": 46029258,
+        "psnr_db": 54.42
+      },
+      "direct_cuda": {
+        "bytes": 46376671,
+        "psnr_db": 47.91
+      }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "app": {
+    "requests": 288,
+    "median_ms": 56.281,
+    "p95_ms": 117.989
+  },
+  "python": {
+    "requests": 288,
+    "median_ms": 49.218,
+    "p95_ms": 87.776
+  },
+  "blood": {
+    "requests": 288,
+    "median_ms": 12.677,
+    "p95_ms": 32.576
+  },
+  "python_top15": {
+    "requests": 288,
+    "median_ms": 47.569,
+    "p95_ms": 99.262
+  },
+  "blood_top15": {
+    "requests": 288,
+    "median_ms": 10.121,
+    "p95_ms": 31.744
+  }
+}

@@ -1,0 +1,81 @@
+namespace booth
+
+fn cleanup(path: str) needs { std.sys.Fs } {
+    let _ = try std.sys.Fs.remove(path)
+}
+
+// Fixture protocol only. Exact expected header, fixed loopback route, no redirects.
+fn fetch(port: u64, size: u64) needs { std.sys.Fs, std.sys.Net }
+    fails { std.sys.IoError, std.Malformed } {
+    if port > 65535 || port < 1024 || size > 268435456 || size == 0 || std.sys.Fs.exists("download.bin")? {
+        fail std.Malformed { at: 0 }
+    }
+    let socket = std.sys.Net.connect(.V4 { ip: std.sys.Ipv4Addr.LOCALHOST, port: port.to_u16() }, .None)?
+    defer std.sys.Net.close_quiet(move socket)
+    std.sys.Net.send(socket, "GET /fixture HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n")?
+    let header = "HTTP/1.0 200 OK\r\nContent-Length: $size\r\n\r\n"
+    let fd = std.sys.Fs.open("download.part", .CreateNew)?
+    defer cleanup("download.part")
+    {
+        errdefer std.sys.Fs.close_quiet(move fd)
+        let data = std.bytes.Bytes.new()
+        let received: u64 = 0
+        while std.sys.Net.recv_upto(socket, mut data, 524288)? > 0 {
+            let bytes = data.view_of()
+            let offset: u64 = 0
+            while received < header.len() && offset < bytes.len() {
+                if bytes[offset] != header.byte(received) { fail std.Malformed { at: received } }
+                offset += 1
+                received += 1
+            }
+            received += bytes.len() - offset
+            if received > size + header.len() { fail std.Malformed { at: received } }
+            std.sys.Fs.write_all(fd, bytes[offset..bytes.len()])?
+            data.clear()
+        }
+        if received != size + header.len() { fail std.Malformed { at: received } }
+    }
+    std.sys.Fs.close(move fd)?
+    std.sys.Fs.rename("download.part", "download.bin")?
+}
+
+fn render(mode: str) needs { std.sys.Fs, std.sys.Process }
+    fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
+    if std.sys.Fs.exists("stage.mp4")? || std.sys.Fs.exists("stage.part.mp4")? {
+        fail std.Malformed { at: 0 }
+    }
+    let cmd = std.sys.command("ffmpeg")
+    cmd.stderr = .Inherit
+    cmd.timeout_ns = 120000000000
+    cmd.args = ["-nostdin","-n","-loglevel","error"]
+    if mode == "cuda" {
+        cmd.args.push("-hwaccel")
+        cmd.args.push("cuda")
+        cmd.args.push("-hwaccel_output_format")
+        cmd.args.push("cuda")
+    }
+    cmd.args.push("-i")
+    cmd.args.push("input.mp4")
+    cmd.args.push("-an")
+    cmd.args.push("-vf")
+    if mode == "cuda" { cmd.args.push("scale_cuda=w=1280:h=720:interp_algo=bilinear") }
+    else { cmd.args.push("scale=1280:720:flags=bilinear") }
+    cmd.args.push("-c:v")
+    if mode == "cpu" {
+        cmd.args.push("libx264")
+        cmd.args.push("-preset")
+        cmd.args.push("veryfast")
+    } else if mode == "cuda" || mode == "nvenc" {
+        cmd.args.push("h264_nvenc")
+        cmd.args.push("-preset")
+        cmd.args.push("p4")
+    } else if mode == "apple" {
+        cmd.args.push("h264_videotoolbox")
+    } else { fail std.Malformed { at: 0 } }
+    cmd.args.push("-b:v")
+    cmd.args.push("6M")
+    cmd.args.push("stage.part.mp4")
+    defer cleanup("stage.part.mp4")
+    let _ = std.sys.Process.run(cmd)?
+    std.sys.Fs.rename("stage.part.mp4", "stage.mp4")?
+}
