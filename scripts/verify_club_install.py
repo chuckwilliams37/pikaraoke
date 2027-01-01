@@ -1,0 +1,152 @@
+"""Exercise the distributed entry points under a disposable home, never a live library."""
+
+import os
+import signal
+import socket
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+from contextlib import closing
+from pathlib import Path
+
+WINDOWS = sys.platform == "win32"
+MAC = sys.platform == "darwin"
+REPO = Path(__file__).resolve().parents[1]
+
+
+def exercise(home):
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = str(sock.getsockname()[1])
+    songs = home / "Music" / "Canciones de Sofía"
+    songs.mkdir(parents=True)
+    original = songs / "keep.txt"
+    original.write_bytes(b"unchanged")
+    env = dict(os.environ)
+    for key in (
+        "PIKARAOKE_SOURCE_CONFIG",
+        "PIKARAOKE_DATA_DIR",
+        "PIKARAOKE_SOURCE_DATA",
+        "PYTHONPATH",
+        "OPENAI_API_KEY",
+    ):
+        env.pop(key, None)
+    env.update(
+        HOME=str(home),
+        USERPROFILE=str(home),
+        APPDATA=str(home / "Roaming"),
+        LOCALAPPDATA=str(home / "Local"),
+        XDG_DATA_HOME=str(home / ".local/share"),
+        PIKARAOKE_PORT=port,
+        PIKARAOKE_SONGS=str(songs),
+        PIKARAOKE_BLOOD_SEARCH="off",
+        CLUB_NO_PAUSE="1",
+        CLUB_TEST_DESKTOP=str(home / "Desktop"),
+    )
+    if WINDOWS:
+        base = home / "Local/Karaoke Club"
+        setup = [str(REPO / "Install Windows.cmd")]
+
+        def launcher(name):
+            return [str(base / (name + ".cmd"))]
+    elif MAC:
+        base = home / "Library/Application Support/Karaoke Club"
+        setup = ["bash", str(REPO / "Install Mac.command")]
+
+        def launcher(name):
+            return ["bash", str(home / "Desktop" / (name + ".command"))]
+    else:
+        base = home / ".local/share/karaoke-club"
+        setup = ["bash", str(REPO / "Install Linux.sh")]
+
+        def launcher(name):
+            return ["bash", str(base / (name + ".sh"))]
+
+    def current():
+        return (
+            base / "releases" / (base / "current").read_text(encoding="utf-8").strip()
+        )
+
+    subprocess.run(
+        setup, env=env, input=b"temporary-smoke-test\n", check=True, timeout=400
+    )
+    first = current()
+    settings = first / "data/reels.json"
+    settings.write_text('{"enabled":false,"gap":12,"clips":[]}')
+    with closing(sqlite3.connect(first / "data/pikaraoke.db")) as db:
+        db.execute("INSERT INTO singers(name) VALUES(?)", ("Sofía",))
+        db.commit()
+    del env["PIKARAOKE_SONGS"]
+    subprocess.run(setup, env=env, input=b"", check=True, timeout=200)
+    second = current()
+    assert first != second
+    assert settings.read_bytes() == (second / "data/reels.json").read_bytes()
+    assert (second / "data/club-songs.txt").read_text(encoding="utf-8").strip() == str(
+        songs
+    )
+    with closing(sqlite3.connect(second / "data/pikaraoke.db")) as db:
+        assert db.execute("SELECT name FROM singers").fetchone()[0] == "Sofía"
+    log = home / "host.log"
+    with log.open("wb") as out:
+        runner = subprocess.Popen(
+            [
+                *launcher("Start Karaoke Club"),
+                "--headless",
+                "--url",
+                "http://127.0.0.1:" + port,
+            ],
+            env=env,
+            cwd=home,
+            stdout=out,
+            stderr=subprocess.STDOUT,
+            start_new_session=not WINDOWS,
+        )
+        try:
+            for _ in range(90):
+                if runner.poll() is not None:
+                    raise RuntimeError("Club exited during startup")
+                try:
+                    with urllib.request.urlopen(
+                        "http://127.0.0.1:" + port + "/", timeout=3
+                    ) as response:
+                        assert b"upload-details" in response.read()
+                    break
+                except OSError:
+                    time.sleep(0.5)
+            else:
+                raise RuntimeError("Server startup timed out")
+            for url, text in [
+                ("/browse", b"family-strip"),
+                ("/splash", b"html"),
+                ("/static/uploads.js", b"createClubUploads"),
+                ("/api/reels/guests", b"false"),
+            ]:
+                with urllib.request.urlopen(
+                    "http://127.0.0.1:" + port + url, timeout=5
+                ) as response:
+                    assert text in response.read(), url
+        except Exception:
+            print(log.read_text(encoding="utf-8", errors="replace"))
+            raise
+        finally:
+            if runner.poll() is None:
+                if WINDOWS:
+                    subprocess.run(
+                        ["taskkill", "/T", "/F", "/PID", str(runner.pid)], check=True
+                    )
+                else:
+                    os.killpg(runner.pid, signal.SIGTERM)
+                runner.wait(timeout=15)
+    subprocess.run(launcher("Roll Back Karaoke Club"), env=env, check=True, timeout=30)
+    assert current() == first and original.read_bytes() == b"unchanged"
+    print(
+        "PASS setup, upgrade, Unicode song path, profile, server, uploads interface, TV, rollback"
+    )
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as folder:
+        exercise(Path(folder) / "Club Test")

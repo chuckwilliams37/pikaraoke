@@ -137,7 +137,7 @@ window.initPartyGuide = () => {
       if(draft) item("sparkle","Review your script","Edit lobby jokes and song suggestions. After a performance or vote, add approved selfies, prize lines and an optional recap.",
         "emcee-draft",labels("#emcee-draft button"));
     }
-    item("film-strip","Intermission videos","Add videos or paste a Drive link. Each phone sends one video at a time, up to 2 GiB each. Keep Home open for progress, Cancel upload or Retry. Preview privately, approve or set aside, then save the rotation. Refresh for other phones’ uploads. Try the included Club Orbit scene.",
+    item("film-strip","Intermission videos","Add videos or paste a Drive link. Each phone sends one video at a time, up to 2 GiB each. Tap the upload bar to check progress, cancel or retry while browsing. Preview privately, approve or set aside, then save the rotation. Refresh for other phones’ uploads. Try the included Club Orbit scene.",
       "reel-editor",["Preview","Approve","Set aside","Restore","Start and stop","Time per turn","Scene gaps","Sky theater","Full screen","Play videos between songs","Save rotation"]);
   }
 
@@ -219,7 +219,7 @@ window.initPartyGuide = () => {
       backstage(party,name,draft);
     } else item("wifi-high","Checking party controls…","Availability updates automatically.");
     if(videos && !isAdmin) {
-      if(videos.enabled) item("video-camera","Share a video","Ask everyone in it first. Choose videos and tap Send for review. Keep Home open to see progress. The host reviews a silent copy before sharing.",
+      if(videos.enabled) item("video-camera","Share a video","Ask everyone in it first. Choose videos and tap Send for review. Browse songs or use Remote while sending. Tap the upload bar for progress, cancel or retry. The host reviews a silent copy before sharing.",
         "guest-videos",["Upload","Cancel upload","Retry","MP4","MOV","M4V","WebM"]);
       else item("lock","Guest video uploads closed","Ask the host to open guest uploads in Intermission videos.");
     }
@@ -229,7 +229,7 @@ window.initPartyGuide = () => {
           "Open guest uploads for 4 hours. Watch progress here or in Party readiness. Review a silent copy before sharing.",
         "reel-editor",["Preview","Approve","Delete","Save rotation"]);
     }
-    if(gallery?.enabled && !gallery.full) item("camera","Share a selfie","Ask everyone in the shot first. Choose a photo, preview it and tap Send for review.","selfie-panel");
+    if(gallery?.enabled && !gallery.full) item("camera","Share a selfie","Ask everyone in the shot first. Choose a photo, preview it and tap Send for review. Tap the upload bar for details.","selfie-panel");
     if(gallery?.protected) {
       if(!gallery.enabled) item("camera","Open selfie uploads","Allow guest submissions for four hours. Review photos before showing them on TV.","selfie-panel");
       else item("images","Party selfies · "+(gallery.waiting||0)+" waiting","Approve for TV or remove a photo. Close and clear all ends uploads.",

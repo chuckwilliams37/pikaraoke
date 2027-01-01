@@ -508,10 +508,6 @@
             return;
         }
 
-        if (addToHistory && document.querySelector('.reel-panel[data-uploading]') &&
-            !window.confirm('Leave Home and interrupt your video upload?')) {
-            return;
-        }
         isNavigating = true;
 
         // Close hamburger menu if open
@@ -600,7 +596,10 @@
 
         } catch (error) {
             console.error('Navigation error:', error);
-            // Fallback to normal navigation on error
+            if (window.clubUploads?.busy()) {
+                window.showNotification('Could not open that page. Uploads are still running. Try again.', 'is-warning');
+                return;
+            }
             window.location.href = url;
         } finally {
             isNavigating = false;
@@ -805,6 +804,7 @@
     }
 
     window.spaNavigation = {
+        navigate: navigateTo,
         /**
          * The browse filter replaces the URL in place as the query narrows. Without
          * telling the navigator, currentPath still names the URL the page loaded with,

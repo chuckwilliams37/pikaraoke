@@ -231,7 +231,8 @@
 			// Drop the keyboard before the wait: it covers the loader now and the
 			// results when they land.
 			searchInput.blur();
-			$("#container_search_form form").submit();
+			const form = document.querySelector("#container_search_form form");
+			window.spaNavigation.navigate(new URL(form.action).pathname + "?" + new URLSearchParams(new FormData(form)));
 		}
 
 		$("#search-link").on("click", function (e) {

@@ -47,12 +47,18 @@
     b.type="button";b.textContent=name;b.onclick=action;
     return b;
   }
+  function reloadIdentity(){
+    if (window.clubUploads?.busy()) {
+      refresh();
+      window.spaNavigation.rerender();
+    } else location.reload();
+  }
   function change(name) {
     if (name===active()) return;
     if(name) window.setIdentity(name);
     else Cookies.remove("user",{path:window.pikaraokeConfig.cookiePath});
     // Re-read the server-rendered favourites and per-singer permissions.
-    location.reload();
+    reloadIdentity();
   }
   function refresh(){
     shown=active();
@@ -197,8 +203,8 @@
     choose(track){const d=$.Deferred();open(d,false,track);return d;},
     status(data){inbox=data.family_inbox||{};refresh();}
   };
-  window.addEventListener("storage",e=>{if(e.key===key || e.key===operatorKey) location.reload();});
-  window.addEventListener("pageshow",()=>{if(shown!==active())location.reload();});
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&shown!==active())location.reload();});
+  window.addEventListener("storage",e=>{if(e.key===key || e.key===operatorKey) reloadIdentity();});
+  window.addEventListener("pageshow",()=>{if(shown!==active())reloadIdentity();});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&shown!==active())reloadIdentity();});
   refresh();
 })();

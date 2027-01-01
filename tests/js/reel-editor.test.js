@@ -1,5 +1,8 @@
-import { it, expect, vi, afterEach } from "vitest";
+import { it, expect, vi, afterEach, beforeEach } from "vitest";
+import "../../pikaraoke/static/uploads.js";
 import "../../pikaraoke/static/reel-editor.js";
+
+beforeEach(()=>vi.stubGlobal("clubUploads",window.createClubUploads("/club")));
 
 afterEach(()=>{
   vi.unstubAllGlobals();

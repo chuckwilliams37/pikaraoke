@@ -32,12 +32,16 @@ if [ "$action" != install ] && [ "$action" != --update ]; then
   echo "Usage: bash 'Install or Update.command' [--update|--rollback]"
   exit 1
 fi
-for dep in uv ffmpeg ffprobe; do
-  if ! command -v "$dep" >/dev/null; then
-    echo "Missing $dep. With Homebrew installed, run: brew install uv ffmpeg deno"
+if ! command -v uv >/dev/null || ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+  echo "Setup requires uv and FFmpeg. With Homebrew installed, run: brew install uv ffmpeg"
+  if command -v brew >/dev/null && [ -t 0 ] && read -r -p 'Install missing tools with Homebrew now? [y/N] ' answer && [[ "$answer" =~ ^[Yy]$ ]]; then
+    command -v uv >/dev/null || brew install uv
+    { command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null; } || brew install ffmpeg
+  else
+    echo "Homebrew instructions: https://brew.sh/   Run setup again when ready."
     exit 1
   fi
-done
+fi
 ffmpeg -version | head -n 1 || true
 if ! command -v deno >/dev/null && ! command -v node >/dev/null; then
   echo "For online song search and downloads, install Deno with: brew install deno"
@@ -48,9 +52,9 @@ if [ "$action" = install ] && [ -f "$here/../mac/copy_profile.py" ] && [ -f "$he
   # The downloaded kit contains an exact source snapshot. Never copy another machine's venv.
   (cd "$here/.." && tar -cf - pyproject.toml uv.lock docs pikaraoke mac graphics FAMILY-STAGE.md) | (cd "$release/app" && tar -xf -)
 else
-  echo "Downloading family-stage from github.com/chuckwilliams37/pikaraoke"
+  echo "Downloading main from github.com/chuckwilliams37/pikaraoke"
   curl --fail --location --proto '=https' --proto-redir '=https' --retry 2 \
-    https://codeload.github.com/chuckwilliams37/pikaraoke/tar.gz/refs/heads/family-stage \
+    https://codeload.github.com/chuckwilliams37/pikaraoke/tar.gz/refs/heads/main \
     -o "$release/source.tar.gz"
   tar -xzf "$release/source.tar.gz" -C "$release/app" --strip-components=1
 fi

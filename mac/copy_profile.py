@@ -20,7 +20,7 @@ def check_folder(folder):
         raise SystemExit(
             f"Song folder unavailable: {folder}\nMount the drive first, or set PIKARAOKE_SONGS to the right folder."
         )
-    if folder.resolve() in (Path("/"), Path.home().resolve()):
+    if folder.resolve() in (Path(folder.resolve().anchor), Path.home().resolve()):
         raise SystemExit(
             "Choose a dedicated song folder, not the entire home directory."
         )
@@ -84,7 +84,11 @@ def prepare(source, target):
     remembered = source / "club-songs.txt"
     path = (
         os.getenv("PIKARAOKE_SONGS")
-        or (remembered.read_text() if remembered.exists() else None)
+        or (
+            remembered.read_text(encoding="utf-8").strip()
+            if remembered.exists()
+            else None
+        )
         or last
         or prefs.get("USERPREFERENCES", "download_path", fallback=None)
     )
@@ -100,14 +104,25 @@ def prepare(source, target):
         if len(options) == 1:
             path = str(options[0])
         else:
-            if not sys.stdin.isatty():
+            default = Path.home() / "pikaraoke-songs"
+            fresh = not previous.exists() and not config.exists() and not options
+            if sys.stdin.isatty():
+                hint = f" or press Enter to create {default}" if fresh else ""
+                path = (
+                    input(f"Enter the full path to your song folder{hint}: ")
+                    .strip()
+                    .strip('"')
+                )
+            if fresh and not path:
+                default.mkdir(mode=0o700, exist_ok=True)
+                path = str(default)
+            if not path:
                 raise SystemExit("Set PIKARAOKE_SONGS to your existing song directory.")
-            path = input("Enter the full path to your existing song folder: ").strip()
     if not path or "\n" in path:
         raise SystemExit("No usable song folder supplied.")
     songs = Path(path).expanduser()
     check_folder(songs)
-    (target / "club-songs.txt").write_text(str(songs))
+    (target / "club-songs.txt").write_text(str(songs), encoding="utf-8")
     with closing(sqlite3.connect(db)) as conn:
         count = conn.execute("SELECT count(*) FROM songs").fetchone()[0]
         sample = conn.execute("SELECT file_path FROM songs LIMIT 100").fetchall()

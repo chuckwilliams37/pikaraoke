@@ -945,6 +945,16 @@
     </nav>
     {% include "partials/family.html" %}
     {% include "partials/remote.html" %}
+    <dialog id="upload-details" aria-labelledby="uploads-title">
+      <header>
+        <strong id="uploads-title"><i class="ph ph-cloud-arrow-up"></i> Your uploads</strong>
+        <button type="button" data-hide autofocus aria-label="Close upload details"><i class="ph ph-x"></i></button>
+      </header>
+      <p>Browse songs or use the remote while files send. Keep this tab open and your phone awake.</p>
+      <section aria-label="Files on this phone"></section>
+      <button type="button" data-dismiss>Clear results</button>
+    </dialog>
+    <script src="{{ url_for('static',filename='uploads.js') }}"></script>
 
     {% set session_name = active_session_name() or '' %}
     {# Always in the DOM, hidden when empty, so setSessionRibbon() can show and

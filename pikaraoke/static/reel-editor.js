@@ -6,8 +6,10 @@ window.initReelEditor = () => {
   const get = name => panel.querySelector("[data-reel=" + name + "]");
   const list = get("list"), status = get("status"), enabled = get("enabled");
   let files, version, baseline, busy = false;
-  let shelved = new Set(), preview, tasks = [], canceled = false, shown = 5;
+  let shelved = new Set(), preview, tasks = [], shown = 5;
   let pending = {}, inbox, active, selection = [], generation = 0, timer;
+  const uploads = window.clubUploads;
+  const transfer = uploads.channel(guest ? "guest" : "host");
   const size = n => n < 1048576 ? Math.round(n/1024)+" KiB" : (n/1048576).toFixed(1)+" MiB";
   const headers = {"X-Club-Reels":"1"};
   const node = (tag,text,cls="") => {
@@ -38,7 +40,7 @@ window.initReelEditor = () => {
     catch (e) { status.textContent = get("saved").textContent = e.message; }
     finally {
       busy = false;
-      get("controls").disabled = guest ? !inbox?.enabled : false;
+      get("controls").disabled = !!transfer.active || (guest ? !inbox?.enabled : false);
       indicator();
     }
   }
@@ -175,8 +177,8 @@ window.initReelEditor = () => {
     const count = Object.keys(data.pending || {}).length;
     document.getElementById("phone-guide")?.update?.({videos:{enabled:data.enabled,waiting:count}});
     if (guest) {
-      panel.hidden = !data.enabled && !busy && !tasks.length && !selection.length;
-      get("controls").disabled = busy || !data.enabled;
+      panel.hidden = !data.enabled && !transfer.active && !busy && !tasks.length && !selection.length;
+      get("controls").disabled = busy || !!transfer.active || !data.enabled;
       for (const b of get("batch").querySelectorAll("[data-retry]")) b.disabled = !data.enabled;
     } else {
       if (!data.pending) {
@@ -227,25 +229,17 @@ window.initReelEditor = () => {
     const signal = window.pageSignal();
     for (const event of ["connect","video_inbox",...(guest?[]:["video_transfer"])])
       window.onPageSocket(event,()=>schedule());
-    // Navigating away tears down this page and cancels the current transfer.
-    window.addEventListener("beforeunload",e=>{
-      if (active) { e.preventDefault(); e.returnValue=true; }
-    },{signal});
     document.addEventListener("visibilitychange",()=>{if(!document.hidden) schedule();},{signal});
     signal.addEventListener("abort",()=>{
       generation++;
       clearTimeout(timer);
       releasePreview();
-      get("cancel").onclick?.();
     },{once:true});
     refreshInbox();
   }
   function redraw() {
     releasePreview();
     const choices = Array.from(list.querySelectorAll("select"), s=>s.value);
-    for (const task of tasks) {
-      if (task.key) task.state = shelved.has(task.key) ? "Set aside" : choices.includes(task.key) ? "In rotation draft" : "In review";
-    }
     renderBatch();
     const free = Object.keys(files).filter(k=>!choices.includes(k) && !(k in pending));
     const unreviewed = free.filter(k=>!shelved.has(k)).reverse();
@@ -381,58 +375,46 @@ window.initReelEditor = () => {
     if (!job?.name) return "Check the saved rotation below.";
     return "Downloaded for private review. Approve and save to share.";
   }
-  function upload(file, position) {
-    const transfer = get("transfer"), progress = get("progress"), cancel = get("cancel");
-    const interrupted = guest ? "Connection interrupted. Ask the host if it arrived before retrying." : "Connection interrupted. Check the Mac video folder before retrying.";
-    const label = position + " · " + file.name;
-    return new Promise((resolve,reject) => {
-      const xhr = new XMLHttpRequest();
-      let stalled = false, timer;
-      const arm = (timeout=90000) => {
-        clearTimeout(timer);
-        timer = setTimeout(() => { stalled = true; xhr.abort(); }, timeout);
-      };
-      const path = guest ? "submit?format="+file.name.split(".").pop().toLowerCase() :
-        "upload?name="+encodeURIComponent(file.name);
-      xhr.open("POST",api+path);
-      xhr.setRequestHeader("X-Club-Reels","1");
-      xhr.responseType = "json";
-      function report(loaded) {
-        progress.value = Math.min(100,Math.floor(100*loaded/file.size));
-        const sent = progress.value===100;
-        arm(sent && guest ? 180000 : 90000);
-        active = position+" · "+(sent ? "Processing" : progress.value+"%");
-        indicator();
-        cancel.disabled = sent;
-        const bytes = get("bytes");
-        if (bytes) bytes.textContent = size(loaded)+" of "+size(file.size)+" · "+progress.value+"% sent";
-        status.textContent = (sent ? (guest ? "Making a silent copy… " : "Saving on the Mac… ") : "Uploading ") + label;
-      }
-      xhr.upload.onprogress = e => report(e.loaded);
-      xhr.onerror = () => reject(Error(interrupted));
-      xhr.onabort = () => reject(Error(stalled ? interrupted : guest ? "Upload canceled." :
-        "Upload canceled. Check the folder if the transfer was nearly finished."));
-      xhr.onload = () => {
-        if (xhr.status===403) return reject(Error(guest ? "Guest uploads closed. Ask the host to reopen them." : "Sign in as host under Settings → Admin."));
-        if (xhr.status===413) return reject(Error("Over 2 GiB. Copy it to the Mac video folder instead."));
-        if (guest ? xhr.status!==201 || !xhr.response?.submitted : xhr.status!==200 || !xhr.response?.key)
-          return reject(Error(xhr.response?.error || interrupted));
-        resolve(xhr.response);
-      };
-      xhr.onloadend = () => clearTimeout(timer);
-      cancel.onclick = () => {canceled = true; xhr.abort();};
-      panel.dataset.uploading = "true";
-      report(0);
-      transfer.hidden = false;
-      transfer.scrollIntoView?.({block:"nearest"});
-      xhr.send(file);
-    }).finally(() => {
-      active = null;
-      delete panel.dataset.uploading;
-      cancel.onclick = null;
-      transfer.hidden = true;
-    });
+  let lastItems, lastActive, lastCount;
+  // The queue owns the XHR and files across page changes. This page is only a view.
+  function showTransfers() {
+    const item=transfer.active;
+    const count=transfer.items.length;
+    const changed=lastItems!==transfer.items || item!==lastActive || count!==lastCount;
+    if (!changed && !item) return;
+    lastItems=transfer.items;
+    lastActive=item;
+    lastCount=count;
+    if (changed) {
+      tasks=guest || item ? transfer.items : transfer.items.filter(t=>t.error);
+      if (!guest && files && transfer.items.some(t=>t.saved && !files[t.saved.key])) {
+        for (const t of transfer.items) if (t.saved) files[t.saved.key]=t.saved.name;
+        redraw();
+      } else renderBatch();
+      get("controls").disabled=busy || !!item || (!!guest && !inbox?.enabled);
+    }
+    get("transfer").hidden=!item;
+    active=null;
+    if (item) {
+      const pct=uploads.percent(item);
+      active=item.position+" · "+(pct===100?"Processing":pct+"%");
+      get("progress").value=pct;
+      get("cancel").disabled=pct===100;
+      const bytes=get("bytes");
+      if (bytes) bytes.textContent=uploads.bytes(item)+" · "+pct+"% sent";
+      status.textContent=(pct===100 ? (guest?"Making a silent copy… ":"Saving video… ") : "Uploading ")+item.position+" · "+item.name;
+    } else if (!busy) status.textContent=transfer.message;
+    indicator();
   }
+  function send(files) {
+    if (busy || transfer.active) return;
+    releasePreview();
+    try { return transfer.submit(files); }
+    catch (err) { status.textContent=err.message; }
+  }
+  uploads.subscribe(showTransfers,window.pageSignal?.());
+  get("cancel").onclick=transfer.cancel;
+  showTransfers();
   function renderBatch() {
     const box = get("batch");
     box.replaceChildren();
@@ -442,64 +424,17 @@ window.initReelEditor = () => {
       if (item.error) {
         row.append(node("small",item.error));
         if (item.file) {
-          const retry = action("Retry","arrow-clockwise",()=>run(()=>transferFiles([item])));
+          const retry = action("Retry","arrow-clockwise",()=>transfer.retry(item));
           retry.dataset.retry="";
           retry.disabled = guest ? !inbox?.enabled : false;
           row.append(retry);
         }
         row.append(action("Clear","x",()=>{
-          if (busy) return;
-          tasks = tasks.filter(t=>t!==item);
-          renderBatch();
-          indicator();
+          if (!busy) transfer.clear(item);
         }));
       }
       box.append(row);
     }
-  }
-  async function transferFiles(batch) {
-    canceled = false;
-    for (const [i,item] of batch.entries()) {
-      if (!panel.isConnected) return "";
-      if (guest && !inbox?.enabled) {item.state="Stopped";item.error="Guest uploads closed.";continue;}
-      if (canceled) {item.state="Stopped";item.error="Not sent";continue;}
-      item.state="Uploading";
-      item.error="";
-      renderBatch();
-      try {
-        const file = item.file;
-        const valid = guest ? /\.(mp4|m4v|mov|webm)$/i : /\.(mp4|m4v|webm)$/i;
-        if (!valid.test(file.name) || file.size <= 12 || file.size > 2*1024**3) {
-          item.file = null;
-          throw Error(file.size > 2*1024**3 ? "Over 2 GiB. Copy it to the Mac instead." :
-            guest ? "Choose a complete MP4, MOV, M4V or WebM video." : "Choose a complete MP4, M4V or WebM video.");
-        }
-        const result = await upload(file,(i+1)+" of "+batch.length);
-        if (!panel.isConnected) return "";
-        if (guest) {
-          item.receipt = result.receipt.toUpperCase();
-          item.state = "In review · "+item.receipt;
-          item.file = null;
-          continue;
-        }
-        files[result.key] = result.name;
-        item.key=result.key;
-        item.state="In review";
-        item.file=null;
-        redraw();
-      } catch (err) {
-        item.error=err.message;
-        item.state=canceled?"Canceled":"Failed";
-      }
-    }
-    // Keep tall batches from pushing the review controls off screen.
-    if (!guest) tasks = tasks.filter(item=>item.error);
-    renderBatch();
-    const failed = batch.filter(t=>t.error);
-    if (failed.length===1 && batch.length===1) return failed[0].error;
-    if (canceled) return "Upload canceled. Retry individual files below.";
-    return (batch.length-failed.length)+" in private review. "+
-      (failed.length ? failed.length+" need attention." : guest ? "The host gets the first look." : "Approve and save when ready.");
   }
   if (guest) {
     get("upload").onchange = e=>{
@@ -512,15 +447,14 @@ window.initReelEditor = () => {
       get("send").disabled = !selection.length;
       get("selection").textContent = selection.map(t=>t.name+" ("+size(t.file.size)+")").join(" · ");
     };
-    get("send").onclick = ()=>run(async()=>{
+    get("send").onclick = ()=>{
       if (!selection.length || !inbox?.enabled) return "Ask the host to open uploads.";
       const batch = selection;
       selection = [];
       get("selection").textContent="";
       get("send").disabled = true;
-      tasks = tasks.filter(t=>t.error).concat(batch);
-      return transferFiles(batch);
-    });
+      return send(batch.map(t=>t.file));
+    };
     listen();
     return;
   }
@@ -542,7 +476,7 @@ window.initReelEditor = () => {
       const data = await request("edit");
       render(data);
       if (data.job?.running) return follow(data.job);
-      return data.job?.error || "Review privately before sharing on the TV.";
+      return data.job?.error || (transfer.active ? status.textContent : transfer.message) || "Review privately before sharing on the TV.";
     });
   };
   get("jump").onclick = () => get("rotation").scrollIntoView({block:"start"});
@@ -566,15 +500,11 @@ window.initReelEditor = () => {
     return follow(job);
   });
   get("add").onclick = () => run(() => { add({file:list.querySelector("select").value,turn:30,sky:true}); redraw(); return "Section added. Save when ready."; });
-  get("upload").onchange = e => run(async () => {
-    const batch = Array.from(e.target.files,file=>({name:file.name,file,state:"Waiting"}));
+  get("upload").onchange = e => {
+    const batch=Array.from(e.target.files);
     e.target.value="";
-    tasks=tasks.filter(item=>item.error);
-    if (tasks.length+batch.length>100) throw Error("Choose up to 100 videos or clear earlier failures.");
-    tasks.push(...batch);
-    releasePreview();
-    return transferFiles(batch);
-  });
+    return send(batch);
+  };
   get("save").onclick = () => run(async () => {
     const data = rotation();
     const clips = data.clips;

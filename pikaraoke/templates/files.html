@@ -21,7 +21,7 @@
 				const typed = box ? box.value.trim() : "";
 				if (typed) params.set("q", typed);
 				const query = params.toString();
-				window.location.href = BROWSE_URL + (query ? "?" + query : "");
+				window.spaNavigation.navigate(BROWSE_URL + (query ? "?" + query : ""));
 			});
 
 		// --- A-Z strip ----------------------------------------------------
@@ -292,7 +292,7 @@
 				// invalidates the offset, so this restarts at page one.
 				const target = new URL(window.location.href);
 				target.searchParams.set("page", "1");
-				window.location.href = target.toString();
+				window.spaNavigation.navigate(target.pathname + target.search);
 			});
 	});
 </script>

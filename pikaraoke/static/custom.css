@@ -1498,3 +1498,35 @@ html:has(#remote-sheet[open]) {overflow:hidden}
 .reel-panel [data-reel=pending] .reel-card strong {color:#92f2d9}
 .reel-panel .button.is-primary:disabled {background:#293e62;color:#eef6ff}
 .reel-panel [data-reel=transfer] .progress, .reel-incoming .progress {accent-color:#74ebce}
+
+/* This phone's own transfers stay with the singer controls and the full remote. */
+[data-upload-indicator][hidden], #upload-details [hidden] {display:none!important}
+#family-strip [data-upload-indicator], #remote-sheet [data-upload-indicator] {
+  --accent:#78f2d0; box-sizing:border-box; display:flex; align-items:center; justify-content:center;
+  cursor:pointer; width:100%; flex:1 1 100%; gap:.5rem; min-height:44px; border:0; border-radius:.65rem;
+  font-weight:700; font-size:.92rem; color:#e6fffb; font-variant-numeric:tabular-nums;
+  background:linear-gradient(to right,var(--accent) var(--sent),#496080 var(--sent)) bottom / 100% 4px no-repeat,#18394b;
+}
+#family-strip [data-upload-indicator].issue,#remote-sheet [data-upload-indicator].issue {--accent:#ffcb80;background-color:#534024}
+[data-upload-indicator] i {font-size:1.22rem;color:var(--accent)}
+#remote-sheet > header {flex-wrap:wrap}
+#upload-details {
+  box-sizing:border-box; width:min(92vw,26rem); max-height:85vh; max-height:85dvh; margin:auto;
+  background:#142342; color:#edf5ff; border:1px solid #59759c; border-radius:1.2rem;
+  padding:0 1rem 1rem; overscroll-behavior:contain; overflow-wrap:anywhere; color-scheme:dark;
+}
+#upload-details::backdrop {background:#040c1bc4}
+html:has(#upload-details[open]) {overflow:hidden}
+#upload-details header {display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#142342;padding:.6rem 0}
+#upload-details header i {color:#89f6de;font-size:1.3rem;vertical-align:middle}
+#upload-details strong {color:white}
+#upload-details header strong {font-size:1.14rem}
+#upload-details button {border:1px solid #54719a;border-radius:.65rem;min-width:44px;min-height:44px;background:#243d63;color:white;font:inherit;cursor:pointer;padding:.4rem .8rem}
+#upload-details button:disabled {opacity:.5;cursor:default}
+#upload-details button+button {margin-left:.5rem}
+#upload-details > p {color:#c3d3e9;font-size:.9rem;margin-bottom:.85rem}
+#upload-details article {padding:.85rem 0;border-top:1px solid #385170}
+#upload-details article p {color:#92f2d9;font-size:.92rem;font-variant-numeric:tabular-nums}
+#upload-details article small {display:block;color:#ffda9e;margin:.4rem 0}
+#upload-details progress {display:block;width:100%;height:.68rem;margin:.5rem 0 .8rem;accent-color:#75e7d3}
+#upload-details [data-dismiss] {width:100%;margin-top:.3rem}
