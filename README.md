@@ -26,17 +26,20 @@ The Club edition lives on **`family-stage`**. The Mac updater follows that branc
 
 ## Review videos before they go on TV
 
-<img align="right" src="docs/images/club/club-review.png" width="200" alt="Host phone privately previewing Club Orbit with Approve and Set aside controls">
+<p align="center">
+  <img src="docs/images/club/club-guest-progress.png" width="31%" alt="Guest phone uploading the first of two videos, with percentage and cancel button">
+  <img src="docs/images/club/club-host-progress.png" width="31%" alt="Host phone receiving a guest video and showing the four-hour upload window">
+  <img src="docs/images/club/club-guest-inbox.png" width="31%" alt="Private guest video preview with Approve and Delete controls">
+</p>
 
-Open **Home → Intermission videos** on a signed-in host phone. Try the included **Club Orbit** scene, add a batch of family videos or import a Drive link. Three host phones can transfer videos at once. If one file fails, retry it on its own.
+1. **Host** — Sign in and choose **Home → Intermission videos → Open guest uploads for 4 hours**. This is separate from selfies and works with the remote locked.
+2. **Guests** — On the same Wi-Fi, open **Home → Share a video → Choose videos → Send for review**. No host login needed. Keep Home open until a receipt appears. Up to three phones can transfer at once.
+3. **Host** — Watch incoming progress in **Party readiness** or **Intermission videos**. Tap **Preview** to check a silent copy. **Delete** removes a pending submission. **Approve** adds it to the draft.
+4. Set the section, check **Play videos between songs** and **Save rotation**. Anyone on the karaoke network can then access the entire silent copy, including sections outside the chosen range.
 
-1. **Preview** a clip on your phone.
-2. **Approve** it for the draft or **Set aside** for later.
-3. Choose the section, enable playback and **Save rotation**.
+Hosts can also add their own files, import a Drive link or try the included **Club Orbit** scene. [Read the video guide](https://github.com/chuckwilliams37/pikaraoke/blob/family-stage/FAMILY-STAGE.md#guest-video-uploads) for limits, retries and privacy.
 
 The local song finder updates as the library grows. [Party readiness](https://github.com/chuckwilliams37/pikaraoke/blob/family-stage/mac/README.md#local-library-search) shows whether Blood or Python is handling searches. Both work offline.
-
-<br clear="right">
 
 ## Host your first night
 
