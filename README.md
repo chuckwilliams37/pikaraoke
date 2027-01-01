@@ -24,6 +24,20 @@ The Club edition lives on **`family-stage`**. The Mac updater follows that branc
 | Several people share a phone | Set **Using phone** to the person holding it. Pick **Selected singer** for favorites and turns. Confirm **Queue for** when adding the song. |
 | You want to try something new | Search **What can I do now?** on Home. The guide follows your singer, the queue and the host’s permissions. |
 
+## Review videos before they go on TV
+
+<img align="right" src="docs/images/club/club-review.png" width="200" alt="Host phone privately previewing Club Orbit with Approve and Set aside controls">
+
+Open **Home → Intermission videos** on a signed-in host phone. Try the included **Club Orbit** scene, add a batch of family videos or import a Drive link. Three host phones can transfer videos at once. If one file fails, retry it on its own.
+
+1. **Preview** a clip on your phone.
+2. **Approve** it for the draft or **Set aside** for later.
+3. Choose the section, enable playback and **Save rotation**.
+
+The local song finder updates as the library grows. [Party readiness](https://github.com/chuckwilliams37/pikaraoke/blob/family-stage/mac/README.md#local-library-search) shows whether Blood or Python is handling searches. Both work offline.
+
+<br clear="right">
+
 ## Host your first night
 
 1. Follow the [Mac setup guide](https://github.com/chuckwilliams37/pikaraoke/blob/family-stage/mac/README.md). The installer copies your profile and uses your existing song folder in place. Set a host password.
@@ -49,4 +63,4 @@ The Club edition lives on **`family-stage`**. The Mac updater follows that branc
 
 ## About this fork
 
-Built on [PiKaraoke](https://github.com/vicwomg/pikaraoke). See the [original installation and platform guide](docs/README.md), [license](docs/LICENSE) and [Blood evaluation plan](https://github.com/chuckwilliams37/pikaraoke/blob/family-stage/docs/blood-plan.md).
+Built on [PiKaraoke](https://github.com/vicwomg/pikaraoke). See the [original installation and platform guide](docs/README.md), [license](docs/LICENSE) and [Blood and upload test results](https://github.com/chuckwilliams37/pikaraoke/blob/family-stage/docs/blood-plan.md).
