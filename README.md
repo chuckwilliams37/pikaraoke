@@ -4,8 +4,8 @@
 
 # Chuck & Deborah’s Karaoke Club
 
-[![Club alpha checks](https://github.com/chuckwilliams37/pikaraoke/actions/workflows/club.yml/badge.svg?branch=main)](https://github.com/chuckwilliams37/pikaraoke/actions/workflows/club.yml)
-**[Download Alpha 1.1](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/main.zip)** · [Setup and updates](docs/README.md) · [Party guide](FAMILY-STAGE.md) · [What’s in this alpha](docs/alpha.md)
+[![Club alpha checks](https://github.com/chuckwilliams37/pikaraoke/actions/workflows/club.yml/badge.svg?branch=alpha-1.2)](https://github.com/chuckwilliams37/pikaraoke/actions/workflows/club.yml)
+**[Download Alpha 1.2 preview](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/alpha-1.2.zip)** · [Setup and updates](docs/README.md) · [Party guide](FAMILY-STAGE.md) · [What’s in this alpha](docs/alpha.md)
 
 Put karaoke on the TV and pass the mic around. Guests scan a QR code, pick songs and run the show from their phone. Kids can share a parent’s phone, play bilingual games between turns and send a flying saucer across the stage.
 
@@ -21,7 +21,7 @@ Download the ZIP **on the computer connected to the TV**, extract the whole fold
 | [Windows](docs/README.md#windows) | Double-click **Install Windows.cmd** | Open **Start Karaoke Club** on the desktop |
 | [Linux or 64-bit Raspberry Pi OS](docs/README.md#linux-and-raspberry-pi) | In a terminal, run `bash "Install Linux.sh"` | Choose **Start Karaoke Club** in Applications |
 
-**Already using Family Stage?** Stop the server with Ctrl+C, open **Update Karaoke Club**, then **Start Karaoke Club**. This alpha continues Family Stage on `main`. The installer copies your profile and reuses your song folder in place. Back up your music first. Changes to shared files affect both installations. [Migration and rollback](docs/README.md#existing-libraries)
+**Already using Family Stage or Alpha 1.1?** Back up your music and stop the server with Ctrl+C. Run the installer in the extracted **alpha-1.2** folder, then **Start Karaoke Club**. Setup copies your profile and reuses your song folder in place. The usual **Update Karaoke Club** launcher still follows `main`. [Alpha 1.1 installers](https://github.com/chuckwilliams37/pikaraoke/releases/tag/club-alpha-1.1) · [Migration and rollback](docs/README.md#existing-libraries)
 
 ## Host your first night
 
@@ -45,6 +45,17 @@ Download the ZIP **on the computer connected to the TV**, extract the whole fold
 | You’re finding the next song | Tap **Remote** beside **Selected singer**. Close it to return to the same list or search. |
 | Several people share a phone | Set **Using phone** to the person holding it. Pick **Selected singer** for favorites and turns. Confirm **Queue for** when adding the song. |
 | You want to try something new | Search **What can I do now?** on Home. The guide follows your singer, the queue and the host’s permissions. |
+
+## Try live Club Orbit
+
+Tap **Remote → Club Orbit** while the TV is idle to preview the ringed planet. **Auto** tries ThreeBlood with WebGPU and falls back to Three.js with WebGL2. You can also choose either engine directly. The other eight worlds, seasonal scenes and Lucky Points keep their existing stage.
+
+Signed in as the host? Open **TV benchmark**, pick a resolution and tap **Run on TV**. The phone shows frame rate, frame time and startup time. Songs take priority. [How to compare renderers](docs/graphics.md)
+
+<p align="center">
+  <img src="docs/images/club/orbit-tv.png" width="580" alt="Live Club Orbit on the karaoke TV with the scan-to-sing panel">
+  <img src="docs/images/club/orbit-remote.png" width="225" alt="Phone remote showing the three renderer results at 360p">
+</p>
 
 ## Give the audience a turn
 
@@ -82,7 +93,7 @@ Hosts can also add their own files, import a Drive link or try the included **Cl
 
 Local songs, games, TV scenes and the phone remote work on a trusted home network without a cloud account. Keep the server off the public internet. Open guest submissions only for people you trust and get permission before sharing photos or clips. [Host controls and privacy](docs/README.md#hosting-and-privacy)
 
-The song finder updates as your library grows. **Party readiness** shows whether the optional [Blood search helper](docs/blood-plan.md) or Python is running. Both support incremental indexing. The Mac installer tries Blood on supported Apple Silicon systems. Windows and Linux default to Python. The [Club Orbit scene](graphics/threeblood/README.md) was rendered with ThreeBlood and plays as video on every platform.
+The song finder updates as your library grows. **Party readiness** shows whether the optional [Blood search helper](docs/blood-plan.md) or Python is running. Both support incremental indexing. The Mac installer tries Blood on supported Apple Silicon systems. Windows and Linux default to Python. The [Club Orbit scene](graphics/threeblood/README.md) includes its own browser runtime and a separate silent video for the intermission playlist.
 
 ## About this project
 

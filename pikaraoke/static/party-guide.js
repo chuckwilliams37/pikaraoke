@@ -23,6 +23,10 @@ window.initPartyGuide = () => {
     const dest=document.getElementById(target);
     if(!dest || dest.closest("[hidden]")) return;
     if(dest.closest("#tv-remote") && window.clubRemote) {
+      if (target==="graphics-panel") {
+        const details=dest.querySelector("details");
+        if (details && !details.hidden) details.open=true;
+      }
       window.clubRemote.open(target==="tv-remote" ? null : target);
       return;
     }
@@ -92,6 +96,9 @@ window.initPartyGuide = () => {
     const options=classify=>all.filter(b=>classify(b.dataset.command)).map(b=>b.textContent.trim());
     item("television","TV remote","Use the buttons on Home or tap Remote beside Selected singer on any page. All controls opens the full remote. "+(song?"Check with the singer before changing playback.":np?.party_break?"The queue is held until the host resumes.":"Start plays a waiting song. Key and restart need a song playing."),
       "tv-remote",options(id=>audio.includes(id)));
+    if(party.graphics) item("planet","Club Orbit · TV graphics","Choose Auto, ThreeBlood, Three.js GL or Three.js GPU. The TV falls back to WebGL2 when WebGPU is unavailable."+
+      (party.host?" Run or stop the TV benchmark when idle. Compare 360p, 720p or 1080p results here.":" The host can run a benchmark."),
+      "graphics-panel",party.host?["Renderer","Run on TV","Stop","FPS","Frame time","Startup"]:["Renderer"]);
     item("shooting-star","Star transitions","Choose a speed for songs, games, awards and videos."+
       (party.wipe_ms===0?" Select a speed to enable the preview.":" Preview on an idle TV."),
       "wipe-picker",labels("#tv-remote [data-wipe]").concat(options(id=>id==="wipe_preview")));

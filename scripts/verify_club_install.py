@@ -135,6 +135,10 @@ def exercise(home):
                 ("/browse", b"family-strip"),
                 ("/splash", b"html"),
                 ("/static/uploads.js", b"createClubUploads"),
+                ("/static/graphics-tv.js", b"createClubGraphics"),
+                ("/static/graphics-phone.js", b"createGraphicsPhone"),
+                ("/static/renderers/blood/app.wasm", b"\x00asm"),
+                ("/static/renderers/three/main.js", b"WebGPURenderer"),
                 ("/api/reels/guests", b"false"),
             ]:
                 with urllib.request.urlopen(

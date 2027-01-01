@@ -1,6 +1,6 @@
 # Chuck & Deborah’s Karaoke Club · Development
 
-Work from [the Club fork](https://github.com/chuckwilliams37/pikaraoke) on `main`. Keep the `pikaraoke` distribution name and CLI so existing profiles, integrations and automation still work. The alpha uses the upstream base version plus a separate Club edition label. The [setup guide](README.md) is for hosts.
+Work from [the Club fork](https://github.com/chuckwilliams37/pikaraoke) on `alpha-1.2` for the [live graphics preview](graphics.md). Keep the `pikaraoke` distribution name and CLI so existing profiles, integrations and automation still work. The alpha uses the upstream base version plus a separate Club edition label. The [setup guide](README.md) is for hosts.
 
 ## Run the Club checks
 

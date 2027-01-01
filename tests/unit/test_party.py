@@ -604,3 +604,126 @@ def test_phone_remote_only_starts_the_displayed_singer(room):
     k.party_break = False
     assert send(guest, "remote", command="play", turn=turn).status_code == 200
     player.request_start.assert_called_once_with(("song.mp4", "Jo"))
+
+
+@patch("pikaraoke.routes.party.broadcast_event")
+def test_orbit_remote_access(broadcast, room):
+    host, guest, other, *_ = room
+    assert send(guest, "graphics").json["mode"] == "auto"
+    assert send(guest, "remote", command="renderer:script").status_code == 409
+    broadcast.assert_not_called()
+    assert send(guest, "remote", command="renderer:blood").status_code == 200
+    broadcast.assert_called_once_with("family_remote", "renderer:blood")
+    assert send(other, "status").json["graphics"]["mode"] == "blood"
+    assert host.get("/api/party/stage").json["renderer"] == "blood"
+    assert send(guest, "graphics_start", True, height=360).status_code == 403
+    assert send(guest, "graphics_stop", True).status_code == 403
+    assert send(host, "lock", True).status_code == 200
+    assert send(guest, "graphics").status_code == 403
+    assert "graphics" not in send(guest, "status").json
+    assert send(guest, "remote", command="renderer:auto").status_code == 403
+    assert send(host, "remote", command="renderer:three").status_code == 200
+    assert send(host, "remote", command="renderer:gpu").status_code == 200
+
+
+@pytest.fixture
+def graphics_room(room):
+    from pikaraoke.routes import graphics
+
+    host, guest, _, _, k = room
+    k.playback_controller.now_playing = None
+    k.playback_controller.now_playing_filename = None
+    k.party_break = False
+    k.queue_manager.queue = []
+    app = host.application
+    app.extensions["local_players"] = {"tv": True, "other": True}
+    screen = {"engine": "stage", "reason": "none", "visible": True, "idle": True}
+    with app.app_context():
+        graphics.receive("tv", screen)
+        yield host, guest, k, screen, graphics
+
+
+def test_benchmark_only_on_one_idle_local_tv(graphics_room):
+    host, _, k, screen, graphics = graphics_room
+
+    def start(height=720):
+        return send(host, "graphics_start", True, height=height).status_code
+
+    graphics.receive("guest", screen)
+    assert send(host, "graphics").json["screens"] == 1
+    for height in (None, "720", 360.0, True, 4096):
+        assert start(height) == 409
+    graphics.receive("other", screen)
+    assert start() == 409
+    graphics.receive("other", dict(screen, visible=False))
+    graphics.receive("tv", dict(screen, idle=False))
+    assert start() == 409
+    graphics.receive("tv", screen)
+    k.playback_controller.now_playing = "Song"
+    assert start() == 409
+    k.playback_controller.now_playing = None
+    k.playback_controller.now_playing_filename = "song.mp4"
+    assert start() == 409
+    k.playback_controller.now_playing_filename = None
+    k.queue_manager.queue = [{"file": "song.mp4"}]
+    assert start() == 409
+    k.party_break = True
+    assert start() == 200
+    assert start() == 409
+    assert send(host, "remote", command="renderer:auto").status_code == 409
+    assert send(host, "graphics_stop", True).json["test"]["status"] == "stopped"
+    graphics.disconnect("tv")
+    assert start() == 409
+
+
+def test_benchmark_bound_to_socket_and_run(graphics_room):
+    host, guest, _, _, graphics = graphics_room
+    store = host.application.extensions
+    with patch.object(store["socketio"], "emit") as emit:
+        assert send(host, "graphics_start", True, height=1080).status_code == 200
+        token = store["graphics_job"]["id"]
+        emit.assert_called_once_with(
+            "graphics_start", {"id": token, "height": 1080}, to="tv"
+        )
+    assert send(guest, "graphics").json["testing"]
+    assert "test" not in send(guest, "graphics").json
+    rows = {"gl": {"first": 300, "fps": 53.5, "p95": 23}}
+    result = {"id": token, "status": "complete", "steps": 9, "results": rows}
+    graphics.receive("tv", {"id": token, "status": "running", "steps": 4})
+    graphics.receive("tv", {"id": token, "status": "running", "steps": 3})
+    graphics.receive("guest", result)
+    graphics.receive("other", result)
+    graphics.receive("tv", dict(result, id="stale"))
+    report = send(host, "graphics").json["test"]
+    assert report["steps"] == 4 and report["status"] == "running"
+    graphics.receive("tv", result)
+    graphics.receive("tv", dict(result, status="stopped"))
+    report = send(host, "graphics").json["test"]
+    assert report["status"] == "complete" and report["results"] == rows
+    assert "test" not in send(guest, "status").json["graphics"]
+
+
+def test_benchmark_limits_and_recovery(graphics_room):
+    host, _, _, _, graphics = graphics_room
+
+    def start():
+        assert send(host, "graphics_start", True, height=360).status_code == 200
+        return host.application.extensions["graphics_job"]
+
+    for row in [
+        None,
+        {"name": "private"},
+        {"fps": float("inf"), "p95": 40, "first": 1},
+    ]:
+        job = start()
+        graphics.receive(
+            "tv",
+            {"id": job["id"], "status": "complete", "steps": 9, "results": {"gl": row}},
+        )
+        assert job["status"] == "unsupported" and not job["results"]
+    job = start()
+    job["until"] = 0
+    assert send(host, "graphics").json["test"]["status"] == "timeout"
+    job = start()
+    graphics.disconnect("tv")
+    assert job["status"] == "offline"

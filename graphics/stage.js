@@ -10,7 +10,8 @@ import {RoundedBoxGeometry} from "three/examples/jsm/geometries/RoundedBoxGeomet
 function makeStage() {
   const canvas = document.createElement("canvas");
   canvas.className = "concert";
-  const gl = canvas.getContext("webgl2", {alpha:true, antialias:true});
+  const gl = canvas.getContext("webgl2", {alpha:true, antialias:true}) ||
+    canvas.getContext("webgl2", {alpha:true, antialias:false});
   if (!gl) return null;
   const renderer = new T.WebGLRenderer({canvas, context:gl, alpha:true, antialias:true});
   const camera = new T.PerspectiveCamera(44, 1, .1, 65);
@@ -201,7 +202,29 @@ function makeStage() {
   let frame, last=0, parent, mode, power;
   // Keep the GPU budget bounded on televisions with slow integrated graphics.
   let quality=1, slowFrames=0, fastFrames=0;
+  // Three.js restores its internal state first. Let the current owner restart
+  // only if it still wants this canvas when the context comes back.
+  let lost=false;
+  function suspend() {
+    lost=true;
+    cancelAnimationFrame(frame);
+    canvas.remove();
+    parent?.classList.remove("in-concert","sky-film");
+    parent?.dispatchEvent(new CustomEvent("club-webgl",{detail:false}));
+  }
+  canvas.addEventListener("webglcontextlost",event=>{
+    event.preventDefault();
+    suspend();
+  });
+  canvas.addEventListener("webglcontextrestored",()=>{
+    lost=false;
+    parent?.dispatchEvent(new CustomEvent("club-webgl",{detail:true}));
+  });
   function draw(ms) {
+    try { drawFrame(ms); }
+    catch { suspend(); }
+  }
+  function drawFrame(ms) {
     if (!canvas.isConnected || parent.hidden || parent.style.display==="none") return;
     frame=requestAnimationFrame(draw);
     if (ms-last<32 || document.hidden) return;
@@ -269,21 +292,23 @@ function makeStage() {
     renderer.render(scene,camera);
   }
   return (target,sceneIndex,intensity,visitor,video)=>{
+    cancelAnimationFrame(frame);
+    parent?.classList.remove("in-concert");
+    parent=target;
+    if (lost || gl.isContextLost()) return false;
     if (sceneIndex>=6) voyage ??= skyway();
     film=video;
     voyage?.mount(video);
     serial++;
     forced=visitor;
-    cancelAnimationFrame(frame);
-    parent?.classList.remove("in-concert");
-    parent=target;
-    if (!target) { canvas.remove(); return; }
+    if (!target) { canvas.remove(); return false; }
     last=performance.now()-32;
     mode=sceneIndex;
     power=intensity;
     parent.prepend(canvas);
     parent.classList.add("in-concert");
     frame=requestAnimationFrame(draw);
+    return true;
   };
 }
 
@@ -295,8 +320,7 @@ window.concert = (target, sceneIndex=-1, intensity=0, visitor=false, video=null)
   }
   try {
     if (target && render===undefined) render=makeStage();
-    render?.(target,sceneIndex,intensity,visitor,video);
-    return !!render;
+    return !!render?.(target,sceneIndex,intensity,visitor,video);
   } catch {
     render=null;
     return false;

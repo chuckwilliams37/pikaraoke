@@ -1,5 +1,9 @@
 # Chuck & Deborah’s Karaoke Club
 
+## Alpha 1.2 preview
+
+Added [live Club Orbit and phone-controlled benchmarks](../docs/graphics.md), automatic ThreeBlood to Three.js fallback, and WebGL context recovery on the original stage.
+
 ## Alpha 1.1
 
 [Club release notes and Family Stage checklist](../docs/alpha.md) · [Install and update](../docs/README.md)

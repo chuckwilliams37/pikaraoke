@@ -1,6 +1,6 @@
 # Chuck & Deborah’s Karaoke Club for Mac
 
-[All platforms](../docs/README.md) · [Party guide](../FAMILY-STAGE.md) · [Alpha 1.1 notes](../docs/alpha.md)
+[All platforms](../docs/README.md) · [Party guide](../FAMILY-STAGE.md) · [Alpha 1.2 preview notes](../docs/alpha.md)
 
 Quit PiKaraoke, connect your song drive and check that your media backup is current. Use the same Mac login that runs karaoke. Keep the original installation.
 
@@ -8,19 +8,13 @@ Quit PiKaraoke, connect your song drive and check that your media backup is curr
 
 You need internet access, uv, a current FFmpeg with ffprobe, and a browser such as Chrome. If tools are missing and you have Homebrew, run `brew install uv ffmpeg deno`. Deno helps with online downloads.
 
-Download the [installer](https://raw.githubusercontent.com/chuckwilliams37/pikaraoke/main/mac/Install%20or%20Update.command) as `Install-Karaoke-Club.command` in Downloads. In Terminal run
+Download the [Alpha 1.2 branch ZIP](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/alpha-1.2.zip) and extract the whole folder into Downloads. In Terminal run
 
 ```bash
-bash "$HOME/Downloads/Install-Karaoke-Club.command"
+bash "$HOME/Downloads/pikaraoke-alpha-1.2/Install Mac.command"
 ```
 
-Alternatively, unzip the Mac kit into Downloads and run the included snapshot with
-
-```bash
-bash "$HOME/Downloads/Karaoke Club/Install Mac.command"
-```
-
-For the [GitHub branch ZIP](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/main.zip), the extracted directory is named `pikaraoke-main`. From Downloads the equivalent command is `bash "$HOME/Downloads/pikaraoke-main/Install Mac.command"`.
+Open **Start Karaoke Club**. To try [live Club Orbit](../docs/graphics.md), use the local TV browser on the Mac. The host phone can control the benchmark over Wi-Fi.
 
 Check the printed settings, database and song paths. If the installer asks for the song folder, enter the full path without quotes. Set a host password when prompted to enable selfie moderation and Backstage controls. Keep the server on your trusted home network.
 
@@ -68,7 +62,7 @@ For extra startup options create a plain text file at `~/Library/Application Sup
 
 ## Update or go back
 
-For a previous Family Stage install, use **Update Karaoke Club.command** as usual. If an earlier update stopped with a shell syntax error, extract the latest ZIP and run `bash "Install Mac.command"` from that folder once. Alpha 1.1 replaces the launcher safely while the old script finishes.
+To install or refresh this preview, quit the Club and run the installer inside the latest Alpha 1.2 ZIP. The standalone Mac installer and regular updater follow `main`.
 
 Quit the server first. **Update Karaoke Club.command** fetches the latest `main` branch and copies the current Club profile. **Roll Back Karaoke Club.command** switches between the two most recent Club installations and their respective saved profiles. Each update retains the earlier release on disk. Open **Start Karaoke Club.command** after switching.
 

@@ -1,13 +1,15 @@
 # Chuck & Deborah’s Karaoke Club · Setup and updates
 
-[Club home](../README.md) · [Download the latest alpha](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/main.zip) · [Family Stage guide](../FAMILY-STAGE.md) · [Alpha notes](alpha.md)
+[Club home](../README.md) · [Download Alpha 1.2 preview](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/alpha-1.2.zip) · [Family Stage guide](../FAMILY-STAGE.md) · [Alpha notes](alpha.md)
 
 Install once on the computer that drives the TV. Everyone else joins from a browser. The ZIP includes the full Club source, controls, games, scenes and setup scripts. Initial setup and updates need internet access. Bring your own songs.
+
+**Alpha 1.2 preview.** Use the full branch ZIP to try [live Club Orbit and TV benchmarks](graphics.md). The standard updater follows `main` and can take you back to Alpha 1.1.
 
 ## Before you start
 
 1. Back up your library and settings, connect any external song drive and stop PiKaraoke or a running Club server. Use your regular login.
-2. Download and **extract the whole ZIP**. The GitHub folder is called `pikaraoke-main`. If you downloaded a copy named `Karaoke Club`, open that folder instead.
+2. Download and **extract the whole ZIP**. The GitHub folder is called `pikaraoke-alpha-1.2`. If you downloaded a copy named `Karaoke Club`, open that folder instead.
 3. Open the installer for your computer below. Check the song folder it reports. For a new library, press Enter if offered to create `pikaraoke-songs` in your home folder. Otherwise enter the full path of a dedicated song folder without quotes.
 4. **Set a host password** when prompted. A blank password gives everyone administrator access and disables protected party features. To set it later, stop the Club and rerun setup.
 5. Open **Start Karaoke Club**. Keep its terminal open. If the TV browser does not open, visit [the local player](http://127.0.0.1:5555/splash) on the computer. Keep just one TV player visible.
@@ -17,7 +19,7 @@ Install once on the computer that drives the TV. Everyone else joins from a brow
 Open Terminal and run the following for a GitHub download extracted in Downloads.
 
 ```sh
-cd "$HOME/Downloads/pikaraoke-main"
+cd "$HOME/Downloads/pikaraoke-alpha-1.2"
 bash "Install Mac.command"
 ```
 
@@ -93,6 +95,8 @@ For persistent launch options create `launch-args.txt` inside the Club installat
 | Emcee | Local scripts and games work without an account. Browser voices vary. **Connect ChatGPT** is optional on Mac and Linux. [Account setup and data handling](../mac/README.md#optional-chatgpt-connection) uses a local browser sign-in. On Linux the launcher is in Applications. A separate server environment variable, `OPENAI_API_KEY`, enables optional paid drafts on all platforms. Review drafts before publishing. |
 
 ## Updates and rollback
+
+To stay on Alpha 1.2, download the current preview ZIP, stop the server and rerun its installer. The instructions below describe the regular update channel.
 
 Stop the server with Ctrl+C. Open **Update Karaoke Club** from the same place as Start, let it finish, then open **Start Karaoke Club**. On Linux these are also `.sh` scripts in the installation folder. Updates fetch the Club’s `main` branch. The original Family Stage Mac updater can take the transition update from `family-stage` and will use `main` for subsequent updates. If a launcher is missing, extract the latest ZIP and run setup again.
 

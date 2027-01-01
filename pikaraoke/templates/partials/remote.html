@@ -43,6 +43,35 @@
         {{ key('higher','music-notes-plus','Key +') }}
         {{ key('score','trophy','Points on / off') }}
       </div>
+      <section id="graphics-panel" hidden>
+        <h3><i class="ph ph-planet" aria-hidden="true"></i> Club Orbit <span data-engine></span></h3>
+        <div class="remote-grid" role="group" aria-label="Orbit renderer">
+          <button type="button" data-mode="auto"><i class="ph ph-magic-wand"></i>Auto</button>
+          <button type="button" data-mode="blood"><i class="ph ph-planet"></i>ThreeBlood</button>
+          <button type="button" data-mode="three"><i class="ph ph-cube"></i>Three.js GL</button>
+          <button type="button" data-mode="gpu"><i class="ph ph-cpu"></i>Three.js GPU</button>
+        </div>
+        <p data-mode-note></p>
+        <p data-gfx-notice role="status"></p>
+        <details data-benchmark hidden>
+          <summary><i class="ph ph-gauge"></i> TV benchmark</summary>
+          <p>Runs Club Orbit on the TV, up to three passes per engine. Songs take priority. Results stay here if you close the remote.</p>
+          <div class="gfx-actions">
+            <select aria-label="Benchmark resolution">
+              <option value="360">360p</option><option value="720" selected>720p</option><option value="1080">1080p</option>
+            </select>
+            <button type="button" data-test="start"><i class="ph ph-play"></i> Run on TV</button>
+            <button type="button" data-test="stop" hidden><i class="ph ph-stop"></i> Stop</button>
+          </div>
+          <progress max="9" aria-label="Benchmark progress" hidden></progress>
+          <p data-test-status role="status"></p>
+          <div data-test-results hidden>
+            <table><thead><tr><th>Renderer</th><th>FPS</th><th>p95</th><th>Start</th></tr></thead><tbody></tbody></table>
+            <p data-fallback hidden>WebGPU reported a fallback adapter. It may be running in software.</p>
+            <p>Higher FPS is smoother. Lower p95 frame time and startup time are better. A dash means the test couldn’t finish on this TV.</p>
+          </div>
+        </details>
+      </section>
       <section id="remote-video">
         <h3>Intermission video</h3>
         <div class="remote-grid">
@@ -83,4 +112,5 @@
     </div>
   </section>
 </dialog>
+<script src="{{ url_for('static', filename='graphics-phone.js') }}"></script>
 <script src="{{ url_for('static', filename='remote.js') }}"></script>
