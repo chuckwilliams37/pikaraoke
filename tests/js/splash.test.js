@@ -383,8 +383,13 @@ describe("handleNowPlayingUpdate", () => {
   it("stops the video when the server ended the song", () => {
     state().currentVideoUrl = "http://stream/old";
     state().currentPlaybackId = "PB1";
+    video.src = "blob:old";
+    const source = document.getElementById("video-source");
+    source.src = "http://stream/old";
 
     splash.handleNowPlayingUpdate({ ...base, now_playing_url: null });
+    expect(video.hasAttribute("src")).toBe(false);
+    expect(source.hasAttribute("src")).toBe(false);
     expect(state().currentVideoUrl).toBe(null);
     expect(state().currentPlaybackId).toBe(null);
     expect(getVideoFake().paused).toBe(true);

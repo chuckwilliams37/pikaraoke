@@ -38,26 +38,6 @@
   <div class="gn-panel"></div>
   <div role="status" class="has-text-warning"></div>
 </details>
-<details class="box mt-4" id="tv-remote" hidden>
-  <summary class="has-text-weight-bold">TV remote</summary>
-  <p role="status" class="my-2"></p>
-  <fieldset id="season-picker" class="season-picker mb-3">
-    <legend class="has-text-weight-bold"><i class="ph ph-tree-evergreen mr-1" aria-hidden="true"></i>Seasonal decorations</legend>
-    <div class="buttons has-addons my-2"></div>
-    <p class="is-size-7">Applies to all party TVs until you switch it off or restart the server.</p>
-  </fieldset>
-  <fieldset id="wipe-picker" class="wipe-picker mb-3">
-    <legend class="has-text-weight-bold"><i class="ph ph-shooting-star mr-1" aria-hidden="true"></i>Star transitions</legend>
-    <div class="buttons my-2">
-      {% for ms,label in [(0,"Off"),(750,"0.75 s"),(1500,"1.5 s"),(2000,"2 s")] %}
-      <button type="button" class="button" data-wipe="{{ ms }}">{{ label }}</button>
-      {% endfor %}
-    </div>
-    <p class="is-size-7">For songs, games, awards and videos. The animation clears when a song starts.</p>
-  </fieldset>
-  <div class="remote-grid"></div>
-  <p class="is-size-7 mt-3">Songs take priority. <button class="little-star" type="button" aria-label="Lucky star">✦</button></p>
-</details>
 <details class="box mt-4" id="party-tools" hidden>
   <summary class="has-text-weight-bold">Backstage</summary>
   <p class="my-2" role="status" data-part="status"></p>

@@ -60,7 +60,7 @@
     if(active() && !list.includes(operator()))setOperator(active());
     const count=Object.values(inbox).reduce((sum,n)=>sum+n,0);
     who.querySelector("strong").textContent=operator()||"Set name ＋";
-    singer.querySelector("strong").textContent=(active() || "Family singers ＋")+(count?" · "+count+" ✉":"");
+    singer.querySelector("strong").textContent=(active() || "Add singer ＋")+(count?" · "+count+" ✉":"");
     const shortcuts=strip.querySelector("div");
     shortcuts.replaceChildren();
     if (list.length>1) for(const n of list){
@@ -152,6 +152,7 @@
     revision++;
     reading=false;
     updateTurn(np);
+    window.clubRemote?.turn(np);
     document.getElementById("focus-slot")?.showTurn?.(np);
   }
   function reloadTurn(){

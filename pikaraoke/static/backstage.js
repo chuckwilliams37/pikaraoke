@@ -22,23 +22,7 @@ window.initBackstage = function () {
     return node;
   }
 
-  async function call(endpoint, action, data = {}) {
-    let response, result;
-    try {
-      response = await fetch(api + "party/" + endpoint, {
-        method: "POST", headers: {"Content-Type":"application/json", "X-Party":"1"},
-        body: JSON.stringify(action==="react" ? {action,...data} : {action, acting_as:actor, ...data}),
-        signal: AbortSignal.timeout(["ai","chatgpt"].includes(action)?70000:6000)
-      });
-      result = await response.json();
-    } catch {
-      throw Error("Connection interrupted. Check the TV or queue before trying again.");
-    }
-    if (!response.ok) throw Error(response.status===403 ?
-      "Access changed. Check your host sign-in or ask the host to share the remote." :
-      result.error || "Please refresh and try again.");
-    return result;
-  }
+  const call = (endpoint, action, data) => window.clubPartyCall(endpoint, action, data, actor);
 
   async function act(action, data = {}, success = "", host = false) {
     await call(host ? "host" : "phone", action, data);
@@ -182,105 +166,8 @@ window.initBackstage = function () {
     message("Draft ready. Nothing new is live yet.");
   }
 
-  const remote = document.getElementById("tv-remote");
-  const speeds=remote.querySelectorAll("[data-wipe]");
-  for(const option of speeds) {
-    option.onclick=async()=>{
-      const status=remote.querySelector("[role=status]");
-      try {
-        await call("phone","remote",{command:"wipe:"+option.dataset.wipe});
-        status.textContent="Star transitions · "+option.textContent;
-        await refresh();
-      } catch(error) {status.textContent=error.message;}
-    };
-  }
-  let taps = 0, previousTap = 0;
-  remote.querySelector(".little-star").onclick = async () => {
-    const now = performance.now();
-    taps = now - previousTap > 900 ? 1 : taps + 1;
-    previousTap = now;
-    if (taps !== 3) return;
-    taps = 0;
-    try {
-      await call("phone","remote",{command:"visitor"});
-      remote.querySelector("[role=status]").textContent = "Keep an eye on the valley…";
-    } catch { message("Try again when the stage is free."); }
-  };
-  function renderRemote(s) {
-    remote.hidden = !s.remote;
-    for (const option of speeds) {
-      option.setAttribute("aria-pressed",String(Number(option.dataset.wipe)===s.wipe_ms));
-    }
-    const choices = remote.querySelector(".season-picker .buttons");
-    if (!choices.childElementCount) {
-      for (const [id,label] of Object.entries(s.seasons || {}).sort(([a],[b]) => Number(b==="off") - Number(a==="off"))) {
-        const option = button(label, async () => {
-          const status = remote.querySelector("[role=status]");
-          try {
-            await call("phone","remote",{command:"season:"+id});
-            status.textContent = "Seasonal decorations · " + label;
-            await refresh();
-          } catch (error) { status.textContent = error.message; }
-        });
-        option.className = "button";
-        option.dataset.season = id;
-        choices.append(option);
-      }
-    }
-    for (const option of choices.children) {
-      const selected = option.dataset.season === s.season;
-      option.setAttribute("aria-pressed", String(selected));
-      option.classList.toggle("is-primary", selected);
-    }
-    const grid = remote.querySelector(".remote-grid");
-    const flags = [s.host,s.videos,s.wipe_ms===0].join("-");
-    if (grid.dataset.host === flags) return;
-    grid.dataset.host = flags;
-    const report = remote.querySelector("[role=status]");
-    grid.replaceChildren();
-    const actions = [
-      ["play","Play / pause","play-pause"],
-      ["restart","Restart","arrow-counter-clockwise"],
-      ["skip","Skip","skip-forward"],
-      ["quieter","Volume −","speaker-low"],
-      ["louder","Volume +","speaker-high"],
-      ["music","Music on / off","music-notes"],
-      ["lower","Key −","music-notes-minus"],
-      ["higher","Key +","music-notes-plus"],
-      ["score","Points on / off","trophy"],
-      ["wipe_preview","Preview transition","shooting-star"],
-      ["wake","Wake screen","monitor-arrow-up"],
-      ["next","Next scene","slideshow"],
-      ["photos","Show a photo","images"],
-      ["nature","Nature only","mountains"],
-      ["mix","All scenes","shuffle"],
-      ["reel_next","Next video","film-strip"],
-      ["reel_full","Video full / back","corners-out"],
-      ["reel_pause","Pause / resume video","pause-circle"],
-      ["cheer","Fireworks","confetti"],
-      ["jazz","Lounge jazz","piano-keys"],
-      ["bossa","Bossa nova","guitar"],
-      ["rotate_music","Shuffle music","shuffle"]
-    ];
-    if (s.host) actions.push(["clear_local","Clear TV photos","trash"]);
-    for (const [command,label,icon] of actions) {
-      if (!s.wipe_ms && command==="wipe_preview") continue;
-      if (!s.videos && command.startsWith("reel_")) continue;
-      const control = button(label,async () => {
-        if (["skip","restart","higher","lower","clear_local"].includes(command) &&
-            !confirm(label + " on the shared TV?")) return;
-        try {
-          await call("phone","remote",{command});
-          report.textContent = label + " sent.";
-        } catch (error) { report.textContent = error.message; }
-      }, command==="play" || command==="cheer");
-      const glyph = element("i", "", "ph ph-" + icon);
-      glyph.setAttribute("aria-hidden", "true");
-      control.prepend(glyph);
-      control.dataset.command = command;
-      grid.append(control);
-    }
-  }
+  const remote = window.clubRemote;
+  remote.mount(poll, window.pageSignal());
 
   const aux=document.getElementById("aux-check");
   const testOutput=aux.querySelector("button");
@@ -372,7 +259,7 @@ window.initBackstage = function () {
       window.clubDuets=duets;
       if (typeof lastNp!=="undefined" && lastNp) handleNowPlaying(lastNp);
     }
-    renderRemote(s);
+    remote.status(s);
     window.clubFamily?.status(s);
     root.hidden = !s.host && !s.active;
     if (!s.host || !s.active) clearDraft();
@@ -471,7 +358,7 @@ window.initBackstage = function () {
     if (!root.isConnected) return;
     previous=null;
     live.update(null);
-    remote.hidden=true;
+    remote.status(null);
     document.getElementById("game-night").hidden=true;
     root.hidden=true;
     connection.hidden=false;

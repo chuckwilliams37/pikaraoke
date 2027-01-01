@@ -126,13 +126,16 @@ const hideVideo = () => {
 const stopVideoPlayback = () => {
   currentVideoUrl = null;
   currentPlaybackId = null;
+  const video = getVideoPlayer();
+  video.pause();
+  // Clear both native and nested sources before HLS detaches and reloads
+  // the element. Otherwise a skip can fetch the just-revoked blob again.
+  $("#video-source").removeAttr("src");
+  video.removeAttribute("src");
   if (hlsInstance) {
     hlsInstance.destroy();
     hlsInstance = null;
   }
-  const video = getVideoPlayer();
-  video.pause();
-  $("#video-source").attr("src", "");
   video.load();
   clearCdgBackground();
   hideVideo();

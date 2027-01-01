@@ -566,3 +566,41 @@ def test_wheel_concurrent_volunteers_and_shared_phone_withdrawal(room):
     send(host, "game", move="start", kind="wheel")
     assert send(b, "game", **fields, acting_as="Jo").status_code == 409
     assert view()["names"] == []
+
+
+@patch("pikaraoke.routes.controller.broadcast_event")
+def test_phone_remote_rejects_stale_song_or_pause_state(broadcast, room):
+    _host, guest, _b, _c, k = room
+    player = k.playback_controller
+    player.now_playing = "First Light"
+    player.playback_id = "current"
+    player.is_paused = False
+    for command in ("play", "skip", "restart", "higher", "lower"):
+        stale = {"id": "old", "paused": False}
+        assert send(guest, "remote", command=command, turn=stale).status_code == 409
+    turn = {"id": "current", "paused": True}
+    assert send(guest, "remote", command="play", turn=turn).status_code == 409
+    player.pause.assert_not_called()
+    k.skip.assert_not_called()
+    broadcast.assert_not_called()
+    turn["paused"] = False
+    assert send(guest, "remote", command="play", turn=turn).status_code == 200
+    player.pause.assert_called_once()
+
+
+def test_phone_remote_only_starts_the_displayed_singer(room):
+    _host, guest, _b, _c, k = room
+    player = k.playback_controller
+    player.now_playing = player.now_playing_filename = None
+    k.queue_manager.queue = [{"file": "song.mp4", "user": "Jo"}]
+    turn = {"file": "song.mp4", "singer": "Sam"}
+    assert send(guest, "remote", command="play", turn=turn).status_code == 409
+    assert send(guest, "remote", command="skip", turn=turn).status_code == 409
+    player.request_start.assert_not_called()
+    k.skip.assert_not_called()
+    turn["singer"] = "Jo"
+    k.party_break = True
+    assert send(guest, "remote", command="play", turn=turn).status_code == 409
+    k.party_break = False
+    assert send(guest, "remote", command="play", turn=turn).status_code == 200
+    player.request_start.assert_called_once_with(("song.mp4", "Jo"))

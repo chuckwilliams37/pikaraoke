@@ -18,6 +18,8 @@ Alternatively, unzip the Mac kit into Downloads and run the included snapshot wi
 bash "$HOME/Downloads/Karaoke Club/mac/Install or Update.command"
 ```
 
+For the [GitHub branch ZIP](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/family-stage.zip), the extracted directory is named `pikaraoke-family-stage`. From Downloads the equivalent command is `bash "$HOME/Downloads/pikaraoke-family-stage/mac/Install or Update.command"`.
+
 Check the printed settings, database and song paths. If the installer asks for the song folder, enter the full path without quotes. Set a host password when prompted to enable selfie moderation and Backstage controls. Keep the server on your trusted home network.
 
 ## Separate karaoke machine over AUX
@@ -41,6 +43,8 @@ A stereo AUX cable to the machine sends no vocals back. For optional vocal estim
 4. Press Control-C in the server Terminal to stop. See the [party guide](../FAMILY-STAGE.md) for optional features.
 
 ## Party controls
+
+On Home, look for **TV remote** below the song. Tap **Remote** beside **Selected singer** from any phone page to open all controls without leaving that page. Sign in as host and choose **Home → Backstage → Open Backstage** to give guests the remote. Try pausing and resuming from Queue. See the [remote guide](../FAMILY-STAGE.md#shared-tv-remote) for timing and access.
 
 **Home → Backstage → Open with remote locked** lets guests send silent audience reactions during songs. Use **Home → Party readiness** for the reaction switch and **Party Break**. A break holds the next song and allows games with a full queue. Try **Family Game Night → Wheel of Destiny**. Each participant can volunteer from a shared phone. **Resume queue** returns to the configured Autoplay or manual start. See the [host guide](../FAMILY-STAGE.md#party-readiness-and-party-break).
 

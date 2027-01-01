@@ -22,6 +22,10 @@ window.initPartyGuide = () => {
   function jump(target){
     const dest=document.getElementById(target);
     if(!dest || dest.closest("[hidden]")) return;
+    if(dest.closest("#tv-remote") && window.clubRemote) {
+      window.clubRemote.open(target==="tv-remote" ? null : target);
+      return;
+    }
     if(target==="browse" || target==="settings") {dest.click();return;}
     if(target==="family-strip") {dest.querySelector("#family-select").click();return;}
     for(let el=dest;el;el=el.parentElement) if(el.tagName==="DETAILS") el.open=true;
@@ -83,10 +87,10 @@ window.initPartyGuide = () => {
       return;
     }
     const grid="#tv-remote [data-command]";
-    const all=Array.from(document.querySelectorAll(grid));
+    const all=Array.from(document.querySelectorAll(grid)).filter(b=>!b.closest("[hidden]"));
     const audio=["play","restart","skip","quieter","louder","lower","higher","music","jazz","bossa","rotate_music"];
     const options=classify=>all.filter(b=>classify(b.dataset.command)).map(b=>b.textContent.trim());
-    item("television","TV remote",song?"Check with the singer before changing playback.":np?.party_break?"The queue is held until the host resumes.":"Play starts a queued song. Key and restart need a song playing.",
+    item("television","TV remote","Use the buttons on Home or tap Remote beside Selected singer on any page. All controls opens the full remote. "+(song?"Check with the singer before changing playback.":np?.party_break?"The queue is held until the host resumes.":"Start plays a waiting song. Key and restart need a song playing."),
       "tv-remote",options(id=>audio.includes(id)));
     item("shooting-star","Star transitions","Choose a speed for songs, games, awards and videos."+
       (party.wipe_ms===0?" Select a speed to enable the preview.":" Preview on an idle TV."),
@@ -94,7 +98,7 @@ window.initPartyGuide = () => {
     item("confetti","Scenes, photos & Lucky Points","Switch seasonal decorations or try an effect between songs. Points are random.",
       "season-picker",Object.values(party.seasons || {}).concat(options(id=>!audio.includes(id) && !id.startsWith("reel_") && id!=="wipe_preview")));
     if(party.videos) item("film-strip","Video controls","Change the current intermission without losing your place.",
-      "tv-remote",options(id=>id.startsWith("reel_")));
+      "remote-video",options(id=>id.startsWith("reel_")));
   }
 
   function backstage(party,name,draft){
@@ -149,7 +153,7 @@ window.initPartyGuide = () => {
     const name=getUserCookie();
     const song=np?.now_playing, next=np?.next_user;
     const state=JSON.stringify([geek,name,song,np?.playback_id,np?.now_playing_user,np?.up_next,next,
-      np?.now_loading,np?.autoplay,np?.party_break,np?.next_after,np?.next_after_user,party,gallery,watch,draft,offline,
+      np?.now_loading,np?.is_paused,np?.autoplay,np?.party_break,np?.next_after,np?.next_after_user,party,gallery,watch,draft,offline,
       draft && labels("#emcee-draft button")]);
     if (signature===state) return;
     signature=state;
@@ -161,8 +165,9 @@ window.initPartyGuide = () => {
       return;
     }
     let label="Choose a song";
-    const audio=document.querySelector("#transpose")?" Use the sliders icon to change key.":"";
-    const mic=document.querySelector("#focus-playing .mic-live-panel")?" Adjust microphone levels there too.":"";
+    const audio=document.querySelector("#transpose")?" Use Audio settings to change key.":"";
+    const mic=(song && isAdmin?" Fine volume is under Audio settings.":"")+
+      (document.querySelector("#focus-playing .mic-live-panel")?" Adjust microphone levels under Audio settings.":"");
     if (!np) label="Connecting…";
     else if(np.party_break && !np.now_loading && !song) {
       label="Party Break · Queue held";
@@ -172,12 +177,12 @@ window.initPartyGuide = () => {
     else if(song) {
       label="On stage · "+(np.now_playing_user || "Karaoke");
       if (ownsFocusSong(np.now_playing_user))
-        item("microphone-stage","Your playback controls","Pause, resume or restart."+(isAdmin?" You can also skip or adjust volume.":"")+audio+mic,"focus-playing");
+        item("microphone-stage","Your playback controls","Pause, resume or restart."+(isAdmin?" You can also skip or adjust volume.":"")+audio+mic,party?.remote?"home-remote":"focus-playing");
       if(watch) item("monitor-play","Watch along","Follow the muted video here, go full screen or hide it.","watch-along");
     } else if (np.up_next) {
       label="Up next · "+(next||np.up_next);
       if(np.autoplay) item("play","Starting automatically",np.up_next+" will start after the host’s delay.");
-      else if(ownsFocusSong(next)) item("play","Ready to sing?","Tap Start when you have the mic."+(isAdmin?" Skip drops this turn.":"")+audio+mic,"focus-pending");
+      else if(ownsFocusSong(next)) item("play","Ready to sing?","Tap Start when you have the mic."+(isAdmin?" Skip drops this turn.":"")+audio+mic,party?.remote?"home-remote":"focus-pending");
       else {
         const button=document.getElementById("switch-for-turn");
         if(button && !button.hidden) item("users-three","Waiting for the singer",button.textContent.trim()+

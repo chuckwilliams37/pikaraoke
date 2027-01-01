@@ -18,6 +18,8 @@ Under **Settings → Queue**, Autoplay defaults to on. **Settings → Playback a
 
 ## Finding controls on a phone
 
+**Remote** stays beside **Selected singer** while you browse, search or check the queue. Tap it for the full remote. Close it with the × to pick up where you left off. On Home the [main controls](#shared-tv-remote) are already visible when you have access.
+
 Open **Home → What can I do now?** Search for a word like “duet”, “transition”, “Español”, “selfie” or “recap”. Tap a result to open that panel. This leaves all controls untouched. Use the search field’s clear button to restore the list. The guide follows the selected singer, current queue, active game, remote permissions and host sign-in. Hosts can search for a draft’s editing actions while the draft is open.
 
 If your phone loses its connection, check the party Wi-Fi and tap **Retry now**. Only status checks repeat automatically. Check the queue or TV before trying a command again. Keep Home visible to receive invitations.
@@ -113,13 +115,24 @@ For a silent demonstration without a server, open the local preview and click **
 
 ## Shared TV remote
 
-From Home, open **TV remote**. Without an admin password all devices already have host access. With a password, the host selects **Backstage → Open Backstage** to share transport and display controls. Every connected phone on Home can then use the remote without joining the roster. **Lock remote** returns those controls to the host. Closing Backstage also ends sharing. Use a trusted party network.
+On **Home**, the remote sits below the current song. The host can use it before opening Backstage. Without an admin password, everyone has host access. On a password-protected system the host chooses **Backstage → Open Backstage** to share controls, or **Open with remote locked** to lead. **Share remote** and **Lock remote** switch modes during the party. Closing Backstage also ends sharing.
 
-Guests can play or pause, restart, skip, adjust the volume and key, switch waiting music or Lucky Points on and off, wake the screensaver, advance scenes, show an approved photo, choose **Nature only** or **All scenes**, and launch lobby fireworks. Display changes apply to connected TV tabs until reload. Music, key and playback changes use the existing player. Songs and award cards take priority over lobby effects. Use Settings as host for persistent preferences. Browsers that block autoplay may need a one-time click on the TV. Camera and local file pickers require a gesture on the device holding the photo.
+| TV state | Main controls |
+| --- | --- |
+| Empty queue or a break between songs | **Next scene**, **Music on / off**, **Fireworks** |
+| Waiting with Autoplay off | Check the singer and title, then tap **Start**. **Skip** drops this turn after confirmation. |
+| Loading or starting automatically | Wait for the song to begin. Playback controls activate once it starts. |
+| Singing | **Restart**, **Pause** or **Resume**, **Skip**. With Autoplay off, Restart returns to the waiting state. |
+
+The volume buttons change the player in 10% steps. Check the percentage between them. A host can make smaller changes under **Audio settings → Fine volume** while a song is playing. For a locked guest the shared panel disappears. The active singer still has controls for their own turn on Home.
+
+Tap **All controls** or **Remote** beside the singer to adjust key, toggle Lucky Points, wake the TV, show a photo, change music or switch scenes. Video controls appear when video sharing is enabled. Choose **Nature only** or **All scenes**. Songs and awards take priority over lobby effects. Use Settings for lasting changes. On a TV that blocks autoplay, click the player once.
+
+If another phone changes the turn before a command arrives, check the new singer and title before tapping again. After reconnecting, the app refreshes status without repeating a command.
 
 ### Star transitions
 
-Choose **Home → TV remote → Star transitions**. Set Off, 0.75 s, 1.5 s (default) or 2 s. Try **Preview transition** on an idle party TV with motion enabled. The gold star, microphones and Chuck & Deborah’s crest appear on handoffs between songs, Lucky Points, games, awards and video turns. Close handoffs share one animation. It stops early as soon as playback starts. The control changes no playback delay. The selection follows all TVs until server restart. The local preview has a speed menu and **Star transition** button.
+Choose **Remote → Star transitions**. Set Off, 0.75 s, 1.5 s (default) or 2 s. Try **Preview transition** on an idle party TV with motion enabled. The gold star, microphones and Chuck & Deborah’s crest appear on handoffs between songs, Lucky Points, games, awards and video turns. Close handoffs share one animation. It stops early as soon as playback starts. The control changes no playback delay. The selection follows all TVs until server restart. The local preview has a speed menu and **Star transition** button.
 
 ## Optional synced album on a Mac
 
@@ -130,7 +143,7 @@ Choose **Home → TV remote → Star transitions**. Set Off, 0.75 s, 1.5 s (defa
 
 ## Seasonal decorations
 
-On a phone open **Home → TV remote → Seasonal decorations**. Tap **Christmas** to decorate every party TV. Tap **Off** to restore the regular scenes. The check mark shows the current choice. Anyone with the shared remote can switch it. Use **Backstage → Lock remote** to keep control with the host.
+On a phone open **Remote → Seasonal decorations**. Tap **Christmas** to decorate every party TV. Tap **Off** to restore the regular scenes. The check mark shows the current choice. Anyone with the shared remote can switch it. Use **Backstage → Lock remote** to keep control with the host.
 
 The server starts with decorations off. The selection survives a TV refresh and closing Backstage, and resets when the server restarts. There is no automatic calendar schedule. Each change leaves the current song, queue, video position, music and awards running order alone.
 
@@ -195,7 +208,7 @@ Developers can run `npm ci` and `npm run build:stage` to rebuild the offline bun
 2. Sign in as host with a password. On **Home → Intermission videos**, upload one or more files from the phone (up to 2 GiB each), or use **Add section** to choose from the Mac folder. Refresh Home after copying new files. H.264 MP4 is recommended. WebM and M4V depend on browser codec support. A missing or unplayable file gives way to the next turn.
 3. Choose a start, stop and time per turn in seconds, minutes:seconds or hours:minutes:seconds. Leave Start blank to begin at zero, Stop blank for the end of the video, and Per turn blank to keep playing until the section ends. Select **Full screen** to show the whole frame without captions or QR while the queue is empty. Otherwise the TV crops and dims the video behind the normal cards and selfies. Next-singer prompts take priority.
 4. Choose **Sky theater** for a floating screen, full screen for an unobstructed view, or neither for a background. Set the gap to zero with multiple sections to see the club crest sweep between turns while idle. Add more sections, order them with Earlier and Later, and set the time for normal scenes between turns (zero for continuous videos). Check **Play videos between songs** and tap **Save rotation**. Allow about five seconds for the TV to update. Keep the overlay enabled. Set the screensaver timeout to zero for uninterrupted lobby playback.
-5. Use **TV remote** to skip to the next video, pause/resume the rotation or switch the current turn between full screen and background. Guests get these controls when the host shares the remote. To stop sharing, uncheck **Play videos between songs** and save.
+5. Use **Remote → Intermission video** to skip to the next video, pause/resume the rotation or switch the current turn between full screen and background. Guests get these controls when the host shares the remote. To stop sharing, uncheck **Play videos between songs** and save.
 
 ### If a phone upload stops
 
@@ -218,6 +231,8 @@ The TV browser stores progress locally for each file and range. Use the same bro
 **Privacy** — Anyone who can reach the karaoke server can retrieve the entire enabled file, including audio and footage outside the chosen ranges. Trim private material out of the source file before sharing. Removing a section leaves the original file on disk. Video sharing persists across restarts until disabled. Use only a trusted network.
 
 ## Development priorities
+
+The [Blood evaluation plan](docs/blood-plan.md) covers the search benchmark and criteria for a safe trial with a growing song library.
 
 1. **Family Game Night** is the first priority for ages 7–16. Four cooperative games and Wheel of Destiny are ready for rehearsal. Future ideas include spotting visitors inside the 3D landscape and optional in-app secret missions.
 2. **Talking emcee** is ready for a Mac rehearsal. Verify the installed voices, permission to say names and the optional OpenAI connection before the party.

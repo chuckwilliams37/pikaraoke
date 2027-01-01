@@ -37,9 +37,7 @@
 	// Bar nodes, cached so the per-second ticks don't re-query them.
 	var npFill, npBar, npElapsed, npRemaining;
 
-	// The heading a newcomer (or anyone on the idle lobby) sees; otherwise the
-	// heading is the playback state. Held here so joining can switch it without
-	// waiting for a now_playing event.
+	// Keep the lobby and playback headings current when singers switch.
 	var welcomeHeading = {{ _('Choose a song') | tojson }};
 	var currentStateTitle = "";
 	var currentStateLine = "";
@@ -441,13 +439,12 @@
 		$(labelSel).html(getSemitonesLabel(semitones));
 	}
 
-	// The welcome shows on the idle lobby (where the screen would otherwise be bare)
-	// and to anyone who has not joined; the Join button only when not joined. When a
-	// song is up and this device has joined, the state rides the big heading instead.
+	// Keep the current turn in the heading, even before this phone has joined.
 	function applyHeading() {
 		var joined = !!getUserCookie();
-		var showWelcome = !joined || currentlyIdle;
-		$("#newcomer").toggle(showWelcome);
+		var showWelcome = currentlyIdle;
+		$("#newcomer").toggle(!joined || showWelcome);
+		$("#newcomer-state").toggle(showWelcome);
 		$("#newcomer-join").toggle(!joined);
 		if (showWelcome) {
 			$("#page-heading").text(welcomeHeading);
@@ -556,14 +553,6 @@
 				this.disabled = false;
 				this.classList.remove("is-loading");
 			}
-		});
-
-		$("#vol-up").click(function () {
-			$.post(window.pikaraokeConfig.basePath + "/api/vol_up");
-		});
-
-		$("#vol-down").click(function () {
-			$.post(window.pikaraokeConfig.basePath + "/api/vol_down");
 		});
 
 		$("#restart").click(function () {
@@ -747,12 +736,12 @@
 {# The faders icon that reveals advanced_panel, sitting inline with the transport
    rather than on its own line. Gated on the same features as the panel; the mic
    is the admin's, so a guest sees the toggle only for the key they can set. #}
-{% macro advanced_toggle() %}
-{% if is_transpose_enabled or (mic_available and admin) %}
+{% macro advanced_toggle(prefix="") %}
+{% if is_transpose_enabled or (admin and (mic_available or not prefix)) %}
 {# MSG: Title text on the icon that reveals the key and microphone controls. #}
-<a class="js-show-advanced is-flex is-align-items-center ml-3" aria-expanded="false" title="{{ _('Audio settings') }}">
-	<span class="icon is-text-size"><i class="ph ph-faders-horizontal"></i></span>
-</a>
+<button type="button" class="js-show-advanced is-flex is-align-items-center" aria-expanded="false" title="{{ _('Audio settings') }}">
+	<span class="icon is-text-size"><i class="ph ph-faders-horizontal"></i></span><span class="audio-label">{{ _('Audio settings') }}</span>
+</button>
 {% endif %}
 {% endmacro %}
 
@@ -760,9 +749,13 @@
    control's ids per state. The key is the song's own singer's to set, so it
    renders for everyone; the mic is the room's, so it stays the admin's. #}
 {% macro advanced_panel(prefix="") %}
-{% if is_transpose_enabled or (mic_available and admin) %}
+{% if is_transpose_enabled or (admin and (mic_available or not prefix)) %}
 <div class="js-advanced-panel" style="display: none">
-	<hr />
+	{% if admin and not prefix %}
+	<label class="volume-fine">Fine volume
+		<input type="range" min="0" max="1" value="{{ volume|default(0.85) }}" step="0.025" id="volume-slider">
+	</label>
+	{% endif %}
 	{% if is_transpose_enabled %}
 	<div class="is-flex is-justify-content-space-between is-align-items-center">
 		{# MSG: Title of a control to change the key/pitch of the playing song. #}
@@ -798,19 +791,14 @@
    idle it holds the ways-in instead of tearing down. #}
 <div id="queue-hold" hidden role="status"></div>
 <div id="focus-slot">
-	{# Newcomer welcome: shown only before this device has joined, in every state,
-	   so a guest gets one clear way in. The big "Welcome to ..." sits in the page
-	   heading; this is the Join button and, under it, the playback state. Once
-	   joined it hides and the heading becomes the state (see applyHeading). #}
+	{# Joining stays available during playback. Sharing tips belong in the lobby. #}
 	<div id="newcomer" style="display: none">
 		<a class="button is-primary js-open-identity" id="newcomer-join">
 			<span class="icon"><i class="ph ph-user-circle"></i></span>
 			{# MSG: Button a guest taps to give their name and join in. #}
 			<span>{% trans %}Join in to sing{% endtrans %}</span>
 		</a>
-		{# A rule separating the welcome from the section below, in every state. #}
-		<hr class="mt-4 mb-0" />
-		<p id="newcomer-state" class="mt-3 mb-0"></p>
+		<p id="newcomer-state" class="mb-0"></p>
 	</div>
 
 	<div id="focus-song"><p class="is-size-4 has-text-warning mb-1">&nbsp;</p></div>
@@ -828,6 +816,8 @@
 			<span class="np-remaining">-0:00</span>
 		</div>
 	</div>
+
+	<div id="home-remote"></div>
 
 	{# Watch-along: the playing video mirrored to this device, muted and synced to
 	   the TV, for anyone who cannot see the main screen. Not admin-gated - the
@@ -875,9 +865,8 @@
 		   and mic panels within that same box. #}
 		<div class="box has-background-dark mt-3">
 			<div class="focus-transport is-flex is-align-items-center is-justify-content-space-between is-size-5">
-				{# Playback icons sit at the 24px standard (is-size-4); the lesser-used
-				   volume group is a notch smaller. Both centred, so they stay aligned. #}
-				<span class="is-flex is-align-items-center is-size-4">
+				{# Singer controls stay available even when the host locks the TV. #}
+				<span class="legacy-transport is-flex is-align-items-center is-size-4">
 					{# MSG: Title attribute on the button to restart the current song. #}
 					<a title="{{ _('Restart song') }}" id="restart" class="is-flex is-align-items-center"><span class="icon is-text-size"><i class="ph ph-skip-back"></i></span></a>
 					{# MSG: Title attribute on the button to play or pause the current song. #}
@@ -888,19 +877,6 @@
 					{% endif %}
 				</span>
 				<span class="is-flex is-align-items-center">
-					{% if admin %}
-					<span class="icon is-text-size"><i id="vol-down" class="ph ph-speaker-low"></i></span>
-					<input
-						type="range"
-						min="0"
-						max="1"
-						value="{{ volume|default(0.85) }}"
-						step="0.025"
-						id="volume-slider"
-						style="margin: 0 8px; width: 100px"
-					/>
-					<span class="icon is-text-size"><i id="vol-up" class="ph ph-speaker-high"></i></span>
-					{% endif %}
 					{{ advanced_toggle() }}
 				</span>
 			</div>
@@ -931,7 +907,7 @@
 					</button>
 					{% endif %}
 				</div>
-				<span class="is-size-5 is-flex">{{ advanced_toggle() }}</span>
+				<span class="is-size-5 is-flex">{{ advanced_toggle("pending-") }}</span>
 			</div>
 
 			{{ advanced_panel(prefix="pending-") }}

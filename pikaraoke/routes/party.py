@@ -621,7 +621,7 @@ def interact():
     if action == "remote":
         if not (is_admin() or state["shared"]):
             abort(403)
-        return _remote(data.get("command"))
+        return _remote(data.get("command"), data.get("turn"))
     if not state["active"]:
         return _error("Party closed.")
     if "acting_as" in data and data["acting_as"] != name:
@@ -729,10 +729,22 @@ def interact():
     return jsonify(ok=True)
 
 
-def _remote(command):
+def _remote(command, turn=None):
     """A shared transport can never invoke arbitrary routes or change saved preferences."""
     k = get_karaoke_instance()
     player = k.playback_controller
+    # Older phones omit the turn. New ones identify exactly what the singer saw
+    # before a confirmation dialog or Wi-Fi delay. Never replay a stale toggle.
+    if turn is not None and command in ("play", "skip", "restart", "higher", "lower"):
+        if player.now_playing:
+            expected = {"id": player.playback_id, "paused": player.is_paused}
+        elif not player.now_playing_filename and k.queue_manager.queue:
+            head = k.queue_manager.queue[0]
+            expected = {"file": head["file"], "singer": head["user"]}
+        else:
+            expected = None
+        if turn != expected:
+            return _error("Playback changed. Check the singer and try again.")
     if command in ("play", "skip") and k.party_break is True and not player.now_playing:
         return _error("Party break. The host can resume the queue on Home.")
     if command in ("wipe:0", "wipe:750", "wipe:1500", "wipe:2000"):

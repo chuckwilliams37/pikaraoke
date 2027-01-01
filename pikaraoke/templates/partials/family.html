@@ -2,6 +2,9 @@
   <header>
     <button type="button" aria-haspopup="dialog" id="phone-operator"><i class="ph ph-device-mobile"></i> Using phone <strong></strong></button>
     <button type="button" aria-haspopup="dialog" id="family-select"><i class="ph ph-users-three"></i> Selected singer <strong></strong></button>
+    <button type="button" id="remote-launch" aria-haspopup="dialog" aria-controls="remote-sheet">
+      <i class="ph ph-television" aria-hidden="true"></i>Remote
+    </button>
   </header>
   <a href="{{ url_for('home.home') }}" id="family-turn" hidden></a>
   <div></div>

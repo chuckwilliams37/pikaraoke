@@ -1,0 +1,83 @@
+{# One set of buttons. Home borrows the panel until the full remote opens. #}
+{% macro key(command, icon, label) %}
+<button type="button" data-command="{{ command }}"><i class="ph ph-{{ icon }}" aria-hidden="true"></i><span>{{ label }}</span></button>
+{% endmacro %}
+<dialog id="remote-sheet" aria-labelledby="remote-title">
+  <header>
+    <strong id="remote-title"><i class="ph ph-television" aria-hidden="true"></i> TV remote</strong>
+    <button type="button" data-close aria-label="Close remote" autofocus><i class="ph ph-x" aria-hidden="true"></i></button>
+  </header>
+  <div id="remote-access" role="status">
+    <p></p>
+    <button type="button" class="button" hidden>Try again</button>
+  </div>
+  <section id="tv-remote" aria-label="TV remote" data-transport="false" hidden>
+    <div class="remote-heading">
+      <strong><i class="ph ph-television" aria-hidden="true"></i> TV remote</strong>
+      <small data-access></small>
+      <button type="button" data-expand aria-haspopup="dialog" aria-controls="remote-sheet">All controls <i class="ph ph-arrows-out-simple" aria-hidden="true"></i></button>
+    </div>
+    <div class="remote-now"></div>
+    <div class="remote-grid" id="remote-transport">
+      {{ key('restart','arrow-counter-clockwise','Restart') }}
+      {{ key('play','play','Play') }}
+      {{ key('skip','skip-forward','Skip') }}
+    </div>
+    <div class="remote-grid" id="remote-lobby">
+      {{ key('next','slideshow','Next scene') }}
+      {{ key('music','music-notes','Music on / off') }}
+      {{ key('cheer','confetti','Fireworks') }}
+    </div>
+    <div class="remote-volume">
+      {{ key('quieter','speaker-low','Volume −') }}
+      <div><span>Volume <b></b></span><meter min="0" max="100" aria-label="TV volume"></meter></div>
+      {{ key('louder','speaker-high','Volume +') }}
+    </div>
+    <p role="status"></p>
+    <div class="remote-extras">
+      <div class="remote-grid" id="remote-sound">
+        {{ key('lower','music-notes-minus','Key −') }}
+        {{ key('higher','music-notes-plus','Key +') }}
+        {{ key('score','trophy','Points on / off') }}
+      </div>
+      <section id="remote-video">
+        <h3>Intermission video</h3>
+        <div class="remote-grid">
+          {{ key('reel_next','film-strip','Next video') }}
+          {{ key('reel_pause','pause-circle','Pause / resume video') }}
+          {{ key('reel_full','corners-out','Video full / back') }}
+        </div>
+      </section>
+      <section id="remote-effects">
+        <h3>Scenes &amp; music</h3>
+        <div class="remote-grid">
+          {{ key('wake','monitor-arrow-up','Wake screen') }}
+          {{ key('photos','images','Show a photo') }}
+          {{ key('nature','mountains','Nature only') }}
+          {{ key('mix','shuffle','All scenes') }}
+          {{ key('jazz','piano-keys','Lounge jazz') }}
+          {{ key('bossa','guitar','Bossa nova') }}
+          {{ key('rotate_music','shuffle','Shuffle music') }}
+          {{ key('wipe_preview','shooting-star','Preview transition') }}
+          {{ key('clear_local','trash','Clear TV photos') }}
+        </div>
+      </section>
+      <fieldset id="season-picker" class="season-picker mb-3">
+        <legend class="has-text-weight-bold"><i class="ph ph-tree-evergreen mr-1" aria-hidden="true"></i>Seasonal decorations</legend>
+        <div class="buttons has-addons my-2"></div>
+        <p class="is-size-7">Applies to all party TVs until you switch it off or restart the server.</p>
+      </fieldset>
+      <fieldset id="wipe-picker" class="wipe-picker mb-3">
+        <legend class="has-text-weight-bold"><i class="ph ph-shooting-star mr-1" aria-hidden="true"></i>Star transitions</legend>
+        <div class="buttons my-2">
+          {% for ms,label in [(0,"Off"),(750,"0.75 s"),(1500,"1.5 s"),(2000,"2 s")] %}
+          <button type="button" class="button" data-wipe="{{ ms }}">{{ label }}</button>
+          {% endfor %}
+        </div>
+        <p class="is-size-7">For songs, games, awards and videos. The animation clears when a song starts.</p>
+      </fieldset>
+      <p class="is-size-7">Songs take priority. <button class="little-star" type="button" aria-label="Lucky star">✦</button></p>
+    </div>
+  </section>
+</dialog>
+<script src="{{ url_for('static', filename='remote.js') }}"></script>

@@ -701,7 +701,7 @@ a.navbar-item.is-active {
 .js-show-advanced {
   cursor: pointer;
 }
-#focus-slot a.js-show-advanced:hover {
+#focus-slot .js-show-advanced:hover {
   color: var(--bulma-link-text-hover);
 }
 #focus-slot .js-show-advanced[aria-expanded="true"] {
@@ -1097,17 +1097,148 @@ td {
 #party-tools [data-part="search"] input { min-width: 0; }
 #party-tools button { max-width: 100%; height: auto; white-space: normal; overflow-wrap: anywhere; }
 
-#tv-remote[hidden] { display: none !important; }
-#tv-remote { padding:clamp(.7rem,3vw,1.15rem); }
-#tv-remote summary { cursor:pointer; font-size:1.1rem; }
-#tv-remote [role=status] { color:var(--bulma-text); font-size:.88rem; }
-.remote-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.5rem; }
-.remote-grid .button {
-  margin:0 !important; padding:.55rem .18rem; min-height:4.75rem;
-  flex-direction:column; gap:.32rem; border-radius:.85rem; font-weight:700;
-  white-space:normal; font-size:clamp(.83rem,3vw,1rem); line-height:1.15;
+/* Shared TV controls. Keep the shell out of .box, the SPA page swap target. */
+#family-strip #remote-launch {
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.16rem;
+  margin:.1rem; border:1px solid #60e4df59; background:#164052; color:#95fff2;
+  font-size:.82rem; line-height:1.1; font-weight:750; min-height:48px;
 }
-
+#remote-launch i {font-size:1.42rem}
+#remote-sheet, #tv-remote {
+  box-sizing:border-box; color:#f4f7ff; font-family:Lato,sans-serif;
+  background:linear-gradient(150deg,#172e48 0%,#19233f 52%,#25234b 100%);
+}
+#remote-sheet {
+  position:fixed; inset:0; margin:auto; width:min(95vw,31rem); max-width:100vw;
+  max-height:90vh; max-height:90dvh; padding:0; border-radius:1.3rem; border:1px solid #5775a2;
+  overscroll-behavior:contain; color-scheme:dark; scroll-padding-top:4.5rem;
+}
+#remote-sheet::backdrop {background:#050a18b8; backdrop-filter:blur(3px)}
+html:has(#remote-sheet[open]) {overflow:hidden}
+#remote-sheet > header, .remote-heading {
+  display:flex; align-items:center; justify-content:space-between; gap:.4rem;
+}
+#remote-sheet > header {
+  position:sticky; top:0; background:#142342; padding:.45rem .9rem; z-index:2;
+  border-bottom:1px solid #425978;
+}
+#remote-sheet > header strong, .remote-heading strong {
+  color:#fff; font-size:1.09rem; display:flex; align-items:center; gap:.44rem;
+}
+#remote-sheet > header i, .remote-heading strong i {font-size:1.35rem; color:#88f5eb}
+#remote-sheet [data-close], .remote-heading button, #tv-remote [data-command] {
+  border-radius:.8rem; touch-action:manipulation; cursor:pointer; color:inherit;
+  display:flex; align-items:center; justify-content:center; gap:.35rem;
+  min-width:0; min-height:44px; border:1px solid #53658a; background:#2c3b5d;
+  font-weight:700; line-height:1.15; padding:.25rem; font-size:.87rem;
+}
+#remote-sheet [data-close] {width:44px; border-radius:50%}
+#remote-access {padding:1rem}
+#remote-access button {margin-top:.8rem}
+#tv-remote {padding:0 .8rem .85rem}
+#home-remote #tv-remote {
+  margin-top:.75rem; border:1px solid #516993; border-radius:1.13rem;
+  box-shadow:0 .35rem 1rem #07132655,inset 0 1px 0 #ffffff0d; max-width:500px;
+}
+#tv-remote[hidden], #tv-remote [hidden], #remote-access[hidden], #remote-access button[hidden],
+#remote-sheet .remote-heading, #home-remote :is(.remote-extras,.remote-now),
+#tv-remote:not([data-transport="true"]) #remote-transport,
+#home-remote [data-transport="true"] #remote-lobby {display:none!important}
+.remote-heading {margin:.22rem 0 .38rem}
+.remote-heading small {
+  font-weight:700; font-size:.75rem; color:#9cf7e9; background:#163f4d;
+  border-radius:2rem; padding:.12rem .5rem;
+}
+.remote-heading button {margin-left:auto; background:transparent; border:none; color:#a8eaff; font-size:.84rem}
+.remote-heading button i {font-size:1.1rem}
+.remote-now {padding:.65rem 0; font-weight:700; color:#ffda89; overflow-wrap:anywhere}
+.remote-grid {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.48rem}
+#tv-remote .remote-grid [data-command] {
+  min-height:4.3rem; flex-direction:column; padding:.44rem .15rem;
+  box-shadow:inset 0 1px 0 #ffffff0a,0 2px #0b15284d; overflow-wrap:anywhere;
+}
+#tv-remote .remote-grid i {font-size:1.52rem; color:#acdfff}
+#tv-remote .remote-grid :is([data-command="play"],[data-command="music"]) {
+  color:#0d2a39; background:linear-gradient(135deg,#99ffdd,#53dbef);
+  border-color:#abf6ed; box-shadow:0 3px 14px #50e6e825;
+}
+#tv-remote :is([data-command="music"],[data-command="play"]) i {color:inherit; font-size:1.7rem}
+#tv-remote :is([data-command="cheer"],[data-command="score"],[data-command="wipe_preview"]) i {color:#ffce66}
+#tv-remote [data-command="nature"] i {color:#85ebc3}
+#tv-remote [data-command="clear_local"] i {color:#ffabb7}
+#tv-remote button:active:not(:disabled) {transform:scale(.97)}
+#tv-remote button:disabled {opacity:.52;cursor:default}
+#tv-remote button:focus-visible, #remote-launch:focus-visible, #remote-sheet button:focus-visible {
+  outline:3px solid #ffdb89; outline-offset:2px;
+}
+#remote-sheet #remote-transport + #remote-lobby {margin-top:.5rem}
+#remote-sheet [data-transport=true] #remote-lobby [data-command=music] {
+  background:#2c3b5d; border-color:#53658a; color:#f4f7ff; box-shadow:none;
+}
+.remote-volume {margin-top:.62rem; display:grid;grid-template-columns:3.6rem 1fr 3.6rem;gap:.85rem;align-items:center}
+.remote-volume div {display:flex; flex-direction:column; justify-content:center; gap:.25rem; min-width:0}
+.remote-volume div span {display:flex;justify-content:space-between;font-size:.82rem;color:#e3ecff}
+.remote-volume b {color:#8fefe3}
+.remote-volume button span {
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+}
+.remote-volume button i {font-size:1.35rem}
+.remote-volume button::after {font-size:1.03rem;content:"+"}
+.remote-volume button:first-child::after {content:"−"}
+.remote-volume meter {appearance:none; width:100%;height:6px;border-radius:5px;border:none;background:#44567b}
+.remote-volume meter::-webkit-meter-bar {background:#44567b;height:6px;border:none}
+.remote-volume meter::-webkit-meter-optimum-value {background:#74ebdb;border-radius:5px}
+.remote-volume meter::-moz-meter-bar {background:#74ebdb;border-radius:5px}
+#tv-remote [role=status]:not(:empty) {margin-top:.55rem;color:#b5f7ed;font-size:.87rem}
+#remote-sheet [role=status]:not(:empty) {position:sticky;top:59px;background:#172e48;z-index:1;padding:.5rem}
+#remote-sheet #remote-access[role=status] {position:static;padding:1rem}
+.remote-extras {padding-top:.6rem}
+.remote-extras :is(h3,legend) {font-size:1rem;margin-bottom:.65rem;color:#fff}
+.remote-extras section, .remote-extras fieldset {margin-top:1.15rem;min-width:0}
+.remote-extras fieldset {padding-top:0}
+#focus-slot.has-remote .legacy-transport,
+#focus-slot.has-remote #focus-pending .buttons,
+#focus-slot.has-remote #focus-playing.is-inert {display:none!important}
+#focus-slot.has-remote :is(#focus-playing,#focus-pending) > .box {
+  background:transparent!important;box-shadow:none;margin:0!important;padding:0;
+}
+#focus-slot.has-remote :is(.focus-transport,.focus-pending-actions) > span:last-child {
+  width:100%; justify-content:space-between; gap:.25rem;
+}
+.volume-fine {display:flex;align-items:center;gap:1rem;padding:.45rem 0}
+.volume-fine input {flex:1;min-width:0;height:44px;accent-color:#82efe0}
+#focus-slot .js-advanced-panel {padding:.8rem;background:#192539;border-radius:.85rem}
+#focus-slot .legacy-transport a {min-height:44px;min-width:44px;justify-content:center}
+#focus-slot.has-remote :is(#focus-pending,#focus-playing):not(:has(.js-show-advanced)) {display:none!important}
+#focus-slot.has-remote.my-turn #tv-remote {border-color:#f7c762}
+#focus-slot.has-remote.my-turn [data-command=play] {background:linear-gradient(120deg,#ffeeb4,#ffbe61);border-color:#ffefc6}
+#home-remote #tv-remote [data-command]:focus-visible {outline-color:#ffd779}
+#focus-slot .js-show-advanced {background:none;border:0;cursor:pointer;color:inherit;min-height:44px;padding:0 .3rem}
+#focus-slot .audio-label {display:none}
+#focus-slot.has-remote .audio-label {display:inline;font-size:.9rem;margin-left:.34rem}
+#focus-slot.has-remote .js-show-advanced {margin-left:auto}
+#home-signpost {margin-bottom:.6rem}
+#newcomer-state {font-size:.94rem;color:#c9d5e8;margin-top:.45rem}
+.box > header:has(#page-heading) {margin-bottom:.48rem}
+#page-heading {font-size:1.65rem}
+.container > .box:has(#home-remote) {
+  background:linear-gradient(165deg,#17253b,#101829 34rem,#131d32);
+  border-radius:1rem;
+  color:#e1eafb;
+}
+.container > .box:has(#home-remote) :is(.club-name,.title) {color:#f5f8ff}
+#focus-slot #home-signpost a:first-child {background:#76ead9;color:#092d39;font-weight:700}
+#focus-slot #home-signpost a:last-child {background:#26344c;border-color:#435570;color:#edf6ff}
+#home-remote {display:flow-root}
+#remote-launch[aria-haspopup]:focus-visible {outline-offset:-3px}
+@media (max-width:360px) {
+  .remote-heading strong {font-size:.96rem;gap:.28rem}
+  .remote-heading small {font-size:.69rem;padding:.1rem .3rem}
+  .remote-heading button {font-size:.76rem}
+  #tv-remote {padding:0 .55rem .64rem}
+  #tv-remote .remote-grid [data-command] {font-size:.79rem}
+  #family-strip header button {font-size:.76rem}
+}
 .club-name {
   display:flex;
   align-items:center;
@@ -1125,14 +1256,6 @@ td {
   padding:.35rem .7rem; touch-action:manipulation;
 }
 
-.remote-grid .button .ph { font-size:1.65rem; pointer-events:none; }
-.remote-grid .button:not(.is-primary) .ph { color:#83d5ff; }
-.remote-grid .button:nth-child(n+10):not(.is-primary) .ph { color:#c6afff; }
-.remote-grid .button[data-command="score"] .ph { color:#ffd16b; }
-.remote-grid .button[data-command="nature"] .ph { color:#7be3cd; }
-.remote-grid .button[data-command="clear_local"] { grid-column:1 / -1; flex-direction:row; min-height:3rem; }
-.remote-grid .button[data-command="clear_local"] .ph { color:#ff9eaa; font-size:1.2rem; }
-.remote-grid .button:active { transform:scale(.96); }
 #reel-editor { overflow-wrap:anywhere; }
 #reel-editor summary { cursor:pointer; }
 #reel-editor fieldset { min-width:0; }
@@ -1159,7 +1282,7 @@ td {
   padding:.52rem .8rem; overflow-wrap:anywhere;
 }
 #family-strip {position:sticky; top:0; z-index:28; box-shadow:0 4px 15px #10122540;}
-#family-strip header {display:grid; grid-template-columns:1fr 1fr; padding:.2rem;}
+#family-strip header {display:grid; grid-template-columns:1fr 1fr 4.1rem; padding:.2rem;}
 #family-strip header button {padding:.38rem; font-size:.8rem; color:#c2cde5; min-width:0; border-radius:.65rem;}
 #family-strip header button:hover {background:#213653;}
 #family-strip header strong {display:block; color:#ffdb80; font-size:1rem;}
@@ -1204,6 +1327,7 @@ td {
 .club-voice .buttons {margin-bottom:.5rem;}
 .club-voice [role=status] {color:#a9fce9;}
 #family-strip header strong {overflow-wrap:anywhere;}
+@media(max-width:360px){#family-strip header strong{font-size:.88rem} #family-strip header button{padding:.25rem}}
 #focus-song, #up-next, #family-dialog [data-note] {overflow-wrap:anywhere;}
 #switch-for-turn[hidden] {display:none;}
 #switch-for-turn {min-height:46px; height:auto; max-width:100%; white-space:normal;}
@@ -1215,7 +1339,7 @@ td {
 }
 #focus-slot #start-song.is-loading {color:transparent;}
 #focus-slot #start-song.is-loading::after {border-left-color:#0b2838; border-bottom-color:#0b2838;}
-#focus-slot.my-turn #focus-pending > .box {
+#focus-slot.my-turn:not(.has-remote) #focus-pending > .box {
   background:radial-gradient(ellipse at 0 0,#254d61,transparent 80%),#1b2440 !important;
   box-shadow:inset 0 0 0 1px #81f1da7a;
 }
