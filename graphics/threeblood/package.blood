@@ -1,0 +1,7 @@
+Package {
+    name: "orbit"
+    src: "."
+    entry: "orbit.root"
+    deps: [Dep { name: "threeblood", caps: [] }]
+    caps: []
+}

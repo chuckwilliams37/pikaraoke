@@ -3,8 +3,11 @@
 import contextlib
 import logging
 import os
+import threading
 from collections.abc import Callable
+from itertools import islice
 
+from pikaraoke.lib.blood_search import BloodSearch
 from pikaraoke.lib.events import EventSystem
 from pikaraoke.lib.ffmpeg import get_media_duration
 from pikaraoke.lib.karaoke_database import KaraokeDatabase
@@ -17,7 +20,7 @@ from pikaraoke.lib.metadata_parser import (
     youtube_id_suffix,
 )
 from pikaraoke.lib.pinyin import alpha_key
-from pikaraoke.lib.song_list import SongList
+from pikaraoke.lib.song_list import SongList, build_snapshot
 
 
 def _is_same_file(src: str, dst: str) -> bool:
@@ -74,10 +77,17 @@ class SongManager:
         self._get_title_tidy = get_title_tidy
         self._index: list[tuple[str, str, str | None, str]] = []
         # (raw key, normalised key, alpha key, path)
+        self._search_lock = threading.RLock()
+        self._blood = BloodSearch()
+        self._last_change = (None, None)
         self._index_version: int | None = None
-        self._folders: dict[str, list[str]] = {}  # folder key -> immediate subfolder names
+        self._folders: dict[
+            str, list[str]
+        ] = {}  # folder key -> immediate subfolder names
         self._folders_version: int | None = None
-        self._initials: dict[str | None, set[str]] = {}  # scope -> alpha-bar keys present
+        self._initials: dict[
+            str | None, set[str]
+        ] = {}  # scope -> alpha-bar keys present
         self._initials_version: int | None = None
 
     @staticmethod
@@ -104,10 +114,14 @@ class SongManager:
                 name = tidied
         return name
 
-    def display_name_from_path(self, file_path: str, remove_youtube_id: bool = True) -> str:
+    def display_name_from_path(
+        self, file_path: str, remove_youtube_id: bool = True
+    ) -> str:
         """Extract display name from path, respecting the enable_title_tidy preference."""
         tidy = self._get_title_tidy() if self._get_title_tidy else True
-        return self.filename_from_path(file_path, remove_youtube_id=remove_youtube_id, tidy=tidy)
+        return self.filename_from_path(
+            file_path, remove_youtube_id=remove_youtube_id, tidy=tidy
+        )
 
     # ------------------------------------------------------------------
     # Matching
@@ -121,31 +135,54 @@ class SongManager:
     # also makes the key independent of the enable_title_tidy preference.
     # ------------------------------------------------------------------
 
+    @property
+    def search_backend(self) -> str:
+        if self._blood.process is not None and self._blood.process.poll() is None:
+            return "Blood"
+        return (
+            "Blood ready"
+            if self._blood.binary and self._blood.process is None
+            else "Python"
+        )
+
+    def close(self):
+        with self._search_lock:
+            self._blood.close()
+
+    def _row(self, path):
+        raw = remove_accents(self.filename_from_path(path, tidy=False)).lower()
+        return raw, normalize_for_comparison(raw), alpha_key(raw), path
+
+    def _build_rows(self, paths):
+        return [self._row(path) for path in paths]
+
     def _match_index(self) -> list[tuple[str, str, str | None, str]]:
-        """(raw, normalised, alpha key, path) tuples, rebuilt when the songs change.
+        """Publish copy-on-write snapshots so readers never see half a rename."""
+        with self._search_lock:
+            previous = self._index_version
+            if self.songs.version != previous:
+                version, paths, edits = self.songs.changes_since(previous)
+                changes = None
+                if paths is not None:
+                    rows = build_snapshot(self._build_rows, paths)
+                else:
+                    rows = self._index.copy()
+                    changes = []
+                    for pos, path in edits:
+                        row = self._row(path) if path is not None else None
+                        if row is None:
+                            rows.pop(pos)
+                        else:
+                            rows.insert(pos, row)
+                        changes.append((pos, row))
+                self._last_change = previous, changes
+                self._index = rows
+                self._index_version = version
+            return self._index
 
-        Raw is the accent-folded lowercase stem; normalised folds its punctuation
-        too. Alpha is the A-Z strip key, derived here once because the filter and
-        both bar renderers would otherwise repeat it on every request.
-        """
-        # Read the version BEFORE iterating: a mutation racing this rebuild then stores
-        # newer data under an older version and rebuilds next call. Reading it after
-        # would cache stale data under the new version and never rebuild.
-        version = self.songs.version
-        if self._index_version != version:
-            self._index = [
-                (
-                    raw := remove_accents(self.filename_from_path(p, tidy=False)).lower(),
-                    normalize_for_comparison(raw),
-                    alpha_key(raw),
-                    p,
-                )
-                for p in self.songs
-            ]
-            self._index_version = version
-        return self._index
-
-    def _scoped_index(self, folder: str | None) -> list[tuple[str, str, str | None, str]]:
+    def _scoped_index(
+        self, folder: str | None
+    ) -> list[tuple[str, str, str | None, str]]:
         """Match index entries, narrowed to one folder's direct children.
 
         `None` means the whole library; `""` means the download path itself. The
@@ -162,20 +199,42 @@ class SongManager:
             if os.path.dirname(os.path.normpath(path)) == target
         ]
 
-    def search(self, query: str, folder: str | None = None) -> list[str]:
-        """Songs whose filename contains every term, in list order.
-
-        Query and filename are both punctuation-folded, so `AC/DC` finds `AC-DC`.
-        Pinyin is not expanded here: typing `daoxiang` does not find 稻香.
-        """
-        terms = normalize_for_comparison(remove_accents(query)).split()
-        index = self._scoped_index(folder)
+    def search(
+        self, query: str, folder: str | None = None, *, limit: int | None = None
+    ) -> list[str]:
+        """All terms must occur in the folded stem. Folder scope means direct children."""
+        key = normalize_for_comparison(remove_accents(query))
+        terms = key.split()
+        if limit is not None and limit <= 0:
+            return []
+        target = None if folder is None else self.folder_path(folder)
+        with self._search_lock:
+            rows = self._match_index()
+            version = self._index_version
+            if terms:
+                previous, changes = self._last_change
+                result = self._blood.find(
+                    rows, version, previous, changes, key, target, limit
+                )
+                # An edit may have arrived while the pipe yielded to other requests.
+                if self.songs.version != version:
+                    rows = self._match_index()
+                elif result is not None:
+                    return result
+        if target is not None:
+            rows = [
+                r for r in rows if os.path.dirname(os.path.normpath(r[3])) == target
+            ]
         if not terms:
-            return [path for *_, path in index]
-        if len(terms) == 1:
-            term = terms[0]
-            return [path for _, norm, _, path in index if term in norm]
-        return [path for _, norm, _, path in index if all(t in norm for t in terms)]
+            matches = (r[3] for r in rows)
+        elif len(terms) == 1:
+            matches = (r[3] for r in rows if key in r[1])
+        elif len(terms) == 2:
+            a, b = terms
+            matches = (r[3] for r in rows if a in r[1] and b in r[1])
+        else:
+            matches = (r[3] for r in rows if all(t in r[1] for t in terms))
+        return list(islice(matches, limit))
 
     def songs_by_letter(self, letter: str, folder: str | None = None) -> list[str]:
         """Songs whose alpha-bar key is `letter`, or hold a digit when 'numeric'.
@@ -225,7 +284,8 @@ class SongManager:
                     parent = f"{parent}/{name}" if parent else name
                 children.setdefault(parent, set())
             self._folders = {
-                folder: sorted(names, key=str.lower) for folder, names in children.items()
+                folder: sorted(names, key=str.lower)
+                for folder, names in children.items()
             }
             self._folders_version = version
         return self._folders
@@ -288,7 +348,11 @@ class SongManager:
         companions = []
         for f in files:
             f_base, f_ext = os.path.splitext(f)
-            if f_base.lower() == base_lower and f_ext.lower() in (".cdg", ".mcg", ".ass"):
+            if f_base.lower() == base_lower and f_ext.lower() in (
+                ".cdg",
+                ".mcg",
+                ".ass",
+            ):
                 companions.append(os.path.join(dirpath, f))
         return companions
 
@@ -327,7 +391,9 @@ class SongManager:
         _, ext = os.path.splitext(song_path)
         # The song's own directory, not download_path: the scanner walks
         # recursively, so a renamed song stays in the subfolder it was filed in.
-        return os.path.join(os.path.dirname(song_path), sanitize_filename(new_name) + ext)
+        return os.path.join(
+            os.path.dirname(song_path), sanitize_filename(new_name) + ext
+        )
 
     def rename(self, song_path: str, new_name: str) -> str:
         """Rename a song on disk, in SongList, and in DB. Returns new path.
@@ -361,7 +427,9 @@ class SongManager:
         # its plays split at the moment it was renamed.
         song_id = self._db.get_song_identity(new_path)[0]
         if song_id is not None:
-            self._events.emit("song_renamed", song_id, self.display_name_from_path(new_path))
+            self._events.emit(
+                "song_renamed", song_id, self.display_name_from_path(new_path)
+            )
         return new_path
 
     def register_song(self, song_path: str) -> None:

@@ -59,6 +59,9 @@ test -f mac/copy_profile.py
 test -s pikaraoke/static/concert.js
 unset VIRTUAL_ENV UV_PROJECT_ENVIRONMENT PYTHONPATH PYTHONHOME
 uv sync --frozen --no-dev --extra chatgpt --python 3.12
+if ! bash mac/build-search.sh; then
+  echo "Optional Blood build unavailable. Continuing with incremental Python search."
+fi
 if [ -n "$current" ]; then
   source_dir="$current/data"
   test -f "$source_dir/pikaraoke.db"

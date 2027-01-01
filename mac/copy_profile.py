@@ -49,8 +49,9 @@ def prepare(source, target):
         shutil.copyfile(config, target / "config.ini")
         prefs.read(target / "config.ini", encoding="utf-8")
         print("Copied preferences from", config)
-    if (source / "reels.json").is_file():
-        shutil.copyfile(source / "reels.json", target / "reels.json")
+    for file in ("reels.json", "reels-review.json"):
+        if (source / file).is_file():
+            shutil.copyfile(source / file, target / file)
     previous = source / "pikaraoke.db"
     db = target / "pikaraoke.db"
     last = None

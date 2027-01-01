@@ -1,0 +1,5 @@
+namespace booth
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.NotFound } {
+    index_loop()?
+}

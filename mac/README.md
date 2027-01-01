@@ -98,9 +98,25 @@ This clears the local session and attempts to revoke it remotely. If revocation 
 
 The installer creates `~/Karaoke Club Videos`. Copy a downloaded Google Drive video there or use the host phone’s **Home → Intermission videos** uploader. Keep this folder separate from the song library. The [rotation guide](../FAMILY-STAGE.md#intermission-videos) covers playback, section times, privacy and remote controls. The Mac launcher shares the Club TV browser profile across Club versions, so browser bookmarks and cookies remain current even after rollback.
 
+### Private review on your phone
+
+Open **Home → Intermission videos** as a signed-in host. Choose **Add videos** or **Drive link**. Use **Refresh** to see new arrivals from another phone. Preview a video, then choose **Approve** to add a section to your draft or **Set aside** to keep the file off TV. Select **Play videos between songs** and **Save rotation** to publish the draft. Anyone on the karaoke network can then fetch the whole saved file. **Club Orbit** is an included sample you can preview right away.
+
+## Local library search
+
+Both search paths update small additions, removals, renames and rescans incrementally. On Apple Silicon with macOS 15+ and Xcode Command Line Tools, the installer tries to build a local [Blood 0.0.30](https://github.com/anomalyco/blood/releases/tag/v0.0.30) helper. Without a matching compiler on PATH it downloads a checksum-verified compiler archive of about 125 MiB to `~/Library/Caches/Karaoke Club`. The build and a test query run before the helper becomes available. Installation continues with Python if any of these steps fail.
+
+**Home → Party readiness** shows **Blood ready** until the first local song search, **Blood** when running or **Python** when using the fallback. The helper runs locally over pipes. It never receives a directory, database, audio, video or API key. A stopped or unresponsive worker falls back to Python until restart. Online search still uses the existing provider.
+
+To skip the optional compiler and use Python, prefix the install or launch command with `PIKARAOKE_BLOOD_SEARCH=off`. For example, after quitting the Club, run the following from Terminal.
+
+```sh
+PIKARAOKE_BLOOD_SEARCH=off bash "$HOME/Library/Application Support/Karaoke Club/Start.command"
+```
+
 ## Restricted Google Drive links
 
-Try **Home → Intermission videos → Google Drive video → Download & add** first. A downloadable link that works signed out requires no Google setup. If the owner shared the video with a specific account, you can keep it restricted. Either download a permitted copy yourself and use the phone uploader or connect that account on the Mac.
+Try **Home → Intermission videos → Drive link → Download for review** first. A downloadable link that works signed out requires no Google setup. If the owner shared the video with a specific account, you can keep it restricted. Either download a permitted copy yourself and use the phone uploader or connect that account on the Mac.
 
 **Optional account connection** uses Google’s [Drive read-only scope](https://developers.google.com/workspace/drive/api/guides/api-specific-auth). It allows reading all Drive files available to the account. The app requests only the file ID you paste. Any signed-in karaoke host with a video link can use this connection. Prefer a dedicated Google account with access only to your party videos. Never send anyone your OAuth files, password or tokens.
 

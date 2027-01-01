@@ -18,6 +18,9 @@ if command -v lsof >/dev/null && lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 
   exit 1
 fi
 cd "$release/app"
+if [ -z "${PIKARAOKE_BLOOD_SEARCH:-}" ] && [ -x "$PWD/.venv/bin/club-search" ]; then
+  export PIKARAOKE_BLOOD_SEARCH="$PWD/.venv/bin/club-search"
+fi
 extra=()
 if [ -f "$base/launch-args.txt" ]; then
   while IFS= read -r line || [ -n "$line" ]; do

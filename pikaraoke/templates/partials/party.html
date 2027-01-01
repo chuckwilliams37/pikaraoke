@@ -101,25 +101,42 @@
 <details class="box mt-4" id="reel-editor">
   <summary class="has-text-weight-bold"><i class="ph ph-film-strip"></i> Intermission videos</summary>
   <p role="status" class="my-3" data-reel="status"></p>
+  <div data-reel="batch" class="reel-batch"></div>
   <div data-reel="transfer" class="mb-3" hidden>
     <progress class="progress is-link is-small mb-2" data-reel="progress" value="0" max="100" aria-label="Video upload"></progress>
     <button type="button" class="button" data-reel="cancel"><i class="ph ph-x-circle mr-2"></i>Cancel upload</button>
   </div>
   <fieldset data-reel="controls" hidden>
-    <div class="box p-3 mb-3">
-      <label class="has-text-weight-bold">Google Drive video
-        <input type="url" autocomplete="off" spellcheck="false" autocapitalize="none"
-          class="input my-2" data-reel="link" placeholder="Paste a Google Drive file link">
-      </label>
-      <p data-reel="access" class="is-size-7 mb-2"></p>
-      <button type="button" data-reel="import" class="button is-link">
-        <i class="ph ph-download-simple mr-2"></i> Download &amp; add
-      </button>
-      <p class="is-size-7 mt-2">Adds a 30-second turn to your saved rotation. If playback is on, the whole file becomes available on the karaoke network.</p>
-    </div>
-    <p>Upload MP4, M4V or WebM up to 2 GiB each. Keep Home open until it finishes. For large videos, copy the file to <strong data-reel="folder"></strong> and refresh Home.</p>
-    <input class="my-3" type="file" aria-label="Upload videos" multiple accept=".mp4,.m4v,.webm" data-reel="upload">
-    <p class="mb-3">Playback is muted. Anyone on the karaoke network can access each enabled file in full, including audio and unused sections. Only share with permission.</p>
+    <section class="reel-inbox">
+      <div class="reel-heading">
+        <h3><i class="ph ph-tray" aria-hidden="true"></i> Review videos <span data-reel="count"></span></h3>
+        <button type="button" data-reel="refresh" class="button is-small" aria-label="Refresh review list"><i class="ph ph-arrows-clockwise" aria-hidden="true"></i> Refresh</button>
+      </div>
+      <p class="reel-note">Private until you approve a section and save the rotation. Previews play on this phone only.</p>
+      <div class="reel-tools">
+        <label class="button is-primary"><i class="ph ph-plus-circle mr-2"></i> Add videos
+          <input class="is-sr-only" type="file" aria-label="Add videos" multiple accept=".mp4,.m4v,.webm" data-reel="upload">
+        </label>
+        <button type="button" data-reel="drive" class="button"><i class="ph ph-google-drive-logo mr-2"></i> Drive link</button>
+      </div>
+      <div data-reel="drive-form" hidden>
+        <label>Google Drive video
+          <input type="url" autocomplete="off" spellcheck="false" autocapitalize="none"
+            class="input my-2" data-reel="link" placeholder="Paste a Google Drive file link">
+        </label>
+        <p data-reel="access" class="reel-note"></p>
+        <button type="button" data-reel="import" class="button is-link">Download for review</button>
+      </div>
+      <p class="reel-note">MP4, M4V or WebM, up to 2 GiB each. Keep Home open. This phone sends one at a time.</p>
+      <button class="button is-fullwidth mb-2" type="button" hidden data-reel="jump">Go to TV rotation <i class="ph ph-arrow-down ml-2"></i></button>
+      <div data-reel="review"></div>
+      <details data-reel="aside" class="mt-3" hidden>
+        <summary>Set aside <span data-reel="aside-count"></span></summary>
+        <div data-reel="shelved"></div>
+      </details>
+    </section>
+    <div class="reel-heading mt-4" data-reel="rotation" style="scroll-margin-top:80px"><h3><i class="ph ph-television"></i> TV rotation</h3><strong data-reel="draft"></strong></div>
+    <p class="reel-note">Playback is muted. When enabled, anyone on this network can access each entire saved file, including audio and unused sections.</p>
     <label><input type="checkbox" data-reel="enabled"> Play videos between songs</label>
     <label class="is-block my-3">3D scene time between turns
       <input class="input" data-reel="gap" placeholder="0:10">
@@ -128,6 +145,10 @@
     <div data-reel="list"></div>
     <button type="button" class="button mb-2" data-reel="add">＋ Add section</button>
     <button type="button" class="button is-primary mb-2" data-reel="save">Save rotation</button>
+    <p data-reel="saved" role="status"></p>
+    <details class="mt-3"><summary>Copy large files on the Mac</summary>
+      <p>Copy videos to <strong data-reel="folder"></strong>, then refresh the review list.</p>
+    </details>
   </fieldset>
 </details>
 <script>window.initReelEditor();</script>

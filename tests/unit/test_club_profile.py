@@ -31,8 +31,10 @@ def test_separate_profile_survives_upgrade(tmp_path, monkeypatch):
     assert (first / "config.ini").read_bytes() == config.read_bytes()
     (first / "config.ini").write_text("[USERPREFERENCES]\nvolume = 0.67\n")
     (first / "reels.json").write_text('{"enabled":false}')
+    (first / "reels-review.json").write_text('["orbit"]')
     second = tmp_path / "second"
     prepare(first, second)
+    assert (second / "reels-review.json").read_text() == '["orbit"]'
     assert (second / "reels.json").read_text() == '{"enabled":false}'
     assert (second / "config.ini").read_text().endswith("0.67\n")
     assert config.read_text().endswith("0.42\n")

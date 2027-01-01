@@ -5,6 +5,7 @@ window.initReelEditor = () => {
   const get = name => panel.querySelector("[data-reel=" + name + "]");
   const list = get("list"), status = get("status"), enabled = get("enabled");
   let files, version, baseline, busy = false;
+  let shelved = new Set(), preview, tasks = [], canceled = false, shown = 5;
   const headers = {"X-Club-Reels":"1"};
   const node = (tag,text,cls="") => {
     const n = document.createElement(tag);
@@ -13,7 +14,9 @@ window.initReelEditor = () => {
     return n;
   };
   async function request(url, options) {
-    const res = await fetch(api+url,options);
+    let res;
+    try { res = await fetch(api+url,options); }
+    catch { throw Error("Couldn’t reach the Mac. Check Wi-Fi, then refresh the review list."); }
     if (res.status === 403) throw Error("Set a host password and sign in first.");
     if (res.status === 413) throw Error("Over 2 GiB. Copy this file into the Mac folder instead.");
     if (!res.ok) {
@@ -27,8 +30,9 @@ window.initReelEditor = () => {
     busy = true;
     get("controls").disabled = true;
     status.textContent = "One moment…";
+    get("saved").textContent = "";
     try { status.textContent = await task(); }
-    catch (e) { status.textContent = e.message; }
+    catch (e) { status.textContent = get("saved").textContent = e.message; }
     finally { busy = false; get("controls").disabled = false; }
   }
   function seconds(text) {
@@ -39,6 +43,95 @@ window.initReelEditor = () => {
     return values.reduce((a,n) => a*60 + Number(n),0);
   }
   const clock = s => Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+  function releasePreview() {
+    if (!preview) return;
+    preview.pause();
+    preview.removeAttribute("src");
+    preview.load();
+    preview.remove();
+    preview = null;
+  }
+  function action(label, icon, fn, primary=false) {
+    const button = node("button",label,"button" + (primary ? " is-primary" : ""));
+    button.type = "button";
+    const mark = node("i","","ph ph-"+icon+" mr-1");
+    mark.setAttribute("aria-hidden","true");
+    button.prepend(mark);
+    button.onclick = fn;
+    return button;
+  }
+  function watch(key, parent) {
+    const close = preview?.parentNode === parent;
+    releasePreview();
+    if (close) return;
+    const video = document.createElement("video");
+    preview = video;
+    video.controls = video.playsInline = video.muted = true;
+    video.setAttribute("aria-label", "Private preview of " + files[key]);
+    video.onerror = () => {
+      if (preview === video) status.textContent = "Unable to preview. Check the format and host sign-in.";
+    };
+    video.src = api+"preview/"+encodeURIComponent(key);
+    parent.append(video);
+    video.play().catch(()=>{ /* Native controls remain available. */ });
+  }
+  function redraw() {
+    releasePreview();
+    const choices = Array.from(list.querySelectorAll("select"), s=>s.value);
+    for (const task of tasks) {
+      if (task.key) task.state = shelved.has(task.key) ? "Set aside" : choices.includes(task.key) ? "In rotation draft" : "In review";
+    }
+    renderBatch();
+    const free = Object.keys(files).filter(k=>!choices.includes(k));
+    const pending = free.filter(k=>!shelved.has(k)).reverse();
+    const aside = free.filter(k=>shelved.has(k));
+    get("count").textContent = String(pending.length);
+    get("aside").hidden = !aside.length;
+    get("aside-count").textContent = "("+aside.length+")";
+    get("draft").textContent = choices.length+" section"+(choices.length===1?"":"s");
+    get("add").disabled = !choices.length;
+    get("jump").hidden = !choices.length;
+    for (const [keys,box,hidden] of [[pending,get("review"),false],[aside,get("shelved"),true]]) {
+      box.replaceChildren();
+      for (const key of keys.slice(0,shown)) {
+        const card = node("article","","reel-card");
+        const name = node("strong",files[key].replace(/-[a-f0-9]{8}(?=\.[^.]+$)/,""));
+        name.title = files[key];
+        const buttons = node("div","","reel-tools");
+        const flip = () => run(async()=>{
+          const result = await request("review",{method:"POST",headers:{...headers,"Content-Type":"application/json"},
+            body:JSON.stringify({file:key,shelved:!hidden})});
+          shelved = new Set(result.shelved);
+          redraw();
+          return hidden ? "Back in review." : "Set aside. The original stays on the Mac.";
+        });
+        buttons.append(action("Preview","play-circle",()=>watch(key,card)));
+        if (!hidden) buttons.append(action("Approve","check",()=>run(()=>{
+          if (list.childElementCount >= 100) throw Error("Remove a section first. The limit is 100.");
+          if (key === "club-orbit-v1") add({file:key,turn:8});
+          else add({file:key,turn:30,sky:true});
+          redraw();
+          get("saved").textContent = "Approved for this draft. Save rotation to apply.";
+          return "Approved for the draft. Save rotation when ready.";
+        }),true));
+        buttons.append(action(hidden?"Restore":"Set aside",hidden?"arrow-u-up-left":"archive",flip));
+        card.append(name,buttons);
+        box.append(card);
+      }
+      if (keys.length > shown) box.append(action("Show more ("+(keys.length-shown)+")","caret-down",()=>{
+        shown+=10;
+        redraw();
+      }));
+    }
+    if (!pending.length) get("review").append(node("p","All caught up. New videos will appear here.","reel-empty"));
+    // A second section can reuse any approved draft video, never a pending item.
+    for (const select of list.querySelectorAll("select")) {
+      const key = select.value;
+      select.replaceChildren();
+      for (const value of new Set(choices)) select.add(new Option(files[value] || "Missing file • remove section",value));
+      select.value = key;
+    }
+  }
   function add(c) {
     const row = node("div","","box p-3 mb-3");
     const select = node("select","","input mb-2");
@@ -82,7 +175,8 @@ window.initReelEditor = () => {
     }
     button("↑ Earlier",() => row.previousElementSibling?.before(row));
     button("↓ Later",() => row.nextElementSibling?.after(row));
-    button("Remove",() => row.remove());
+    button("Preview",() => watch(select.value,row));
+    button("Remove",() => {row.remove();redraw();});
     row.append(buttons);
     row.read = () => {
       const clip = {file:select.value,start:seconds(start.value),end:seconds(end.value),
@@ -90,6 +184,7 @@ window.initReelEditor = () => {
       if (clip.end && clip.end <= clip.start) throw Error("Stop must be later than start.");
       return clip;
     };
+    select.onchange = redraw;
     list.append(row);
   }
   function rotation() {
@@ -97,7 +192,8 @@ window.initReelEditor = () => {
       clips:Array.from(list.children,row => row.read())};
   }
   function render(data) {
-    files = data.files;
+    files = {...data.sample, ...data.files};
+    shelved = new Set(data.shelved);
     version = data.version;
     enabled.checked = data.enabled;
     get("gap").value = clock(data.gap);
@@ -107,6 +203,7 @@ window.initReelEditor = () => {
       "Use a downloadable link that works signed out. For restricted files, connect Drive on the Mac.";
     list.replaceChildren();
     data.clips.forEach(add);
+    redraw();
     baseline = JSON.stringify(rotation());
     get("controls").hidden = false;
   }
@@ -123,18 +220,29 @@ window.initReelEditor = () => {
     render(data);
     if (job?.error) throw Error(job.error);
     if (!job?.name) return "Check the saved rotation below.";
-    return job.name + " added. " + (data.enabled ? "The TV will pick it up automatically." :
-      "Check Play videos between songs and save when ready.");
+    return "Downloaded for private review. Approve and save to share.";
   }
   panel.ontoggle = () => {
-    if (!panel.open || files) return;
+    if (!panel.open) {releasePreview();return;}
+    if (files) return;
     run(async () => {
       const data = await request("edit");
       render(data);
       if (data.job?.running) return follow(data.job);
-      return data.job?.error || "Choose a video and save to update the TV.";
+      return data.job?.error || "Review privately before sharing on the TV.";
     });
   };
+  get("jump").onclick = () => get("rotation").scrollIntoView({block:"start"});
+  get("drive").onclick = () => {
+    const box = get("drive-form");
+    box.hidden = !box.hidden;
+    if (!box.hidden) get("link").focus();
+  };
+  get("refresh").onclick = () => run(async()=>{
+    if (baseline !== JSON.stringify(rotation()) && !confirm("Discard unsaved section edits and reload the Mac’s rotation?")) return "Kept your edits.";
+    render(await request("edit"));
+    return "Review list updated.";
+  });
   get("import").onclick = () => run(async () => {
     const url = get("link").value.trim();
     if (!url) throw Error("Paste a Google Drive file link first.");
@@ -144,7 +252,7 @@ window.initReelEditor = () => {
     get("link").value = "";
     return follow(job);
   });
-  get("add").onclick = () => run(() => { add({turn:30,sky:true}); return "Section added. Save when ready."; });
+  get("add").onclick = () => run(() => { add({file:list.querySelector("select").value,turn:30,sky:true}); redraw(); return "Section added. Save when ready."; });
   function upload(file, position) {
     const transfer = get("transfer"), progress = get("progress"), cancel = get("cancel");
     const interrupted = "Connection interrupted. Check the Mac video folder before retrying.";
@@ -175,7 +283,7 @@ window.initReelEditor = () => {
         resolve(xhr.response);
       };
       xhr.onloadend = () => clearTimeout(timer);
-      cancel.onclick = () => xhr.abort();
+      cancel.onclick = () => {canceled = true; xhr.abort();};
       progress.value = 0;
       transfer.hidden = false;
       status.textContent = "Uploading " + label + " · Keep Home open.";
@@ -187,37 +295,69 @@ window.initReelEditor = () => {
       transfer.hidden = true;
     });
   }
-  get("upload").onchange = e => run(async () => {
-    const input = e.target;
-    const batch = Array.from(input.files);
-    let completed = 0;
-    try {
-      if (batch.length + list.childElementCount > 100)
-        throw Error("Choose fewer videos or remove a section first. The limit is 100.");
-      for (const file of batch) {
-        if (!/\.(mp4|m4v|webm)$/i.test(file.name))
-          throw Error(file.name + " needs to be exported as an H.264 MP4 first.");
-        if (file.size <= 12) throw Error("Empty or incomplete video. Check the file on this phone.");
-        if (file.size > 2*1024**3)
-          throw Error(file.name + " is over 2 GiB. Copy it to Karaoke Club Videos on the Mac instead.");
+  function renderBatch() {
+    const box = get("batch");
+    box.replaceChildren();
+    for (const item of tasks) {
+      const row = node("div","","reel-job");
+      row.append(node("span",item.name), node("strong",item.state));
+      if (item.error) {
+        row.append(node("small",item.error));
+        if (item.file) row.append(action("Retry","arrow-clockwise",()=>run(()=>transferFiles([item]))));
+        row.append(action("Clear","x",()=>{
+          if (busy) return;
+          tasks = tasks.filter(t=>t!==item);
+          renderBatch();
+        }));
       }
-      for (const file of batch) {
-        if (!panel.isConnected) return "";
-        const result = await upload(file,(completed+1)+" of "+batch.length);
+      box.append(row);
+    }
+  }
+  async function transferFiles(batch) {
+    canceled = false;
+    for (const [i,item] of batch.entries()) {
+      if (!panel.isConnected) return "";
+      if (canceled) {item.state="Stopped";item.error="Not sent";continue;}
+      item.state="Uploading";
+      item.error="";
+      renderBatch();
+      try {
+        const file = item.file;
+        if (!/\.(mp4|m4v|webm)$/i.test(file.name) || file.size <= 12 || file.size > 2*1024**3) {
+          item.file = null;
+          throw Error(file.size > 2*1024**3 ? "Over 2 GiB. Copy it to the Mac instead." :
+            "Choose a complete MP4, M4V or WebM video.");
+        }
+        const result = await upload(file,(i+1)+" of "+batch.length);
         if (!panel.isConnected) return "";
         files[result.key] = result.name;
-        for (const select of list.querySelectorAll("select")) select.add(new Option(result.name,result.key));
-        add({file:result.key,turn:30,sky:true});
-        completed++;
+        item.key=result.key;
+        item.state="In review";
+        item.file=null;
+        redraw();
+      } catch (err) {
+        item.error=err.message;
+        item.state=canceled?"Canceled":"Failed";
       }
-      return "Uploaded. Check your sections and save to share.";
-    } catch (err) {
-      const saved = completed ? completed + " uploaded. Save those sections when ready. " : "";
-      throw Error(saved + err.message);
-    } finally {
-      // Selecting the same file after a failed copy must fire change again.
-      input.value = "";
     }
+    renderBatch();
+    // Keep tall batches from pushing the review controls off screen.
+    tasks = tasks.filter(item=>item.error);
+    renderBatch();
+    const failed = batch.filter(t=>t.error);
+    if (failed.length===1 && batch.length===1) return failed[0].error;
+    if (canceled) return "Upload canceled. Retry individual files below.";
+    return (batch.length-failed.length)+" in private review. "+
+      (failed.length ? failed.length+" need attention." : "Approve and save when ready.");
+  }
+  get("upload").onchange = e => run(async () => {
+    const batch = Array.from(e.target.files,file=>({name:file.name,file,state:"Waiting"}));
+    e.target.value="";
+    tasks=tasks.filter(item=>item.error);
+    if (tasks.length+batch.length>100) throw Error("Choose up to 100 videos or clear earlier failures.");
+    tasks.push(...batch);
+    releasePreview();
+    return transferFiles(batch);
   });
   get("save").onclick = () => run(async () => {
     const data = rotation();
@@ -227,6 +367,8 @@ window.initReelEditor = () => {
       body:JSON.stringify({...data,version})});
     version = saved.version;
     baseline = JSON.stringify(data);
-    return enabled.checked ? "Saved. Videos will play between songs." : "Saved. Video sharing is off.";
+    tasks = tasks.filter(item=>item.error);
+    renderBatch();
+    return get("saved").textContent = enabled.checked ? "Saved. Videos will play between songs." : "Saved. Video sharing is off.";
   });
 };

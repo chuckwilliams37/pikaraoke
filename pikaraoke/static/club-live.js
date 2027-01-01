@@ -151,6 +151,10 @@ window.ClubLive = (() => {
         !r.local ? "Open the local Club player and keep it visible." : r.screens > 1 ?
           r.screens + " visible players. Close extras to avoid echoes." : "One local Club player connected.",
         r.local !== 1 || r.screens > 1);
+      if (r.search) row("magnifying-glass", "Library search · " + r.search,
+        r.uploading ? r.uploading + " of 3 phone transfers active." :
+          r.search === "Blood ready" ? "Starts on the first song search." :
+          "Search stays available even when the native helper is offline.");
       row("music-notes", r.songs.toLocaleString() + " songs indexed · " + r.queue + " queued",
         !r.songs ? "Check the song drive and library." : r.alerts ? r.alerts + " host alert(s). Review Settings." :
         "Try a familiar local song before the party.", !r.songs || !!r.alerts);

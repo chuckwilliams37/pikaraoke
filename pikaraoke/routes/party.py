@@ -234,6 +234,8 @@ def _readiness(state):
         "phones": len(state["phones"]),
         "singers": len(state["people"]),
         "songs": len(k.song_manager.songs),
+        "search": str(k.song_manager.search_backend),
+        "uploading": len(store.get("reel_upload", {})),
         "alerts": len(k.alerts.active()),
         "queue": len(k.queue_manager.queue),
         "autoplay": k.autoplay is True,
@@ -674,7 +676,7 @@ def interact():
         if not isinstance(query, str) or not 2 <= len(query.strip()) <= 100:
             return _error("Type at least two letters of a song title.")
         manager = get_karaoke_instance().song_manager
-        matches = manager.search(query)[:15]
+        matches = manager.search(query, limit=15)
         people[me]["matches"] = {uuid4().hex: path for path in matches}
         return jsonify(
             matches={

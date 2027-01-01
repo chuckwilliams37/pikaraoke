@@ -132,6 +132,7 @@ def test_host_import(tmp_path, monkeypatch, google):
     status = host.get(url).json
     edit = host.get("/api/reels/edit").json
     assert not status["running"] and status["name"] in edit["files"].values()
-    assert not edit["enabled"] and edit["clips"][0]["turn"] == 30
+    assert not edit["enabled"] and edit["clips"] == []
+    assert status["key"] in edit["files"]
     assert ID not in str(edit)
-    assert host.post(url, json=data, headers=HEADERS).status_code == 409
+    assert host.post(url, json={**data, "version": "stale"}, headers=HEADERS).status_code == 409

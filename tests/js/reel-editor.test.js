@@ -20,7 +20,7 @@ it("rejects oversized videos locally and releases the same file for retry after 
     abort(){this.onabort();this.onloadend();}
   });
   document.body.innerHTML='<details id="reel-editor">'+
-    ["status","access","folder","controls","transfer","progress","cancel","import","add","enabled","gap","list","save","upload"]
+    ["status","access","folder","controls","transfer","progress","cancel","import","add","enabled","gap","list","save","upload","batch","review","count","aside","aside-count","shelved","refresh","drive","drive-form","saved","draft","jump","rotation"]
       .map(key=>'<div data-reel="'+key+'"></div>').join("")+"</details>";
   const get=name=>document.querySelector('[data-reel="'+name+'"]');
   window.initReelEditor();
@@ -56,7 +56,55 @@ it("rejects oversized videos locally and releases the same file for retry after 
   responses[2].onload();
   responses[2].onloadend();
   await last;
+  expect(get("list").children).toHaveLength(0);
+  const approve = [...get("review").querySelectorAll("button")].find(b=>b.textContent==="Approve");
+  approve.click();
   expect(get("list").querySelector("select").value).toBe("movie");
   expect(get("list").children).toHaveLength(1);
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+it("keeps the next file moving and retries just the failure without publishing",async()=>{
+  vi.stubGlobal("pikaraokeConfig",{basePath:""});
+  const fetch = vi.fn(async()=>({ok:true,json:async()=>({
+    enabled:true,version:"one",gap:10,files:{},clips:[],folder:"Movies"
+  })}));
+  vi.stubGlobal("fetch",fetch);
+  const files=[];
+  vi.stubGlobal("XMLHttpRequest",class {
+    upload={};
+    open(){}
+    setRequestHeader(){}
+    send(file) {
+      files.push(file.name);
+      queueMicrotask(()=>{
+        if (files.length===2) this.onerror();
+        else {
+          this.status=200;
+          this.response={key:file.name,name:file.name};
+          this.onload();
+        }
+        this.onloadend();
+      });
+    }
+  });
+  document.body.innerHTML='<details id="reel-editor">'+
+    ["status","access","folder","controls","transfer","progress","cancel","import","add","enabled","gap","list","save","upload","batch","review","count","aside","aside-count","shelved","refresh","drive","drive-form","saved","draft","jump","rotation"]
+      .map(key=>'<div data-reel="'+key+'"></div>').join("")+"</details>";
+  const get=name=>document.querySelector('[data-reel="'+name+'"]');
+  window.initReelEditor();
+  const panel=document.querySelector("#reel-editor");
+  panel.open=true;
+  panel.ontoggle();
+  await vi.waitFor(()=>expect(get("controls").disabled).toBe(false));
+  const input=get("upload");
+  input.files=["first.mp4","second.mp4","third.mp4"].map(name=>({name,size:1000}));
+  await input.onchange({target:input});
+  expect(get("count").textContent).toBe("2");
+  expect(get("batch").textContent).toContain("second.mp4");
+  get("batch").querySelector("button").click();
+  await vi.waitFor(()=>expect(get("count").textContent).toBe("3"));
+  expect(files).toEqual(["first.mp4","second.mp4","third.mp4","second.mp4"]);
+  expect(get("list").children.length).toBe(0);
   expect(fetch).toHaveBeenCalledTimes(1);
 });

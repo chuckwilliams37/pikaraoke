@@ -1,41 +1,40 @@
-# Should Karaoke Club move to Blood?
+# Local search and party load testing
 
-**Recommendation** — Keep the existing Mac app and browser interfaces. Evaluate Blood on a single measurable library operation first. The release requires no Blood compiler, extra service or data migration.
+[Mac setup and fallback](../mac/README.md#local-library-search) · [Earlier isolated benchmark](https://github.com/chuckwilliams37/pikaraoke/blob/experiment/blood-karaoke/experiments/blood/RESULTS.md) · [ThreeBlood scene](../graphics/threeblood/README.md)
 
-Blood can compile native executables and WebAssembly. Its [README](https://github.com/anomalyco/blood#readme) describes early pre-alpha development and breaking changes before 1.0. The [target matrix](https://github.com/anomalyco/blood/blob/dev/docs/targets.md) lists Apple Silicon on macOS 15+ as tested. Intel Mac support is cross-compilation only. Confirm the host Mac model and OS before a native trial.
+## What runs
 
-## 1. Establish the baseline
+The [song list](../pikaraoke/lib/song_list.py) maintains ordered edits for the last 128 revisions, including small disk rescans. [SongManager](../pikaraoke/lib/song_manager.py) keeps a full Python index for search and browsing. It normalizes only changed rows for small edits. A full replacement, large rescan or missed history triggers a fresh snapshot. Sorting and normalization for large snapshots run outside the gevent HTTP loop.
 
-The [library search](../pikaraoke/lib/song_manager.py) sorts and normalizes names, caches the index and rebuilds it when the song list changes. Run the same measurements against a growing, generated library from the checkout.
+When enabled, the [Blood subprocess](../pikaraoke/blood/index.blood) mirrors ordered keys over local pipes, prefilters character masks and checks every term. It returns positions for a specific generation. The party finder stops at 15 matches. Python checks the version, framing, bounds and ordering before using a result. If the list changed during a query, the app searches the refreshed Python snapshot. IPC errors, stale replies, failed launches and timeouts disable the worker until restart. Normal query replies have a 150 ms budget. Initial setup and edits have separate budgets. Both implementations keep the existing matching and folder rules. Equal folded filenames have a path tie-breaker. Online search, disk scanning, storage and playback remain with the existing app.
+
+## Repeat the load test
+
+Use a development checkout with FFmpeg, libx264, uv, Python 3.12 and the [pinned compiler](https://github.com/anomalyco/blood/releases/tag/v0.0.30). No karaoke installation, profile or personal media is needed.
 
 ```sh
-uv run python -m scripts.bench_library
+uv sync --frozen --extra dev --python 3.12
+out="$(mktemp -d)"
+(cd pikaraoke/blood && blood test && blood build --release -o "$out/club-search")
+CLUB_TEST_WORKER="$out/club-search" .venv/bin/python -m pytest -q tests
+export PYTHONPATH=.
+.venv/bin/python scripts/bench_party_load.py
+PIKARAOKE_BLOOD_SEARCH="$out/club-search" .venv/bin/python scripts/bench_party_load.py
 ```
 
-One Linux x86-64 run under Python 3.12 gave these times. All filenames were generated in memory. Each row times the first search, the 95th percentile of 120 subsequent queries and the next query after inserting one song. The smallest run also pays one-time initialization costs.
+Set `CLUB_TEST_COLD=1` to make the first search build the index during uploads. The fixture deliberately interrupts an HTTP request, so one interruption warning is expected.
 
-| Songs | First search | Warm p95 | First search after add |
-| ---: | ---: | ---: | ---: |
-| 2,500 | 189 ms | 0.46 ms | 21 ms |
-| 10,000 | 217 ms | 1.72 ms | 190 ms |
-| 50,000 | 948 ms | 9.43 ms | 941 ms |
+## Results on Linux
 
-This measures library work alone. It excludes scanning disks, HTTP, Wi-Fi and rendering. It gives no evidence that Blood would have prevented the earlier upload interruption. Repeat on the target Mac and record the median of five runs. Profile the first search after a change separately from steady-state queries.
+[The test](../scripts/bench_party_load.py) runs a separate loopback gevent server with real Flask routes, sessions, file writes and a Socket.IO receiver. It uses a simulated playback controller, 50,000 generated song paths and silent synthetic H.264 video. Twelve guest sessions sent 240 controls and 80 searches per run. Three signed-in hosts each queued two 15,529,892-byte uploads. The test verified the three-way overlap, a fourth transfer receiving a busy response, a disconnected transfer and successful retry, file hashes, guest restrictions, stale playback protection, lock and unlock, private preview and the expected counts of TV events.
 
-## 2. Compare two reversible prototypes
+| Index at start | Search engine | Control median | Control p95 | Slowest | TV events |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Warm | Blood | 5.4 ms | 43.4 ms | 46.1 ms | 240/240 |
+| Warm | Python | 7.2 ms | 41.5 ms | 53.2 ms | 240/240 |
+| Cold | Blood | 6.5 ms | 43.5 ms | 106.8 ms | 240/240 |
+| Cold | Python | 5.2 ms | 43.4 ms | 50.4 ms | 240/240 |
 
-1. Try updating just changed rows in Python. Keep the existing ordering and the version check that handles a song arriving during a rebuild.
-2. In an isolated development branch, pin a Blood release. Build one long-lived local search worker for the same test cases. Exchange generated IDs and filename stems over standard input and output. No network listener, host sessions, database credentials, photos or recordings are needed.
-3. Define requests for a full snapshot, add, rename, remove and query. Include the library version with each request and result. Return ordered IDs. The Python app remains the owner of paths and playback. Discard stale or unknown IDs and fall back on timeout, malformed output or worker exit.
-4. Compare exact ordered matches with the current implementation for Spanish accents, punctuation, case, numeric names, Chinese initials, duplicate titles, folders and rapid edits. Include process startup, memory, serialization and recovery costs. Measure the time from typing on a phone to seeing results.
+Each row is one rehearsal. Every measured command overlapped all three transfers. The timings cover the HTTP acknowledgment. The TV event counts are a separate check. In an earlier cold trial, bulk index work blocked a control for 993 ms. After moving this work off the request loop, the first retest peaked at 121 ms. The data do not isolate the cause of any previous outage.
 
-## 3. Decide using the party experience
-
-Proposed acceptance criteria for an optional Mac pilot:
-
-- All reference results match. The worker can be stopped mid-search while playback and queue edits continue.
-- At 50,000 songs, the median first search after an addition takes under 200 ms and is at least twice as fast as the simpler Python prototype. Warm p95 stays within 10% of the best alternative.
-- With a playing TV and 12 connected phones, test concurrent searches, a video upload, cancel and retry, Wi-Fi interruption, guest lock and reconnect. Target p95 under 200 ms for phone control acknowledgments on the same LAN. Require zero duplicated commands, lost turns or unauthorized actions.
-- Installation and rollback work with an existing Mac library, favorites and history. Keep the Python path as the default until the target hardware passes and use it automatically on unsupported machines.
-
-If the Python change meets the party goals, stop there. If Blood provides a meaningful advantage, ship only the measured component behind an opt-in switch. A broader port would require separate results for SQLite migration, FFmpeg and yt-dlp management, HTTP range delivery, Socket.IO compatibility, permissions, emcee integration and recovery after interrupted updates. Continue using the browser UI and 3D scenes throughout.
+The 390- and 320-pixel phone layouts were exercised in Chromium, including a three-file batch, private preview, setting aside and restoring a clip, approval and saving exactly one clip. On the actual Mac, repeat with the TV visible, a real song playing, larger files, independent phones, Wi-Fi disconnect and reconnect. Network congestion, disk exhaustion, real-time media playback, Apple hardware and the full 2 GiB limit are outside these measurements.

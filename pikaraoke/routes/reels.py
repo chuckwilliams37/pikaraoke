@@ -8,6 +8,7 @@ import shutil
 import subprocess
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from threading import Lock
 from uuid import uuid4
 
 import gevent
@@ -32,6 +33,13 @@ def folder():
 
 def config():
     return Path(get_data_directory()) / "reels.json"
+
+
+def _shelved():
+    try:
+        return set(json.loads(config().with_name("reels-review.json").read_text("utf8")))
+    except FileNotFoundError:
+        return set()
 
 
 def playlist():
@@ -61,6 +69,17 @@ def catalog():
                 continue
             result[file_key(path)] = path
     return result
+
+
+ORBIT_KEY = "club-orbit-v1"
+ORBIT_FILE = Path(__file__).resolve().parents[1] / "blood" / "club-orbit.mp4"
+
+
+def _available():
+    files = catalog()
+    if ORBIT_FILE.is_file():
+        files[ORBIT_KEY] = ORBIT_FILE
+    return files
 
 
 def host():
@@ -97,7 +116,7 @@ def media(key):
         or not any(c["file"] == key for c in data["clips"])
     ):
         abort(404)
-    path = catalog().get(key)
+    path = _available().get(key)
     if not path:
         abort(404)
     return send_file(
@@ -118,8 +137,47 @@ def edit():
         connected=drive_video.credentials().is_file(),
         job=current_app.extensions.get("drive_video"),
         files={k: p.name for k, p in catalog().items()},
+        sample={ORBIT_KEY: "Club Orbit · ThreeBlood · 8s"} if ORBIT_FILE.is_file() else {},
+        shelved=sorted(_shelved()),
         folder=str(folder()),
     )
+
+
+@reels_bp.route("/preview/<key>")
+def preview(key):
+    """Private, seekable host preview, including files not yet in the rotation."""
+    host()
+    path = _available().get(key)
+    if path is None:
+        abort(404)
+    return send_file(path, mimetype=TYPES[path.suffix.lower()], conditional=True)
+
+
+@reels_bp.route("/review", methods=["POST"])
+def review():
+    """Put an unused file aside or restore it. Never delete family media."""
+    host()
+    request.max_content_length = 1024
+    body = request.get_json()
+    if not isinstance(body, dict) or type(body.get("shelved")) is not bool:
+        abort(400)
+    key = body.get("file")
+    with current_app.extensions.setdefault("reel_edit_lock", Lock()):
+        files = _available()
+        if not isinstance(key, str) or key not in files:
+            abort(404)
+        if any(c["file"] == key for c in playlist()["clips"]):
+            return jsonify(error="This video is in the saved rotation. Remove its sections first."), 409
+        shelved = _shelved().intersection(files)
+        if body["shelved"]:
+            shelved.add(key)
+        else:
+            shelved.discard(key)
+        target = config().with_name("reels-review.json")
+        with NamedTemporaryFile(mode="w", dir=target.parent, delete=False) as temp:
+            json.dump(sorted(shelved), temp)
+        os.replace(temp.name, target)
+        return jsonify(shelved=sorted(shelved))
 
 
 def seconds(value):
@@ -142,13 +200,21 @@ def save():
         or (data["enabled"] and not clips)
     ):
         abort(400)
+    with current_app.extensions.setdefault("reel_edit_lock", Lock()):
+        return _save_rotation(data, clips)
+
+
+def _save_rotation(data, clips):
+    shelved = _shelved()
     clean = {"enabled": data["enabled"], "gap": seconds(data.get("gap")), "clips": []}
-    files = catalog()
+    files = _available()
     known = {c["file"] for c in playlist()["clips"]}
     for clip in clips:
         if not isinstance(clip, dict):
             abort(400)
         key = clip.get("file")
+        if isinstance(key, str) and key in shelved:
+            return jsonify(error="A host set this video aside. Restore it before saving."), 409
         if (
             not isinstance(key, str)
             or (key not in files and key not in known)
@@ -193,7 +259,9 @@ def write_playlist(clean):
 
 
 # Keep the player and remote responsive while a host copies a large movie.
-# The app serves one room in one process. Share the slot with Drive imports.
+# Each host phone sends one at a time. Reserve the outstanding bytes across
+# phones, and leave Drive imports exclusive because their size can be unknown.
+MAX_TRANSFERS = 3
 UPLOAD_MAX = 2 * 1024**3
 NO_SPACE = "Free up space on the Mac. Leave at least 512 MiB free after uploading."
 TOO_LARGE = "Over 2 GiB. Copy the file into Karaoke Club Videos on the Mac instead."
@@ -205,7 +273,7 @@ def _read_chunk(stream, size):
         return stream.read(size)
 
 
-def _receive_upload(filename):
+def _receive_upload(filename, slots, ticket):
     name = secure_filename(filename.stem) or "Video"
     ext = filename.suffix.lower()
     total = request.content_length
@@ -215,9 +283,13 @@ def _receive_upload(filename):
         return jsonify(error=TOO_LARGE), 413
     directory = folder()
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    free = shutil.disk_usage(directory).free - drive_video.RESERVE
-    if free < (total or 12):
-        return jsonify(error=NO_SPACE), 507
+    # Reserve the whole length before reading. Unknown lengths use the full cap.
+    with current_app.extensions["reel_slots_lock"]:
+        free = shutil.disk_usage(directory).free - drive_video.RESERVE - sum(slots.values())
+        required = UPLOAD_MAX if total is None else max(total, 12)
+        if free < required:
+            return jsonify(error=NO_SPACE), 507
+        slots[ticket] = required
     stream = request.stream
     header = _read_chunk(stream, 12)
     valid = (
@@ -242,6 +314,9 @@ def _receive_upload(filename):
                 if received > free:
                     return jsonify(error=NO_SPACE), 507
                 disk_io(temp.write, (chunk,))
+                # Keep the buffered header reserved until close.
+                with current_app.extensions["reel_slots_lock"]:
+                    slots[ticket] -= len(chunk)
             if received == len(header) or (total is not None and received != total):
                 return jsonify(error="Incomplete video. Choose the file again."), 400
             disk_io(temp.close)
@@ -255,11 +330,17 @@ def _receive_upload(filename):
 def upload():
     host()
     store = current_app.extensions
-    if store.get("reel_upload") or store.get("drive_video", {}).get("running"):
-        return jsonify(error="A video transfer is already running. Wait for it to finish."), 409
-    store["reel_upload"] = True
+    ticket = object()
+    lock = store.setdefault("reel_slots_lock", Lock())
+    with lock:
+        if store.get("drive_video", {}).get("running"):
+            return jsonify(error="Wait for the Drive download to finish."), 409
+        slots = store.setdefault("reel_upload", {})
+        if not isinstance(slots, dict) or len(slots) >= MAX_TRANSFERS:
+            return jsonify(error="Three phones are uploading. Retry when one finishes."), 409
+        slots[ticket] = 0
     try:
-        return _receive_upload(Path(request.args.get("name", "")))
+        return _receive_upload(Path(request.args.get("name", "")), slots, ticket)
     except RequestEntityTooLarge:
         return jsonify(error=TOO_LARGE), 413
     except (TimeoutError, ClientDisconnected):
@@ -270,31 +351,19 @@ def upload():
         current_app.logger.warning("Video upload interrupted (errno %s)", exc.errno)
         return jsonify(error="Upload failed. Check Wi-Fi and write access to the Mac video folder."), 500
     finally:
-        store.pop("reel_upload", None)
+        with lock:
+            del slots[ticket]
+            if not slots:
+                store.pop("reel_upload", None)
 
 
 def _import_video(app, link, job):
     with app.app_context():
         try:
             path = drive_video.download(link, folder(), job)
-            key = next(k for k, p in catalog().items() if p == path)
-            data = playlist()
-            if not get_admin_auth().is_password_set() or len(data["clips"]) >= 100:
-                raise drive_video.DriveError(
-                    "File saved. Sign in and check the rotation before adding it."
-                )
-            data["clips"].append(
-                {
-                    "file": key,
-                    "start": 0,
-                    "end": 0,
-                    "turn": 30,
-                    "full": False,
-                    "sky": True,
-                }
-            )
-            write_playlist(data)
-            job.update(name=path.name, enabled=data["enabled"])
+            # An import finishes in the background. Publishing requires a separate
+            # signed-in host action, even if the rotation is already enabled.
+            job.update(name=path.name, key=file_key(path))
         except drive_video.DriveError as exc:
             job["error"] = str(exc)
         except (
@@ -325,15 +394,13 @@ def import_video():
     except drive_video.DriveError as exc:
         return jsonify(error=str(exc)), 400
     app = current_app._get_current_object()
-    if app.extensions.get("reel_upload") or app.extensions.get("drive_video", {}).get("running"):
-        return jsonify(error="A video transfer is already running. Wait for it to finish."), 409
-    data = playlist()
-    if len(data["clips"]) >= 100:
-        return jsonify(error="Remove a section first. The limit is 100."), 409
-    if body.get("version") != version(data):
-        return jsonify(error="The rotation changed. Refresh Home and try again."), 409
-    job = {"running": True, "received": 0, "total": 0}
-    app.extensions["drive_video"] = job
+    with app.extensions.setdefault("reel_slots_lock", Lock()):
+        if app.extensions.get("reel_upload") or app.extensions.get("drive_video", {}).get("running"):
+            return jsonify(error="A video transfer is already running. Wait for it to finish."), 409
+        if body.get("version") != version(playlist()):
+            return jsonify(error="The rotation changed. Refresh Home and try again."), 409
+        job = {"running": True, "received": 0, "total": 0}
+        app.extensions["drive_video"] = job
     gevent.spawn(_import_video, app, link, job)
     return jsonify(job), 202
 

@@ -109,3 +109,48 @@ def test_reel_upload_failures_are_retryable_and_leave_no_partial_file(tmp_path, 
     assert (folder / result["name"]).read_bytes() == data
     assert reels.catalog() == {result["key"]: folder / result["name"]}
     assert not reels.playlist()["enabled"]
+
+
+def test_review_is_private_and_setting_aside_is_reversible(tmp_path, monkeypatch):
+    monkeypatch.setenv("PIKARAOKE_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PIKARAOKE_VIDEOS", str(tmp_path / "clips"))
+    app = Flask(__name__)
+    app.secret_key = "test"
+    app.config["ADMIN_AUTH"] = StubAdminAuth(False)
+    app.register_blueprint(reels_bp)
+    install_auth_gate(app)
+    guest, host = app.test_client(), app.test_client()
+    with host.session_transaction() as state:
+        state["admin"] = app.config["ADMIN_AUTH"].session_token
+    api = "/api/reels/"
+    headers = {"X-Club-Reels": "1"}
+    edit = host.get(api + "edit").json
+    key = next(iter(edit["sample"]))
+    preview = api + "preview/" + key
+    assert guest.get(preview).status_code == 403
+    assert guest.get(api + "media/" + key).status_code == 404
+    with host.get(preview, headers={"Range": "bytes=4-7"}) as frame:
+        assert frame.status_code == 206 and frame.data == b"ftyp"
+        assert frame.cache_control.no_store
+    body = {"file": key, "shelved": True}
+    assert guest.post(api + "review", json=body, headers=headers).status_code == 403
+    assert host.post(api + "review", json=body).status_code == 403
+    assert host.post(api + "review", json=body, headers=headers).json["shelved"] == [
+        key
+    ]
+    rotation = {
+        "enabled": True,
+        "gap": 10,
+        "clips": [{"file": key, "start": 0, "turn": 8, "full": False, "end": 0}],
+    }
+    assert host.post(api + "save", json=rotation, headers=headers).status_code == 409
+    assert (
+        host.post(
+            api + "review", json={**body, "shelved": False}, headers=headers
+        ).json["shelved"]
+        == []
+    )
+    assert host.post(api + "save", json=rotation, headers=headers).status_code == 200
+    assert host.post(api + "review", json=body, headers=headers).status_code == 409
+    with guest.get(api + "media/" + key, headers={"Range": "bytes=4-7"}) as frame:
+        assert frame.status_code == 206 and frame.data == b"ftyp"

@@ -211,6 +211,9 @@ class MockSongManager:
         self.songs = MockSongList(songs)
         self.download_path = "/fake/path"
 
+    def close(self):
+        pass
+
     filename_from_path = SongManager.filename_from_path
 
     def display_name_from_path(self, file_path, remove_youtube_id=True):

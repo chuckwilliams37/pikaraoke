@@ -116,7 +116,7 @@ window.initPartyGuide = () => {
     }
     if(!party.host) return;
     if(party.ready) {
-      item("list-checks","Party readiness","Check TV, Wi-Fi, singers, sound, song library, QR code, queue, Lucky Points and sleep settings.",
+      item("list-checks","Party readiness","Check TV, Wi-Fi, singers, sound, library search engine, active phone uploads, QR code, queue, Lucky Points and sleep settings.",
         "party-ready",labels("#party-ready .ready-actions > :not([data-go=aux-check])"));
       item("coffee","Party Break","Finish this song, hold the queue for games and resume with the same Autoplay setting.",
         "hold-next-song",labels("#party-ready [data-break]"));
@@ -137,8 +137,8 @@ window.initPartyGuide = () => {
       if(draft) item("sparkle","Review your script","Edit lobby jokes and song suggestions. After a performance or vote, add approved selfies, prize lines and an optional recap.",
         "emcee-draft",labels("#emcee-draft button"));
     }
-    item("film-strip","Intermission videos","Upload MP4, M4V or WebM up to 2 GiB each. Keep Home open for progress or Cancel upload. You can also paste a Google Drive link, reorder sections and set start, stop, time per turn and scene gaps.",
-      "reel-editor",["Background","Sky theater","Full screen","Play videos between songs","Save rotation"]);
+    item("film-strip","Intermission videos","Add videos or paste a Drive link. Each phone sends one video at a time, up to 2 GiB each. Keep Home open for progress, Cancel upload or Retry. Preview privately, approve or set aside, then save the rotation. Refresh for other phones’ uploads. Try the included Club Orbit scene.",
+      "reel-editor",["Preview","Approve","Set aside","Restore","Start and stop","Time per turn","Scene gaps","Sky theater","Full screen","Play videos between songs","Save rotation"]);
   }
 
   let np, party, gallery, signature, geek, watch=false, draft=false, offline=false;
