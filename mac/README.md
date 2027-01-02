@@ -62,9 +62,9 @@ For extra startup options create a plain text file at `~/Library/Application Sup
 
 ## Update or go back
 
-**From Alpha 1.1**, stop the server with Control-C. Double-click **Update Karaoke Club.command** on your Desktop. Wait for setup to finish, then open **Start Karaoke Club.command**. Refresh the TV and phone pages. Your existing updater downloads Alpha 1.2 from `main` and keeps using that branch. Your song folder stays in place.
+**From Alpha 1.1 or the Alpha 1.2 prerelease**, stop the server with Control-C. Double-click **Update Karaoke Club.command** on your Desktop. Wait for setup to finish, then open **Start Karaoke Club.command**. Refresh the TV and phone pages. The first update from an Alpha 1.2 kit installs the same `main` updater that Alpha 1.1 uses. Your song folder stays in place. The next time you update, use the same desktop shortcut.
 
-The separate macOS Alpha 1.2 prerelease ZIP follows `alpha-1.2`. To switch that installation to `main` or replace a missing shortcut, stop the server, extract the [main ZIP](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/main.zip) and run `bash "$HOME/Downloads/pikaraoke-main/Install Mac.command"`.
+To replace a missing shortcut, stop the server, extract the [main ZIP](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/main.zip) and run `bash "$HOME/Downloads/pikaraoke-main/Install Mac.command"`.
 
 Quit the server first. **Roll Back Karaoke Club.command** switches between the two most recent Club installations and their respective saved profiles. Each update retains the earlier release on disk. Open **Start Karaoke Club.command** after switching.
 

@@ -1,5 +1,6 @@
 """Exercise the distributed entry points under a disposable home, never a live library."""
 
+import argparse
 import hashlib
 import json
 import os
@@ -20,27 +21,32 @@ MAC = sys.platform == "darwin"
 REPO = Path(__file__).resolve().parents[1]
 
 
-def alpha11(folder, platform):
-    """Verify the published Alpha 1.1 ZIP before running its unmodified installer."""
+def published(folder, platform, version):
+    """Check the original release ZIP before executing its unmodified installer."""
     expected = {
-        "macOS": "ab830e25c242d9b84df78c23ea2439c52d1ef3f182e290d0d5a682081f3283cb",
-        "Linux": "1a6d40ff2d62392814c2d13b20f24d8657da4e3510da7d4221cae8158d83dc29",
-        "Windows": "2656439d40c7e4e48a3de1152ca3bdc9fe8576567851d4d32e79d44b8fd8a68f",
+        "1.1": {
+            "macOS": "ab830e25c242d9b84df78c23ea2439c52d1ef3f182e290d0d5a682081f3283cb",
+            "Linux": "1a6d40ff2d62392814c2d13b20f24d8657da4e3510da7d4221cae8158d83dc29",
+            "Windows": "2656439d40c7e4e48a3de1152ca3bdc9fe8576567851d4d32e79d44b8fd8a68f",
+        },
+        "1.2": {
+            "macOS": "83c1fd21d5d66ec489f29d2400ff25d4eba69b94bf6d72549665d462f01e6711",
+            "Linux": "4ce7482109466ce028d2c4f36d03acb9accdf207af746b105f823d6af1828990",
+            "Windows": "7aa805dfc96287847db56987b97280b54273c327e0750c0e670b7a62d502adaf",
+        },
     }
-    package = folder / f"Karaoke-Club-1.1-{platform}.zip"
-    url = (
-        "https://github.com/chuckwilliams37/pikaraoke/releases/download/club-alpha-1.1/"
-    )
+    package = folder / f"Karaoke-Club-{version}-{platform}.zip"
+    url = f"https://github.com/chuckwilliams37/pikaraoke/releases/download/club-alpha-{version}/"
     with urllib.request.urlopen(url + package.name, timeout=180) as response:
         package.write_bytes(response.read())
-    if hashlib.sha256(package.read_bytes()).hexdigest() != expected[platform]:
-        raise SystemExit("Unexpected Alpha 1.1 installer checksum.")
+    if hashlib.sha256(package.read_bytes()).hexdigest() != expected[version][platform]:
+        raise SystemExit(f"Unexpected Alpha {version} installer checksum.")
     with zipfile.ZipFile(package) as archive:
         archive.extractall(folder)
     return folder / package.stem
 
 
-def exercise(home, previous=None):
+def exercise(home, previous=None, version=None):
     source = previous or REPO
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -109,18 +115,39 @@ def exercise(home, previous=None):
         db.execute("INSERT INTO singers(name) VALUES(?)", ("Sofía",))
         db.commit()
     del env["PIKARAOKE_SONGS"]
+
+    def check_channel(channel):
+        if MAC:
+            script = (base / "Update.command").read_text("utf-8")
+            assert f"refs/heads/{channel} " in script
+        else:
+            script = (current() / "app/install/club.py").read_text("utf-8")
+            assert f'CHANNEL = "{channel}"' in script
+
+    rollback_to = first
     if previous:
-        # Invoke the same shortcut that a user of 1.1 already has, with no
-        # new installer or local source path available to that shortcut.
-        assert not (first / "app/pikaraoke/lib/graphics_profile.py").exists()
-        subprocess.run(
-            launcher("Update Karaoke Club"),
-            cwd=home,
-            env=env,
-            input=b"",
-            check=True,
-            timeout=400,
-        )
+        # Exercise the installed shortcut against the public update channel.
+        # The prerelease starts on alpha-1.2, then the same shortcut uses main.
+        if version == "1.2":
+            check_channel("alpha-1.2")
+        else:
+            assert not (first / "app/pikaraoke/lib/graphics_profile.py").exists()
+        for channel in ("alpha-1.2", "main") if version == "1.2" else ("main",):
+            rollback_to = current()
+            subprocess.run(
+                launcher("Update Karaoke Club"),
+                cwd=home,
+                env=env,
+                input=b"",
+                check=True,
+                timeout=400,
+            )
+            assert current() != rollback_to
+            check_channel("main")
+            assert (current() / "app/pikaraoke/lib/graphics_profile.py").exists()
+            print(
+                f"PASS Alpha {version} shortcut fetched {channel} and now targets main"
+            )
     elif MAC:
         # Model the installed updater still being read by Bash during replacement.
         updater = base / "Update.command"
@@ -137,15 +164,6 @@ def exercise(home, previous=None):
         subprocess.run(setup, env=env, input=b"", check=True, timeout=200)
     second = current()
     assert first != second
-    if previous:
-        if MAC:
-            assert "refs/heads/main" in (base / "Update.command").read_text()
-        else:
-            assert 'CHANNEL = "main"' in (second / "app/install/club.py").read_text(
-                "utf-8"
-            )
-        assert (second / "app/pikaraoke/lib/graphics_profile.py").exists()
-        print("PASS Alpha 1.1 shortcut upgraded via main and kept the main updater")
     assert graphics.read_bytes() == (second / "data/graphics.json").read_bytes()
     assert settings.read_bytes() == (second / "data/reels.json").read_bytes()
     assert (second / "data/club-songs.txt").read_text(encoding="utf-8").strip() == str(
@@ -223,23 +241,34 @@ def exercise(home, previous=None):
                     os.killpg(runner.pid, signal.SIGTERM)
                 runner.wait(timeout=15)
     subprocess.run(launcher("Roll Back Karaoke Club"), env=env, check=True, timeout=30)
-    assert current() == first and original.read_bytes() == b"unchanged"
+    assert current() == rollback_to and original.read_bytes() == b"unchanged"
     print(
         "PASS setup, upgrade, Unicode song path, profile, Auto picks, server, uploads interface, TV, rollback"
     )
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--packaged", action="store_true")
+    for version in ("1.1", "1.2"):
+        source.add_argument(
+            f"--from-alpha-{version}",
+            action="store_const",
+            const=version,
+            dest="version",
+        )
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as folder:
         platform = "macOS" if MAC else "Windows" if WINDOWS else "Linux"
         previous = None
-        if "--from-alpha-1.1" in sys.argv:
-            previous = alpha11(Path(folder), platform)
-        elif "--packaged" in sys.argv:
+        if args.version:
+            previous = published(Path(folder), platform, args.version)
+        elif args.packaged:
             from package_club import build
 
             package = build(Path(folder), platform)
             with zipfile.ZipFile(package) as archive:
                 archive.extractall(folder)
             REPO = Path(folder) / package.stem
-        exercise(Path(folder) / "Club Test", previous)
+        exercise(Path(folder) / "Club Test", previous, args.version)

@@ -13,7 +13,7 @@ Put karaoke on the TV and pass the mic around. Guests scan a QR code, pick songs
 
 ## Get Alpha 1.2
 
-**Already running Alpha 1.1?** Back up your library, connect any external song drive and stop the server with Ctrl+C. Open your existing **Update Karaoke Club** shortcut, wait for it to finish, then open **Start Karaoke Club**. The shortcut gets Alpha 1.2 from `main`, copies your profile and reuses your song folder. You can skip the installer downloads. [Update and rollback guide](docs/README.md#updates-and-rollback)
+**Already running Alpha 1.1 or the Alpha 1.2 prerelease?** Back up your library, connect any external song drive and stop the server with Ctrl+C. Open your existing **Update Karaoke Club** shortcut, wait for it to finish, then open **Start Karaoke Club**. The update copies your profile, reuses your song folder and sets future updates to `main`. You can skip the installer downloads. [Update and rollback guide](docs/README.md#updates-and-rollback)
 
 ### First installation
 
@@ -25,7 +25,7 @@ Download **one ZIP on the computer connected to the TV**. Extract the entire fol
 | [**Windows**](https://github.com/chuckwilliams37/pikaraoke/releases/download/club-alpha-1.2/Karaoke-Club-1.2-Windows.zip) | Double-click **Install Windows.cmd** | [Windows](docs/README.md#windows) |
 | [**Linux**](https://github.com/chuckwilliams37/pikaraoke/releases/download/club-alpha-1.2/Karaoke-Club-1.2-Linux.zip) | In a terminal, run `bash "Install Linux.sh"` | [Linux and 64-bit Raspberry Pi OS](docs/README.md#linux-and-raspberry-pi) |
 
-The platform ZIPs above are the tagged Alpha 1.2 prerelease. Their launchers follow `alpha-1.2`. For the standard update channel, [download the main ZIP](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/main.zip) and run the same installer for your platform. [Release notes and checksums](https://github.com/chuckwilliams37/pikaraoke/releases/tag/club-alpha-1.2)
+These ZIPs install the original Alpha 1.2 prerelease. Use **Update Karaoke Club** once after setup to join the standard update channel. [Release notes and checksums](https://github.com/chuckwilliams37/pikaraoke/releases/tag/club-alpha-1.2)
 
 ## Host your first night
 

@@ -8,7 +8,7 @@ The TV now shares one socket connection across its controls and avoids duplicate
 
 ## Upgrade to Alpha 1.2
 
-**Alpha 1.1 users can use their existing shortcut.** Back up your songs, stop the Club with Ctrl+C, open **Update Karaoke Club**, then open **Start Karaoke Club** after the update finishes. Your updater follows `main`, copies your profile and reuses your library. The separate prerelease ZIPs stay on the `alpha-1.2` channel. [Update steps](README.md#updates-and-rollback)
+**Alpha 1.1 and Alpha 1.2 users can keep their existing shortcut.** Back up your songs, stop the Club with Ctrl+C, open **Update Karaoke Club**, then open **Start Karaoke Club** after the update finishes. Your updater copies your profile and reuses your library. The first update from the Alpha 1.2 prerelease switches the shortcut to `main` for all subsequent updates. [Update steps](README.md#updates-and-rollback)
 
 **Roll Back Karaoke Club** restores the previous program and profile. Both versions share media files.
 

@@ -2,7 +2,7 @@
 
 ## [Alpha 1.2 prerelease](https://github.com/chuckwilliams37/pikaraoke/releases/tag/club-alpha-1.2)
 
-Promoted Alpha 1.2 to `main`. Existing Alpha 1.1 users can stop the server, run **Update Karaoke Club** and reopen **Start Karaoke Club**. The tagged Alpha 1.2 installers continue to follow `alpha-1.2`. The installer checks now run from extracted platform ZIPs.
+Promoted Alpha 1.2 to `main`. Existing Alpha 1.1 users can stop the server, run **Update Karaoke Club** and reopen **Start Karaoke Club**. The original Alpha 1.2 prerelease shortcut switches to `main` on its first update. The installer checks now run from extracted platform ZIPs.
 
 Added **Benchmark all scenes** on the host remote. Auto chooses a renderer per scene using the TV’s own measurements. Results and Auto picks survive restarts and upgrades. Interrupted runs preserve the previous set.
 

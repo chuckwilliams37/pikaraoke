@@ -1,7 +1,7 @@
 name: Club alpha
 on:
   push:
-    branches: [main, alpha-1.2]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -38,6 +38,9 @@ jobs:
       - name: Upgrade with the published Alpha 1.1 shortcut
         if: github.repository == 'chuckwilliams37/pikaraoke' && github.ref == 'refs/heads/main'
         run: python scripts/verify_club_install.py --from-alpha-1.1
+      - name: Update twice with the published Alpha 1.2 prerelease shortcut
+        if: github.repository == 'chuckwilliams37/pikaraoke' && github.ref == 'refs/heads/main'
+        run: python scripts/verify_club_install.py --from-alpha-1.2
   regression:
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -59,3 +62,19 @@ jobs:
           CLUB_TEST_COLD: '1'
           CLUB_TEST_GUESTS: '1'
         run: uv run --frozen --python 3.12 --extra chatgpt python scripts/bench_party_load.py
+  # The original 1.2 installers fetch this branch once, then follow main.
+  # Keep that first download current even for a late first update.
+  prerelease-updater:
+    name: Fast-forward the Alpha 1.2 update branch
+    needs: [installers, regression]
+    if: github.repository == 'chuckwilliams37/pikaraoke' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Point the old download address at the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/alpha-1.2" \
+            -f sha="$GITHUB_SHA" -F force=false --silent

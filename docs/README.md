@@ -4,7 +4,7 @@
 
 Install once on the computer that drives the TV. Everyone else joins from a browser. The ZIP includes the full Club source, controls, games, scenes and setup scripts. Initial setup and updates need internet access. Bring your own songs.
 
-**Already on Alpha 1.1?** Use your existing **Update Karaoke Club** shortcut to get [Alpha 1.2 and TV benchmarks](graphics.md). [Jump to the upgrade steps](#updates-and-rollback).
+**Already installed Alpha 1.1 or Alpha 1.2?** Your existing **Update Karaoke Club** shortcut gets updates from the standard channel. [Jump to the upgrade steps](#updates-and-rollback).
 
 ## Before you start
 
@@ -96,15 +96,15 @@ For persistent launch options create `launch-args.txt` inside the Club installat
 
 ## Updates and rollback
 
-### Upgrade from Alpha 1.1
+### Upgrade from Alpha 1.1 or the Alpha 1.2 prerelease
 
 1. Back up your songs and settings. Connect the drive containing your library and use your usual account. Stop the server with Ctrl+C in its terminal.
 2. Open **Update Karaoke Club**. Look on the desktop on Mac and Windows, or in Applications on Linux. Leave the window open until the update completes.
 3. Open **Start Karaoke Club**. Reload the TV and phone pages. Sign in as host and look under **Remote → TV graphics → TV benchmark** for **Benchmark all scenes**.
 
-The Alpha 1.1 shortcut downloads `main`. It copies your profile, keeps songs in place and stays on `main` for future updates. If the shortcut is missing, [download the main ZIP](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/main.zip), extract it and run the installer for your platform inside `pikaraoke-main`.
+The Alpha 1.1 shortcut already uses `main`. The original Alpha 1.2 shortcut visits `alpha-1.2` once to install the updater that follows `main`. The version label may still read Alpha 1.2. Keep using the same shortcut when you want new updates. Your profile is copied and songs stay in place.
 
-The separate Alpha 1.2 prerelease ZIPs include launchers that follow `alpha-1.2`. Those users already have Alpha 1.2 and can run the main ZIP installer once if they want to switch channels.
+If the shortcut is missing, [download the main ZIP](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/main.zip), extract it and run the installer for your platform inside `pikaraoke-main`.
 
 ### Roll back
 
