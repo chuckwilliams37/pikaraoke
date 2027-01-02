@@ -14,6 +14,7 @@
 <script>
   // Use this config object to pass data from the jinja2 template to the splash.js code
   const PikaraokeConfig = {
+    graphicsPreferences: {{ graphics_preferences | default({}) | tojson }},
     stageSeason: {{ stage_season | tojson }},
     wipeMs: {{ wipe_ms | tojson }},
     clubTracks: {

@@ -2,7 +2,7 @@
 
 [Download](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/alpha-1.2.zip) · [Install or upgrade](README.md) · [Party guide](../FAMILY-STAGE.md) · [Automated checks](https://github.com/chuckwilliams37/pikaraoke/actions/workflows/club.yml)
 
-The `alpha-1.2` branch adds [scene previews and TV benchmarks](graphics.md). Compare cherry3d WebGL2 and WebGPU with the original Three.js stage for eight worlds and Lucky Points. Club Orbit also offers ThreeBlood and Three.js WebGPU. The classic stage can switch to lighter graphics during WebGL loss and resume after recovery. This is a branch preview. Use its ZIP to install or refresh it.
+The `alpha-1.2` branch adds [scene previews and TV benchmarks](graphics.md). Use **Benchmark all scenes** on the host phone to tune Auto for this computer. It saves the picks across restarts and upgrades. Compare cherry3d WebGL2 and WebGPU with the original Three.js stage for eight worlds and Lucky Points. Club Orbit also offers ThreeBlood and Three.js WebGPU. The classic stage can switch to lighter graphics during WebGL loss and resume after recovery. This is a branch preview. Use its ZIP to install or refresh it.
 
 ## Previous release
 
@@ -27,7 +27,7 @@ Use this checklist with a second phone before inviting a crowd. The links lead t
 | --- | --- |
 | [Share a phone](../FAMILY-STAGE.md#sharing-a-phone), queue a favorite and switch singers | Operator, selected singer, On stage and Up next show the right people. The intended singer can start a held turn. |
 | [Use the TV remote](../FAMILY-STAGE.md#shared-tv-remote) from the songbook | Check pause, resume, volume, key, music, scenes and fireworks. Lock the remote as host and check guest access again. |
-| [Compare graphics](graphics.md) | Preview a lake, run a 360p benchmark and browse songs. Test Lucky Points, check the lake results again and return to Auto. |
+| [Compare graphics](graphics.md) | Tap **Benchmark all scenes**, browse the library, then check **Auto picks**. Restart the Club and confirm the picks. Retest Lucky Points with **Run on TV**. |
 | [Open Backstage](../FAMILY-STAGE.md#backstage-on-the-phone) | Accept a duet or a nomination. Vote on air guitar. Try [audience reactions](../FAMILY-STAGE.md#audience-reactions) during a song. |
 | [Hold the queue](../FAMILY-STAGE.md#party-readiness-and-party-break) | Start [Critter Quest, Picture Bingo, Freeze Dance, Mystery Challenge or Wheel of Destiny](../FAMILY-STAGE.md#family-game-night). Try English + Español, earn stars and resume the same queue. |
 | [Review selfies](../FAMILY-STAGE.md#party-selfies) and [videos](../FAMILY-STAGE.md#guest-video-uploads) | Preview privately. Approve and save a short section. Confirm the rotation resumes, try full screen and skip a clip. |

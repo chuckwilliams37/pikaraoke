@@ -48,13 +48,13 @@ Download the ZIP **on the computer connected to the TV**, extract the whole fold
 
 ## Try the TV graphics from your phone
 
-Open **Remote → TV graphics**. Pick one of eight worlds, Club Orbit or Lucky Points and tap **Preview**. Try Sunset Lake, fly through Moonlit Islands or launch a silent fireworks sample. **Auto** uses [cherry3d WebGL2](graphics/cherry3d/README.md) for the eight worlds and Lucky Points, and ThreeBlood for Club Orbit. Three.js remains available as the backup and as a direct choice.
+Open **Remote → TV graphics**. Pick one of eight worlds, Club Orbit or Lucky Points and tap **Preview**. Try Sunset Lake, fly through Moonlit Islands or launch a silent fireworks sample. **Auto** uses the best measured renderer for each scene on your TV computer. Before the first test, it tries [cherry3d WebGL2](graphics/cherry3d/README.md) for the eight worlds and Lucky Points, and ThreeBlood for Club Orbit. Three.js remains available as the backup and as a direct choice.
 
-Signed in as the host? Open **TV benchmark**, choose a resolution and tap **Run on TV**. Come back to that scene and resolution to see the last complete result. Songs take priority. [Compare renderers on your TV](docs/graphics.md)
+As host, open **TV benchmark**, choose **720p** and tap **Benchmark all scenes**. The TV works through all ten while you browse songs. A completed run switches to Auto and saves the picks across restarts and upgrades. Tap a scene under **Auto picks** for its results or use **Run on TV** to retest just one. Songs take priority. [Compare renderers on your TV](docs/graphics.md)
 
 <p align="center">
   <img src="docs/images/club/cherry-lake.png" width="580" alt="Sunset Lake with animated ducks, a mountain reflection and a sing-along prompt">
-  <img src="docs/images/club/orbit-remote.png" width="225" alt="TV graphics remote with scene picker and benchmark results">
+  <img src="docs/images/club/orbit-remote.png" width="225" alt="Phone remote with Benchmark all scenes, Auto picks and the selected renderer">
 </p>
 
 ## Give the audience a turn

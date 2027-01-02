@@ -254,3 +254,71 @@ it("uses a native Three.js stage directly on request",()=>{
   expect(graphics.world(2,vi.fn())).toBe(false);
   expect(frame()).toBeNull();
 });
+
+it("keeps the TV reserved for all 96 passes and reports one ordered batch",()=>{
+  const {handlers,frame,send,reports,resume}=tv();
+  handlers.graphics_start({id:"all",all:true,scene:0,height:720});
+  for(let scene=0;scene<10;scene++){
+    for(let pass=0;pass<(scene===8?15:9);pass++){
+      const url=new URL(frame().src);
+      expect(Number(url.searchParams.get("scene")??8)).toBe(scene);
+      expect(resume).not.toHaveBeenCalled();
+      send({done:true,width:1280,height:720,first:80,p95:20,fps:60-scene,
+        fallback:url.searchParams.get("api")==="cherry_gpu"});
+    }
+  }
+  const progress=reports.filter(r=>r.status==="running");
+  expect(progress.map(r=>r.steps)).toEqual(Array.from({length:96},(_,i)=>i));
+  expect(reports.filter(r=>r.status==="complete")).toHaveLength(1);
+  const result=reports.at(-1);
+  expect(result).toMatchObject({id:"all",status:"complete",steps:96});
+  expect(result.batch).toHaveLength(10);
+  result.batch.forEach((slot,i)=>{
+    expect(slot.results.gl.fps).toBe(60-i);
+    expect(slot.software).toEqual(["cherry_gpu"]);
+  });
+  expect(resume).toHaveBeenCalledOnce();
+});
+
+it("advances past an unsupported scene and discards partial results on Stop",()=>{
+  const {handlers,frame,send,reports,resume}=tv({gpu:false});
+  handlers.graphics_start({id:"all",all:true,height:720});
+  send({error:"blank"});
+  send({error:"lost"});
+  expect(frame().src).toContain("scene=1");
+  expect(reports.at(-1)).toMatchObject({steps:9,status:"running"});
+  handlers.graphics_stop("all");
+  expect(reports.at(-1)).toEqual({id:"all",status:"stopped",steps:9});
+  expect(frame()).toBeNull();
+  expect(resume).toHaveBeenCalledOnce();
+});
+
+it("uses saved Auto picks across worlds, Orbit and Lucky Points and honors overrides",()=>{
+  const {frame,send}=tv();
+  graphics.configure({renderer:"auto",autoRenderers:{0:"gl",2:"cherry_gpu",4:"blood",8:"gpu",9:"gl"}});
+  const classic=vi.fn();
+  expect(graphics.world(0,classic)).toBe(false);
+  graphics.leave();
+  graphics.world(2,classic);
+  expect(frame().src).toContain("api=cherry_gpu&scene=2");
+  send({error:"lost"});
+  expect(frame().src).toContain("api=cherry_gl&scene=2");
+  graphics.leave();
+  graphics.world(4,classic);
+  expect(frame().src).toContain("api=cherry_gl&scene=4");
+  graphics.leave();
+  graphics.orbit();
+  expect(frame().src).toContain("/three/index.html?api=gpu");
+  graphics.leave();
+  vi.stubGlobal("concert",vi.fn(()=>true));
+  const panel=document.createElement("div");
+  graphics.score.show(panel,.72);
+  expect(window.concert).toHaveBeenCalledWith(panel,-1,.72);
+  graphics.score.stop();
+  graphics.select("cherry_gl");
+  graphics.world(0,classic);
+  expect(frame().src).toContain("api=cherry_gl&scene=0");
+  graphics.leave();
+  graphics.select("auto");
+  expect(graphics.world(0,classic)).toBe(false);
+});

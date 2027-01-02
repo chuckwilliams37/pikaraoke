@@ -13,11 +13,11 @@ Use a phone to preview a world or compare renderers. The TV computer does the dr
 
 | Selection | Club Orbit | Eight worlds and Lucky Points |
 | --- | --- | --- |
-| Auto | ThreeBlood WebGPU → Three.js GL | cherry3d GL → Three.js GL |
+| Auto | Saved pick or ThreeBlood WebGPU, with Three.js GL backup | Saved pick or cherry3d GL, with Three.js GL backup |
 | Three.js GL | Three.js WebGL2 | Original Three.js WebGL2 stage |
 | cherry3d GL | cherry3d WebGL2 → Three.js GL | cherry3d WebGL2 → Three.js GL |
 | cherry3d GPU | cherry3d WebGPU → cherry3d GL → Three.js GL | cherry3d WebGPU → cherry3d GL → Three.js GL |
-| ThreeBlood | Same as Auto, more frequent Orbit in the mixed rotation | Original Three.js stage |
+| ThreeBlood | ThreeBlood WebGPU → Three.js GL, more frequent Orbit in the mixed rotation | Original Three.js stage |
 | Three.js GPU | Three.js WebGPU → Three.js GL | Original Three.js stage |
 
 The last two buttons appear when you select Orbit. A mode applies across the rotation, even after you close the remote. The scene picker only changes what you preview or test. Sky theater with a real film and the original surprise visitor command retain their Three.js rigs. The silent Orbit video in the playlist is independent.
@@ -26,7 +26,13 @@ The last two buttons appear when you select Orbit. A mode applies across the rot
 
 ## Compare from the host phone
 
-Sign in through **Menu → Settings → Admin** with an admin password. In **TV graphics**, choose the scene, expand **TV benchmark**, choose **360p**, **720p** or **1080p**, and tap **Run on TV**. You can close the remote, browse songs and come back. **Stop** restores the stage. A singer, game, photo, video or award ceremony can interrupt a test.
+1. Sign in through **Menu → Settings → Admin**. On the host phone open **Remote → TV graphics → TV benchmark** while the TV is idle.
+2. Start with **720p**, the usual live 3D resolution on a large screen. **360p** and **1080p** are also available.
+3. Tap **Benchmark all scenes** and keep the TV tab visible for a few minutes. The phone and TV show the current scene. Close the remote or browse songs as you like. Automatic intermission videos wait for the test to end.
+4. After a successful run, the TV switches to **Auto**. Open **Auto picks** and tap a scene for its results. A star marks the renderer and resolution used for that pick. The live renderer may change if a device fails.
+5. To tune just one scene, select it and tap **Run on TV**. This updates only that scene’s Auto pick and leaves any manual mode active. Tap **Auto** to resume automatic choices.
+
+**Stop** restores the stage. An incoming song, game, photo or award ceremony can interrupt testing. A stopped or interrupted run leaves all previous picks intact. Use **Party Break** if a waiting singer should stay in the queue during the test.
 
 | Scene picker | Test content |
 | --- | --- |
@@ -36,9 +42,18 @@ Sign in through **Menu → Settings → Admin** with an admin password. In **TV 
 | Lucky Points | High-tier celebration, dancers, confetti and fireworks with identical sample points |
 | Club Orbit | Planet, nebula, stars and rings, plus the two Orbit-only renderers |
 
-Each scene gets three passes per supported renderer, with a rotating order. The nine new comparisons check nine passes each. Orbit checks fifteen. The last complete result for each scene and resolution is available to signed-in hosts until the server restarts. Select the same pair to read it again. A stopped or failed run leaves the previous result intact. Tests keep the live preference unchanged.
+Each scene gets three passes per supported renderer, with a rotating order. Nine scenes check nine passes each. Orbit checks fifteen. The total of 96 includes skipped passes on unsupported renderers.
 
-<p align="center"><img src="images/club/orbit-remote.png" width="330" alt="Phone remote with scene selector and three renderer results"></p>
+## How Auto makes its picks
+
+Auto uses the most recent valid test for each scene at the resolution you chose. It excludes incomplete measurements and software WebGPU adapters. Within 3% of the highest FPS, it prefers the lowest p95 frame interval. If those intervals are within 1.5 ms, faster startup wins. Scenes without eligible results keep their previous picks or the defaults. Manual renderer buttons override Auto for the current session without erasing results.
+
+The TV computer stores the picks and up to 30 sets of timings locally in the Club profile’s `graphics.json`. Only signed-in hosts can see the timings. The app starts in Auto after a restart. The installer carries the file forward during upgrades. Run the test again after changing computers, browsers or graphics hardware. If the remote reports a save error, the current picks work for this session. Check that the Club profile folder is writable and repeat the test.
+
+<p align="center">
+  <img src="images/club/benchmark-all.png" width="285" alt="Host phone tracking progress through ten scenes with a Stop button">
+  <img src="images/club/orbit-remote.png" width="285" alt="Auto pick and saved renderer results on the phone">
+</p>
 
 ## Reading the results
 
@@ -55,4 +70,4 @@ Use the same TV, resolution and seasonal setting. Each pass starts a new renderi
 - Wait for an idle stage. Use **Party Break** to hold the queue and pause intermission videos. Reduced motion disables animation previews and tests.
 - If a renderer loses its device, stalls, produces blank frames or stays slow, the live stage tries the next option. The original stage can also fall back to a lighter canvas. If the TV disconnects or moves to the background, bring it back and start another run.
 
-The warmup check samples the rendered scenery locally. Only scene and engine IDs, aggregate timings, resolution, status and a fallback flag go to the server. No pixels, adapter names, singer details or recordings are sent.
+The warmup check samples the rendered scenery locally. The server receives scene and renderer IDs, aggregate timings, resolution, test progress and fallback flags. No pixels, adapter names, singer details or recordings are sent.

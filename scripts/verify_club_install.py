@@ -1,5 +1,6 @@
 """Exercise the distributed entry points under a disposable home, never a live library."""
 
+import json
 import os
 import signal
 import socket
@@ -74,6 +75,11 @@ def exercise(home):
         setup, env=env, input=b"temporary-smoke-test\n", check=True, timeout=400
     )
     first = current()
+    graphics = first / "data/graphics.json"
+    graphics.write_text(
+        '{"version":1,"height":1080,"sources":{"9":"9:1080"},"history":'
+        '{"9:1080":{"results":{"gl":{"fps":59,"p95":19,"first":110}}}}}'
+    )
     settings = first / "data/reels.json"
     settings.write_text('{"enabled":false,"gap":12,"clips":[]}')
     with closing(sqlite3.connect(first / "data/pikaraoke.db")) as db:
@@ -96,6 +102,7 @@ def exercise(home):
         subprocess.run(setup, env=env, input=b"", check=True, timeout=200)
     second = current()
     assert first != second
+    assert graphics.read_bytes() == (second / "data/graphics.json").read_bytes()
     assert settings.read_bytes() == (second / "data/reels.json").read_bytes()
     assert (second / "data/club-songs.txt").read_text(encoding="utf-8").strip() == str(
         songs
@@ -155,6 +162,10 @@ def exercise(home):
                     "http://127.0.0.1:" + port + url, timeout=5
                 ) as response:
                     assert text in response.read(), url
+            with urllib.request.urlopen(
+                "http://127.0.0.1:" + port + "/api/party/stage", timeout=5
+            ) as response:
+                assert json.load(response)["autoRenderers"] == {"9": "gl"}
         except Exception:
             print(log.read_text(encoding="utf-8", errors="replace"))
             raise
@@ -170,7 +181,7 @@ def exercise(home):
     subprocess.run(launcher("Roll Back Karaoke Club"), env=env, check=True, timeout=30)
     assert current() == first and original.read_bytes() == b"unchanged"
     print(
-        "PASS setup, upgrade, Unicode song path, profile, server, uploads interface, TV, rollback"
+        "PASS setup, upgrade, Unicode song path, profile, Auto picks, server, uploads interface, TV, rollback"
     )
 
 

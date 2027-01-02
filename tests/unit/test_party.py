@@ -25,7 +25,8 @@ def send(client, action, host=False, **data):
 
 
 @pytest.fixture
-def room():
+def room(tmp_path, monkeypatch):
+    monkeypatch.setenv("PIKARAOKE_DATA_DIR", str(tmp_path))
     app = Flask(__name__)
     app.secret_key = "test"
     SocketIO(app, async_mode="threading")
@@ -798,3 +799,133 @@ def test_preview_only_accepts_known_scenes_and_remotes(graphics_room):
     assert send(host, "graphics").json["mode"] == "cherry_gl"
     send(host, "lock", True)
     assert send(guest, "remote", command="renderer:cherry_gl:9").status_code == 403
+
+
+def _batch(guest, host, graphics):
+    assert send(guest, "graphics_all", True, height=720).status_code == 403
+    with patch.object(host.application.extensions["socketio"], "emit") as emit:
+        result = send(host, "graphics_all", True, height=720).json["test"]
+        assert result["total"] == 96 and result["all"] and result["scene"] == 0
+        token = host.application.extensions["graphics_job"]["id"]
+        emit.assert_called_once_with(
+            "graphics_start",
+            {"id": token, "height": 720, "scene": 0, "all": True},
+            to="tv",
+        )
+    assert send(host, "graphics_start", True, height=360).status_code == 409
+    for step, scene in [(9, 1), (72, 8), (86, 8), (87, 9)]:
+        graphics.receive("tv", {"id": token, "status": "running", "steps": step})
+        assert send(host, "graphics").json["test"]["scene"] == scene
+    return {"id": token, "status": "complete", "steps": 96}
+
+
+def test_auto_selects_on_the_server_and_survives_restart(graphics_room, tmp_path):
+    host, guest, _, _, graphics = graphics_room
+    assert send(host, "remote", command="renderer:three").status_code == 200
+    result = _batch(guest, host, graphics)
+    row = {"first": 100, "fps": 60, "p95": 20}
+    result["batch"] = [{"results": {"gl": row}} for _ in range(10)]
+    # A small FPS difference is noise. Check smoothness, then startup.
+    result["batch"][1] = {
+        "results": {"gl": row, "cherry_gl": dict(row, fps=59, first=70)}
+    }
+    result["batch"][2] = {
+        "results": {"gl": row, "cherry_gl": dict(row, p95=25, first=10)}
+    }
+    result["batch"][3] = {
+        "results": {"gl": row, "cherry_gl": dict(row, fps=52, first=5)}
+    }
+    result["batch"][4] = {"results": {"cherry_gpu": row, "gl": dict(row, fps=30)}}
+    result["batch"][8] = {
+        "results": {"blood": row, "gpu": dict(row, fps=80), "gl": dict(row, fps=31)},
+        "software": ["gpu"],
+        "fallback": True,
+    }
+    result["batch"][9] = {
+        "results": {"cherry_gpu": row, "gl": dict(row, fps=30)},
+        "fallback": True,
+    }
+    graphics.receive("other", result)
+    assert send(host, "graphics").json["testing"]
+    graphics.receive("tv", result)
+    report = send(host, "graphics").json
+    assert report["mode"] == "auto" and report["test"]["count"] == 10
+    assert not report["unsaved"]
+    picks = dict.fromkeys(map(str, range(10)), "gl")
+    picks.update({"1": "cherry_gl", "4": "cherry_gpu", "8": "blood"})
+    assert report["autoRenderers"] == picks
+    assert "history" not in send(guest, "graphics").json
+    assert "sources" not in send(guest, "graphics").json
+    assert host.get("/api/party/stage").json["autoRenderers"] == picks
+    assert (tmp_path / "graphics.json").exists()
+    # A single run only updates that scene. A manual override never replaces Auto.
+    send(host, "remote", command="renderer:three")
+    send(host, "graphics_start", True, scene=9, height=1080)
+    token = host.application.extensions["graphics_job"]["id"]
+    graphics.receive(
+        "tv",
+        {"id": token, "status": "complete", "steps": 9, "results": {"cherry_gl": row}},
+    )
+    assert send(host, "graphics").json["mode"] == "three"
+    with Flask(__name__).app_context():
+        restored = graphics.summary(True)
+        assert restored["mode"] == "auto"
+        assert restored["height"] == 1080
+        assert restored["sources"]["9"] == "9:1080"
+        assert restored["autoRenderers"] == {**picks, "9": "cherry_gl"}
+        assert len(restored["history"]) == 11
+
+
+def test_batch_rejects_partial_or_invalid_results_and_keeps_old_picks(
+    graphics_room, tmp_path
+):
+    host, guest, _, _, graphics = graphics_room
+    row = {"first": 70, "fps": 56, "p95": 22}
+    valid = {"results": {"cherry_gl": row}}
+    result = _batch(guest, host, graphics)
+    graphics.receive("tv", dict(result, batch=[valid] * 10))
+    saved = (tmp_path / "graphics.json").read_bytes()
+    for bad in (
+        [valid] * 9,
+        [valid] * 9 + [None],
+        [valid] * 9 + [{"results": {"blood": row}}],
+    ):
+        result = _batch(guest, host, graphics)
+        graphics.receive("tv", dict(result, batch=bad))
+        assert send(host, "graphics").json["test"]["status"] == "unsupported"
+    result = _batch(guest, host, graphics)
+    send(host, "graphics_stop", True)
+    graphics.receive("tv", dict(result, batch=[{"results": {"gl": row}}] * 10))
+    assert (tmp_path / "graphics.json").read_bytes() == saved
+    result = _batch(guest, host, graphics)
+    graphics.receive(
+        "tv",
+        dict(
+            result,
+            batch=[{"results": {"gl": row}}] * 8
+            + [
+                {"results": {}},
+                {"results": {"cherry_gpu": row}, "software": ["cherry_gpu"]},
+            ],
+        ),
+    )
+    report = send(host, "graphics").json
+    assert report["test"]["count"] == 8
+    assert report["autoRenderers"]["0"] == "gl"
+    assert report["autoRenderers"]["8"] == report["autoRenderers"]["9"] == "cherry_gl"
+
+
+def test_bad_graphics_file_or_unwritable_profile_keeps_tv_usable(
+    graphics_room, tmp_path
+):
+    host, guest, _, _, graphics = graphics_room
+    (tmp_path / "graphics.json").write_text("not json")
+    host.application.extensions.pop("graphics_profile", None)
+    assert graphics.preferences() == {"renderer": "auto", "autoRenderers": {}}
+    result = _batch(guest, host, graphics)
+    row = {"first": 100, "fps": 60, "p95": 20}
+    with patch.object(graphics.profile, "save", side_effect=OSError):
+        graphics.receive("tv", dict(result, batch=[{"results": {"gl": row}}] * 10))
+    report = send(host, "graphics").json
+    assert report["unsaved"] and report["autoRenderers"]["8"] == "gl"
+    assert "unsaved" not in send(guest, "graphics").json

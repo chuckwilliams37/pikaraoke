@@ -16,6 +16,7 @@ window.createClubGraphics = function ({root, socket, base, idle, preview, resume
     "gpu","gl","blood","cherry_gpu","cherry_gl"];
   const stageOrder=["gl","cherry_gpu","cherry_gl","cherry_gpu","cherry_gl","gl","cherry_gl","gl","cherry_gpu"];
   const blocked=new Set();
+  let picks={};
   const names=window.clubSceneNames;
   let scene=null, owner=root, original, visitor=false, scoring=false, scorePower=0;
   const layer=document.createElement("div");
@@ -133,14 +134,15 @@ window.createClubGraphics = function ({root, socket, base, idle, preview, resume
     detach();
     scene=8;
     root.classList.add("orbit-live");
-    live(modes[preference],innerHeight<=480?360:720);
+    reason="none";
+    live(preference==="auto" && picks[8] || modes[preference],innerHeight<=480?360:720);
     return true;
   }
   function world(id,restore,options={}){
     if(motion.matches || document.hidden || run)return false;
     scene=id;
     reason="none";
-    const chosen=preference==="auto"?"cherry_gl":preference;
+    const chosen=preference==="auto"?(picks[id]||"cherry_gl"):preference;
     const engine=chosen.startsWith("cherry_")?chosen:"gl";
     if(engine==="gl" && restore)return false;
     detach();
@@ -152,21 +154,44 @@ window.createClubGraphics = function ({root, socket, base, idle, preview, resume
     live(engine,innerHeight<=480?360:720);
     return true;
   }
-  function finish(status,restore=true) {
-    if(!run)return;
-    const {id,rows,order}=run;
-    const results={};
+  function summarize(rows){
+    const results={},software=[];
     for(const [name,passes] of Object.entries(rows)){
       if(passes.length!==3)continue;
       results[name]={};
       for(const key of ["fps","p95","first"])
         results[name][key]=passes.map(row=>row[key]).sort((a,b)=>a-b)[1];
+      if(passes.some(row=>row.fallback===true))software.push(name);
     }
-    if(status==="complete"&&!Object.keys(results).length)status="unsupported";
+    return {results,fallback:!!software.length,...(software.length?{software}:{})};
+  }
+  function beginScene(id){
+    Object.assign(run,{scene:id,order:id===8?orbitOrder:stageOrder,index:0,rows:{},
+      skip:new Set(gpuPossible()?[]:Object.keys(engines).filter(key=>engines[key].gpu))});
+    state("testing");
+    step();
+  }
+  function finish(status,restore=true) {
+    if(!run)return;
+    const {id,rows,index,offset,batch}=run;
+    const payload={id,status,steps:offset+index};
+    // Commit all ten together. Nothing is stored if the host stops or a song starts.
+    if(status==="complete"){
+      const entry=summarize(rows);
+      if(batch){
+        batch.push(entry);
+        if(batch.length<names.length){
+          run.offset+=index;
+          beginScene(batch.length);
+          return;
+        }
+        payload.batch=batch;
+      }else if(Object.keys(entry.results).length)Object.assign(payload,entry);
+      else payload.status="unsupported";
+    }
     run=null;
     release();
-    const fallback=Object.values(rows).some(passes=>passes.some(row=>row.fallback===true));
-    report({id,status,steps:order.length,results,fallback});
+    report(payload);
     if(restore) resume();
     else state("idle");
   }
@@ -178,8 +203,9 @@ window.createClubGraphics = function ({root, socket, base, idle, preview, resume
     const name=order[run.index];
     const {title}=engines[name];
     const pass=(rows[name]?.length||0)+1;
-    caption.textContent=names[run.scene]+"  ·  "+title+"  ·  "+height+"p  ·  "+pass+" / 3";
-    report({id,status:"running",steps:run.index});
+    const position=run.batch?(run.scene+1)+" / "+names.length+"  ·  ":"";
+    caption.textContent=position+names[run.scene]+"  ·  "+title+"  ·  "+height+"p  ·  "+pass+" / 3";
+    report({id,status:"running",steps:run.offset+run.index});
     const next=row=>{
       if(!run || run.id!==id)return;
       if(row) (rows[name]??=[]).push(row);
@@ -199,11 +225,10 @@ window.createClubGraphics = function ({root, socket, base, idle, preview, resume
     detach();
     const id=data.scene??8;
     if(!Number.isInteger(id)||!names[id]){report({id:data.id,status:"unsupported"});resume();return;}
-    run={...data,scene:id,order:id===8?orbitOrder:stageOrder,index:0,rows:{},skip:new Set(gpuPossible()?[]:Object.keys(engines).filter(key=>engines[key].gpu))};
+    run={id:data.id,height:data.height,offset:0,batch:data.all?[]:null};
     root.classList.add("orbit-test");
     root.append(caption);
-    state("testing");
-    step();
+    beginScene(data.all?0:id);
   });
   socket.on("graphics_stop",id=>{if(id===run?.id)finish("stopped");});
   socket.on("disconnect",()=>{last="";finish("offline");});
@@ -262,6 +287,23 @@ window.createClubGraphics = function ({root, socket, base, idle, preview, resume
           state("idle");
         }
       }
+    },
+    configure(data,completed=false){
+      const before=preference==="auto"?picks[scene]:preference;
+      if(data?.autoRenderers){
+        const next={};
+        for(const id of names.keys()){
+          const backend=data.autoRenderers[id];
+          if(Object.hasOwn(engines,backend) && (id===8 || stageOrder.includes(backend)))next[id]=backend;
+        }
+        if(JSON.stringify(next)!==JSON.stringify(picks))blocked.clear();
+        picks=next;
+      }
+      this.select(data?.renderer);
+      // A completed run may change the world that just resumed. Apply it now
+      // without disturbing a song, a preview or a new test.
+      if(completed && preference==="auto" && !run && scene!==null && scene<8 &&
+          eligible() && picks[scene] && before!==picks[scene])resume();
     },
     select(value,explicit=false,choice=8){
       if(!Object.hasOwn(modes,value))return;

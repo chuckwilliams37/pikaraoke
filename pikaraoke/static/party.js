@@ -142,7 +142,7 @@
   function cue(data) {
     window.clubWipe?.speed?.(data.wipe_ms);
     if (data.season) setSeason(data.season);
-    graphics?.select(data.renderer);
+    graphics?.configure(data);
     voice?.configure(data.voice);
     scriptLanguage=data.script_language || "en";
     const fresh = data.banter.length && data.banter.join("\n") !== banter.join("\n");
@@ -351,6 +351,11 @@
         timer=setInterval(rotate,10000);
       },
       resume(){if(!root.hidden) setScene(sceneMode>=8?0:sceneMode);}
+    });
+    graphics.configure(PikaraokeConfig.graphicsPreferences);
+    socket.on("graphics_preferences",data=>{
+      stageRequest++;
+      graphics.configure(data,true);
     });
     window.clubScoreStage=graphics.score;
   }

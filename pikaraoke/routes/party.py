@@ -216,7 +216,7 @@ def stage():
         banter=state["banter"],
         voting=state["voting"],
         season=get_stage_season(),
-        renderer=graphics.mode(),
+        **graphics.preferences(),
         wipe_ms=get_wipe_ms(),
         game=_game_view(state),
         voice=state["voice"],
@@ -314,9 +314,13 @@ def host():
         get_karaoke_instance().set_party_break(action == "break_on")
         broadcast_event("family_game", {})
         return jsonify(ok=True)
-    if action in ("graphics_start", "graphics_stop"):
-        if action == "graphics_start":
-            error = graphics.start(data.get("height"), data.get("scene", graphics.ORBIT))
+    if action in ("graphics_start", "graphics_all", "graphics_stop"):
+        if action != "graphics_stop":
+            error = graphics.start(
+                data.get("height"),
+                data.get("scene", graphics.ORBIT),
+                batch=action == "graphics_all",
+            )
             if error:
                 return _error(error)
         else:

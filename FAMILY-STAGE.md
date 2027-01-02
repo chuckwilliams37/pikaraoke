@@ -119,9 +119,9 @@ For a silent demonstration without a server, open the local preview and click **
 
 On **Home**, the remote sits below the current song. The host can use it before opening Backstage. Without an admin password, everyone has host access. On a password-protected system the host chooses **Backstage → Open Backstage** to share controls, or **Open with remote locked** to lead. **Share remote** and **Lock remote** switch modes during the party. Closing Backstage also ends sharing.
 
-Open **Remote → TV graphics** or **All controls → TV graphics**. Pick a scene and tap **Preview** while the lobby is clear. You can try any of the eight worlds, Club Orbit or a silent Lucky Points sample. The renderer buttons set the shared preference. **Auto** uses cherry3d GL for the eight worlds and Lucky Points. If cherry3d fails, the original Three.js stage takes over. Club Orbit keeps its ThreeBlood option. GL means WebGL2. GPU means WebGPU.
+Open **Remote → TV graphics** or **All controls → TV graphics**. Pick a scene and tap **Preview** while the lobby is clear. You can try any of the eight worlds, Club Orbit or a silent Lucky Points sample. The renderer buttons set the shared preference. **Auto** remembers the TV’s pick for each scene. With no saved pick, it starts with cherry3d GL for the eight worlds and Lucky Points or ThreeBlood for Club Orbit. If cherry3d fails, the original Three.js stage takes over. Club Orbit keeps its ThreeBlood option. GL means WebGL2. GPU means WebGPU.
 
-The signed-in host can open **TV benchmark** to run or stop a comparison while using the phone. Revisit each scene and resolution for its last completed result. A queued singer takes priority unless Party Break is on. [Graphics setup and results](docs/graphics.md)
+The signed-in host can open **TV benchmark** and tap **Benchmark all scenes**. Leave the TV visible and feel free to close the phone remote. Finishing switches to Auto. Tap any entry under **Auto picks** to check its measurements. **Run on TV** updates one scene. The TV computer keeps the picks and results across restarts. **Stop** keeps the previous picks. A queued singer takes priority unless Party Break is on. [Graphics setup and results](docs/graphics.md)
 
 | TV state | Main controls |
 | --- | --- |
