@@ -623,7 +623,9 @@ def test_orbit_remote_access(broadcast, room):
     assert "graphics" not in send(guest, "status").json
     assert send(guest, "remote", command="renderer:auto").status_code == 403
     assert send(host, "remote", command="renderer:three").status_code == 200
-    assert send(host, "remote", command="renderer:gpu").status_code == 200
+    for mode in ("gpu", "cherry_gl", "cherry_gpu"):
+        assert send(host, "remote", command="renderer:" + mode).status_code == 200
+        assert host.get("/api/party/stage").json["renderer"] == mode
 
 
 @pytest.fixture
@@ -676,6 +678,18 @@ def test_benchmark_only_on_one_idle_local_tv(graphics_room):
     assert start() == 409
 
 
+def test_closed_polling_tv_stops_blocking_a_benchmark(graphics_room):
+    host, _, _, screen, graphics = graphics_room
+    with patch.object(graphics, "monotonic", return_value=100) as clock:
+        graphics.receive("tv", screen)
+        graphics.receive("other", screen)
+        assert send(host, "graphics").json["screens"] == 2
+        clock.return_value += graphics.TV_TIMEOUT + 1
+        graphics.receive("tv", screen)
+        assert send(host, "graphics").json["screens"] == 1
+        assert send(host, "graphics_start", True, height=720).status_code == 200
+
+
 def test_benchmark_bound_to_socket_and_run(graphics_room):
     host, guest, _, _, graphics = graphics_room
     store = host.application.extensions
@@ -687,8 +701,11 @@ def test_benchmark_bound_to_socket_and_run(graphics_room):
         )
     assert send(guest, "graphics").json["testing"]
     assert "test" not in send(guest, "graphics").json
-    rows = {"gl": {"first": 300, "fps": 53.5, "p95": 23}}
-    result = {"id": token, "status": "complete", "steps": 9, "results": rows}
+    rows = {
+        engine: {"first": 300, "fps": 53.5, "p95": 23}
+        for engine in ("gl", "gpu", "blood", "cherry_gl", "cherry_gpu")
+    }
+    result = {"id": token, "status": "complete", "steps": 15, "results": rows}
     graphics.receive("tv", {"id": token, "status": "running", "steps": 4})
     graphics.receive("tv", {"id": token, "status": "running", "steps": 3})
     graphics.receive("guest", result)
@@ -699,6 +716,7 @@ def test_benchmark_bound_to_socket_and_run(graphics_room):
     graphics.receive("tv", result)
     graphics.receive("tv", dict(result, status="stopped"))
     report = send(host, "graphics").json["test"]
+    assert report["total"] == report["steps"] == 15
     assert report["status"] == "complete" and report["results"] == rows
     assert "test" not in send(guest, "status").json["graphics"]
 
@@ -718,7 +736,7 @@ def test_benchmark_limits_and_recovery(graphics_room):
         job = start()
         graphics.receive(
             "tv",
-            {"id": job["id"], "status": "complete", "steps": 9, "results": {"gl": row}},
+            {"id": job["id"], "status": "complete", "steps": 15, "results": {"gl": row}},
         )
         assert job["status"] == "unsupported" and not job["results"]
     job = start()

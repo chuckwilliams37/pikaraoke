@@ -10,13 +10,13 @@ from flask import current_app
 
 from pikaraoke.lib.current_app import get_karaoke_instance
 
-MODES = ("auto", "three", "blood", "gpu")
-ENGINES = ("gl", "blood", "gpu")
+MODES = ("auto", "three", "blood", "gpu", "cherry_gl", "cherry_gpu")
+ENGINES = ("gl", "blood", "gpu", "cherry_gl", "cherry_gpu")
+PASSES = 3 * len(ENGINES)
+TV_TIMEOUT = 12  # Three missed status reports from a visible TV.
 ACTIVE = (
     "stage",
-    "gl",
-    "gpu",
-    "blood",
+    *ENGINES,
     "starting",
     "flat",
     "idle",
@@ -48,10 +48,11 @@ def mode():
 def _local():
     store = current_app.extensions
     screens = store.get("graphics_screens", {})
+    cutoff = monotonic() - TV_TIMEOUT
     return [
         sid
         for sid in tuple(store.get("local_players", {}))
-        if screens.get(sid, {}).get("visible")
+        if screens.get(sid, {}).get("visible") and screens[sid]["seen"] >= cutoff
     ]
 
 
@@ -89,7 +90,7 @@ def summary(host):
         if job:
             result["test"] = {
                 key: job[key]
-                for key in ("height", "status", "steps", "results", "fallback")
+                for key in ("height", "status", "steps", "total", "results", "fallback")
             }
     return result
 
@@ -132,6 +133,7 @@ def start(height):
         "height": height,
         "status": "running",
         "steps": 0,
+        "total": PASSES,
         "results": {},
         "fallback": False,
         "acknowledged": False,
@@ -164,6 +166,7 @@ def receive(sid, data):
         if data.get("engine") not in ACTIVE or data.get("reason") not in REASONS:
             return
         store.setdefault("graphics_screens", {})[sid] = {
+            "seen": monotonic(),
             "engine": data["engine"],
             "reason": data["reason"],
             "visible": data.get("visible") is True,
@@ -183,9 +186,9 @@ def receive(sid, data):
         _end(status)
         return
     steps = data.get("steps")
-    if type(steps) is not int or not job["steps"] <= steps <= 9:
+    if type(steps) is not int or not job["steps"] <= steps <= PASSES:
         return
-    if status == "complete" and steps == 9:
+    if status == "complete" and steps == PASSES:
         rows = data.get("results")
         if not isinstance(rows, dict) or not rows or not rows.keys() <= set(ENGINES):
             _end("unsupported")
@@ -203,7 +206,7 @@ def receive(sid, data):
                 return
         job.update(
             status="complete",
-            steps=9,
+            steps=PASSES,
             results=rows,
             fallback=data.get("fallback") is True,
         )

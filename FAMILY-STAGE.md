@@ -119,7 +119,7 @@ For a silent demonstration without a server, open the local preview and click **
 
 On **Home**, the remote sits below the current song. The host can use it before opening Backstage. Without an admin password, everyone has host access. On a password-protected system the host chooses **Backstage → Open Backstage** to share controls, or **Open with remote locked** to lead. **Share remote** and **Lock remote** switch modes during the party. Closing Backstage also ends sharing.
 
-Tap **Remote** or **All controls → Club Orbit** to preview live graphics when the lobby is clear. Choose **Auto**, **ThreeBlood**, **Three.js GL** or **Three.js GPU**. Only a signed-in host can open **TV benchmark** to run, stop and compare tests. The test runs on the TV while you use your phone. A queued singer takes priority unless Party Break is on. [Graphics setup and results](docs/graphics.md)
+Tap **Remote** or **All controls → Club Orbit** to preview live graphics when the lobby is clear. Choose **Auto**, **ThreeBlood**, **Three.js GL**, **Three.js GPU**, **cherry3d GL** or **cherry3d GPU**. GL means WebGL2. GPU means WebGPU. Only a signed-in host can open **TV benchmark** to run, stop and compare tests. The test runs on the TV while you use your phone. A queued singer takes priority unless Party Break is on. [Graphics setup and results](docs/graphics.md)
 
 | TV state | Main controls |
 | --- | --- |

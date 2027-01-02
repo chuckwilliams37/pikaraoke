@@ -4,10 +4,13 @@ window.createGraphicsPhone = function(sheet, panel) {
   const details=get("details"), notice=get("[data-gfx-notice]"), resolution=get("select");
   const start=get("[data-test=start]"),stop=get("[data-test=stop]"),bar=get("progress");
   const engines={stage:"Stage · WebGL2",gl:"Three.js · WebGL2",blood:"ThreeBlood · WebGPU",
+    cherry_gl:"cherry3d · WebGL2",cherry_gpu:"cherry3d · WebGPU",
     gpu:"Three.js · WebGPU",starting:"Starting Orbit…",idle:"Standby",testing:"Testing",flat:"2D fallback",reduced:"Reduced motion"};
   const reasons={unavailable:"WebGPU unavailable.",lost:"GPU device lost.",failed:"Renderer failed to start.",
     slow:"Orbit switched to lighter graphics after slow frames.",timeout:"The renderer stopped responding.",webgl:"Orbit needs WebGL2 or WebGPU."};
   const modes={auto:"Auto tries ThreeBlood, then Three.js if needed.",
+    cherry_gl:"Orbit tries cherry3d WebGL2, then Three.js GL.",
+    cherry_gpu:"Orbit tries cherry3d WebGPU, then cherry3d GL and Three.js GL.",
     three:"Orbit uses Three.js with WebGL2.",
     gpu:"Orbit tries Three.js with WebGPU, then WebGL2.",
     blood:"Orbit appears more often. Three.js takes over if WebGPU fails."};
@@ -18,10 +21,11 @@ window.createGraphicsPhone = function(sheet, panel) {
     get("[data-fallback]").hidden=!test.fallback;
     const rows=get("tbody");
     rows.replaceChildren();
-    for(const [id,label] of [["gl","Three.js GL"],["gpu","Three.js GPU"],["blood","ThreeBlood"]]){
+    for(const [id,label] of [["gl","Three.js GL"],["gpu","Three.js GPU"],["blood","ThreeBlood"],
+      ["cherry_gl","cherry3d GL"],["cherry_gpu","cherry3d GPU"]]){
       const r=test.results[id];
       const tr=rows.insertRow();
-      for(const value of [label,r?r.fps.toFixed(1):"—",r?Math.round(r.p95)+"ms":"—",r?(r.first/1000).toFixed(1)+"s":"—"])
+      for(const value of [label,r?r.fps.toFixed(1):"—",r?Math.round(r.p95)+"ms":"—",r?(r.first<1000?Math.round(r.first)+"ms":(r.first/1000).toFixed(1)+"s"):"—"])
         tr.insertCell().textContent=value;
     }
   }
@@ -47,10 +51,10 @@ window.createGraphicsPhone = function(sheet, panel) {
     stop.disabled=sending;
     start.disabled=sending||!data.available;
     resolution.disabled=sending||active;
-    if(active){bar.value=test.steps;resolution.value=String(test.height);}
+    if(active){bar.max=test.total;bar.value=test.steps;resolution.value=String(test.height);}
     const help=data.available || data.screens!==1 || data.engine==="reduced" ? "" :
       "Wait for an idle TV. Use Party Break for a queued song and pause videos.";
-    get("[data-test-status]").textContent=active?"Testing at "+test.height+"p · "+test.steps+" of 9 passes checked":
+    get("[data-test-status]").textContent=active?"Testing at "+test.height+"p · "+test.steps+" of "+test.total+" passes checked":
       [test?endings[test.status]+" · "+test.height+"p":"",help].filter(Boolean).join(" · ");
     get("[data-test-results]").hidden=test?.status!=="complete";
     if(test?.status==="complete")results(test);

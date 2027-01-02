@@ -2,6 +2,10 @@
 
 ## Alpha 1.2 preview
 
+Added [cherry3d](../graphics/cherry3d/README.md) on WebGL2 and WebGPU to the remote and the five-way TV benchmark. A live cherry3d WebGPU session can recover through cherry3d GL and Three.js GL. Auto retains its previous behavior.
+
+The TV and phone avoid duplicate connection requests when a tab becomes visible during startup. The TV shares one connection with the base page and can fall back to HTTP polling.
+
 Added [live Club Orbit and phone-controlled benchmarks](../docs/graphics.md), automatic ThreeBlood to Three.js fallback, and WebGL context recovery on the original stage.
 
 ## Alpha 1.1

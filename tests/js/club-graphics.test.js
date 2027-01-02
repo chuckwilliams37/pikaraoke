@@ -74,15 +74,15 @@ it("runs three passes for each available engine and reports only medians",()=>{
   const {start,frame,send,reports,resume}=tv();
   start();
   const passes={};
-  for(let i=0;i<9;i++){
+  for(let i=0;i<15;i++){
     const api=new URL(frame().src).searchParams.get("api");
     const n=passes[api]??0;
     passes[api]=n+1;
     send({done:true,width:1280,height:720,first:[80,60,140][n],p95:24,fps:[59,24,45][n]});
   }
-  expect(passes).toEqual({gl:3,blood:3,gpu:3});
+  expect(passes).toEqual({gl:3,blood:3,gpu:3,cherry_gl:3,cherry_gpu:3});
   const row={first:80,p95:24,fps:45};
-  expect(reports.at(-1)).toEqual({id:"abc",status:"complete",steps:9,fallback:false,results:{gl:row,blood:row,gpu:row}});
+  expect(reports.at(-1)).toEqual({id:"abc",status:"complete",steps:15,fallback:false,results:{gl:row,blood:row,gpu:row,cherry_gl:row,cherry_gpu:row}});
   expect(frame()).toBeNull();
   expect(resume).toHaveBeenCalledOnce();
 });
@@ -90,6 +90,8 @@ it("runs three passes for each available engine and reports only medians",()=>{
 it("skips missing GPU engines, rejects wrong sizes, and respects motion changes",()=>{
   const {start,frame,send,reports,motion,handlers}=tv({gpu:false});
   start();
+  send({done:true,width:640,height:360,first:1,p95:1,fps:1});
+  expect(frame().src).toContain("/cherry/index.html?api=cherry_gl");
   send({done:true,width:640,height:360,first:1,p95:1,fps:1});
   expect(reports.at(-1).status).toBe("unsupported");
   start();
@@ -121,4 +123,62 @@ it("can select Three.js WebGPU explicitly and recover with its WebGL backend",()
   expect(frame().src).toContain("/three/index.html?api=gpu");
   send({error:"lost"});
   expect(frame().src).toContain("/three/index.html?api=gl");
+});
+
+it("moves from cherry3d WebGPU to cherry3d GL and then Three.js, retrying on request",()=>{
+  const {frame,send,reports}=tv();
+  graphics.select("cherry_gpu");
+  graphics.orbit();
+  expect(frame().src).toContain("/cherry/index.html?api=cherry_gpu&live=1");
+  send({error:"lost"});
+  expect(frame().src).toContain("/cherry/index.html?api=cherry_gl&live=1");
+  send({ready:true});
+  expect(reports.at(-1)).toMatchObject({engine:"cherry_gl",reason:"lost"});
+  send({error:"failed"});
+  expect(frame().src).toContain("/three/index.html?api=gl");
+  graphics.leave();
+  graphics.orbit();
+  expect(frame().src).toContain("/three/index.html?api=gl");
+  graphics.select("cherry_gpu",true);
+  vi.advanceTimersByTime(801);
+  expect(frame().src).toContain("api=cherry_gpu");
+});
+
+it("keeps both GL engines available on a TV without WebGPU",()=>{
+  const {frame,send,reports,start}=tv({gpu:false});
+  graphics.select("cherry_gpu");
+  graphics.orbit();
+  send({ready:true});
+  expect(reports.at(-1)).toMatchObject({engine:"cherry_gl",reason:"unavailable"});
+  start();
+  for(let i=0;i<6;i++){
+    expect(frame().src).toMatch(/api=(gl|cherry_gl)$/);
+    send({done:true,width:1280,height:720,first:80,p95:20,fps:55});
+  }
+  const last=reports.at(-1);
+  expect(last.status).toBe("complete");
+  expect(Object.keys(last.results).sort()).toEqual(["cherry_gl","gl"]);
+});
+
+it("skips a cherry3d GPU pass that silently switched API and keeps the GL row",()=>{
+  const {frame,send,reports,start}=tv();
+  start();
+  let attempted=0;
+  for(let i=0;i<13;i++){
+    if(frame().src.endsWith("api=cherry_gpu")){
+      attempted++;
+      send({error:"unavailable"});
+    }else send({done:true,width:1280,height:720,first:80,p95:20,fps:55});
+  }
+  expect(attempted).toBe(1);
+  expect(reports.at(-1).results.cherry_gpu).toBeUndefined();
+  expect(reports.at(-1).results.cherry_gl.fps).toBe(55);
+});
+
+it("keeps an unchanged TV registered while it is visible",()=>{
+  const {reports}=tv();
+  graphics.state("stage");
+  vi.advanceTimersByTime(8000);
+  expect(reports).toHaveLength(3);
+  expect(reports.at(-1)).toMatchObject({engine:"stage",visible:true,idle:true});
 });

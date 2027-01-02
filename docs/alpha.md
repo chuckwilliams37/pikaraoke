@@ -2,7 +2,7 @@
 
 [Download](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/alpha-1.2.zip) · [Install or upgrade](README.md) · [Party guide](../FAMILY-STAGE.md) · [Automated checks](https://github.com/chuckwilliams37/pikaraoke/actions/workflows/club.yml)
 
-The `alpha-1.2` branch adds [live Club Orbit and TV benchmarks](graphics.md). Choose the renderer from a phone and try ThreeBlood WebGPU, Three.js WebGPU or Three.js WebGL2. The classic stage can switch to lighter graphics during WebGL loss and resume after recovery. This is a branch preview. Use its ZIP to install or refresh it.
+The `alpha-1.2` branch adds [live Club Orbit and TV benchmarks](graphics.md). Choose the renderer from a phone and compare ThreeBlood on WebGPU with Three.js and cherry3d on both WebGL2 and WebGPU. The classic stage can switch to lighter graphics during WebGL loss and resume after recovery. This is a branch preview. Use its ZIP to install or refresh it.
 
 ## Previous release
 

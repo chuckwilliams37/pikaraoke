@@ -2,7 +2,7 @@
 
 [Run the phone benchmark](../../docs/graphics.md) · [Live renderer files](../../pikaraoke/static/renderers/) · [Blood source](orbit.blood)
 
-The live Alpha 1.2 scene uses [ThreeBlood 1.6.0](https://github.com/ThreeNativeHQ/threeblood/tree/3f8382e8c1b3491f0c766363daf594515c72621a) selected from [Awesome Blood](https://github.com/hashgraph-online/awesome-blood). The Blood app draws a nebula, 5,000 instanced stars, a planet, 14 rings and bloom. The matching [Three.js port](../../pikaraoke/static/renderers/three/main.js) uses Three.js r180, TSL and the BloomNode addon on WebGL2 or WebGPU. The Club serves both locally. The existing concert bundle remains independent.
+The live Alpha 1.2 scene uses [ThreeBlood 1.6.0](https://github.com/ThreeNativeHQ/threeblood/tree/3f8382e8c1b3491f0c766363daf594515c72621a) selected from [Awesome Blood](https://github.com/hashgraph-online/awesome-blood). The Blood app draws a nebula, 5,000 instanced stars, a planet, 14 rings and bloom. The matching [Three.js port](../../pikaraoke/static/renderers/three/main.js) uses Three.js r180, TSL and the BloomNode addon on WebGL2 or WebGPU. The [cherry3d port](../cherry3d/README.md) adds two more choices. The Club serves all three locally. The existing concert bundle remains independent.
 
 ## Rebuild the interactive scene
 

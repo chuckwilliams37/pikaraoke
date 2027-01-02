@@ -48,13 +48,13 @@ Download the ZIP **on the computer connected to the TV**, extract the whole fold
 
 ## Try live Club Orbit
 
-Tap **Remote → Club Orbit** while the TV is idle to preview the ringed planet. **Auto** tries ThreeBlood with WebGPU and falls back to Three.js with WebGL2. You can also choose either engine directly. The other eight worlds, seasonal scenes and Lucky Points keep their existing stage.
+Tap **Remote → Club Orbit** while the TV is idle to preview the ringed planet. **Auto** tries ThreeBlood with WebGPU and falls back to Three.js with WebGL2. Try **cherry3d GL** or **cherry3d GPU** to compare the new [cherry3d port](graphics/cherry3d/README.md) with Three.js and ThreeBlood. The other eight worlds, seasonal scenes and Lucky Points keep their existing stage.
 
 Signed in as the host? Open **TV benchmark**, pick a resolution and tap **Run on TV**. The phone shows frame rate, frame time and startup time. Songs take priority. [How to compare renderers](docs/graphics.md)
 
 <p align="center">
   <img src="docs/images/club/orbit-tv.png" width="580" alt="Live Club Orbit on the karaoke TV with the scan-to-sing panel">
-  <img src="docs/images/club/orbit-remote.png" width="225" alt="Phone remote showing the three renderer results at 360p">
+  <img src="docs/images/club/orbit-remote.png" width="225" alt="Phone remote showing the five renderer results">
 </p>
 
 ## Give the audience a turn

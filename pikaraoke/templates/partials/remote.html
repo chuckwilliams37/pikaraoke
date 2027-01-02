@@ -50,12 +50,14 @@
           <button type="button" data-mode="blood"><i class="ph ph-planet"></i>ThreeBlood</button>
           <button type="button" data-mode="three"><i class="ph ph-cube"></i>Three.js GL</button>
           <button type="button" data-mode="gpu"><i class="ph ph-cpu"></i>Three.js GPU</button>
+          <button type="button" data-mode="cherry_gl"><i class="ph ph-cherries"></i>cherry3d GL</button>
+          <button type="button" data-mode="cherry_gpu"><i class="ph ph-lightning"></i>cherry3d GPU</button>
         </div>
         <p data-mode-note></p>
         <p data-gfx-notice role="status"></p>
         <details data-benchmark hidden>
           <summary><i class="ph ph-gauge"></i> TV benchmark</summary>
-          <p>Runs Club Orbit on the TV, up to three passes per engine. Songs take priority. Results stay here if you close the remote.</p>
+          <p>Compares five Club Orbit renderers on the TV, three passes per supported mode. Songs take priority. Results stay here if you close the remote.</p>
           <div class="gfx-actions">
             <select aria-label="Benchmark resolution">
               <option value="360">360p</option><option value="720" selected>720p</option><option value="1080">1080p</option>
@@ -63,7 +65,7 @@
             <button type="button" data-test="start"><i class="ph ph-play"></i> Run on TV</button>
             <button type="button" data-test="stop" hidden><i class="ph ph-stop"></i> Stop</button>
           </div>
-          <progress max="9" aria-label="Benchmark progress" hidden></progress>
+          <progress aria-label="Benchmark progress" hidden></progress>
           <p data-test-status role="status"></p>
           <div data-test-results hidden>
             <table><thead><tr><th>Renderer</th><th>FPS</th><th>p95</th><th>Start</th></tr></thead><tbody></tbody></table>
