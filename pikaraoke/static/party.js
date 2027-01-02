@@ -12,26 +12,56 @@
   root.querySelector(".club-sign").textContent = PikaraokeConfig.clubName || "";
   let summoned = false;
   const animate = window.makePartyScenes?.(root.querySelector(".band")) || (() => {});
-  let skyFilm = null;
+  let skyFilm = null, graphics, sceneMode = -1;
+  function detach(){
+    if (root.classList.contains("in-concert")) window.concert?.(null);
+    root.classList.remove("sky-film");
+    animate(-1);
+  }
   function setScene(mode) {
+    graphics?.leave();
+    sceneMode=mode;
+    if (mode===8) {
+      root.classList.remove("sky-film","outdoors");
+      if (graphics?.orbit()) return;
+      mode=sceneMode=0;
+    }
     const theater = skyFilm && root.classList.contains("rolling") && root.classList.contains("lobby") && photo.hidden && !root.classList.contains("ceremony") && !root.hidden;
-    if (theater && mode!==-2) {
+    if (theater && !document.hidden && mode!==-2) {
       if (!root.classList.contains("sky-film")) {
         animate(-1);
         root.classList.toggle("sky-film",!!window.concert?.(root,7,0,false,skyFilm));
+        graphics?.state("idle");
       }
       return;
     }
     root.classList.remove("sky-film");
+    if(mode===9 && graphics?.world(9,null))return;
+    if(mode===9) mode=sceneMode=0;
     if (root.classList.contains("rolling")) mode = -1;
     root.classList.toggle("outdoors",mode>=3);
-    if (mode < 0) {
-      if (root.classList.contains("in-concert")) window.concert?.(null);
-      animate(-1);
+    if (mode < 0 || document.hidden) {
+      detach();
+      graphics?.state("idle");
     } else {
-      animate(window.concert?.(root,mode,0,summoned) ? -1 : mode % 3);
+      const forced=summoned;
+      const classic=()=>{
+        const rendered=window.concert?.(root,mode,0,forced);
+        animate(rendered ? -1 : mode % 3);
+        graphics?.state(rendered?"stage":window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches?"reduced":"flat");
+      };
+      // The original visitor cast stays available on explicit requests.
+      if(forced || !graphics?.world(mode,classic,{visitor:mode>=3 && mode<=5 && Math.random()<.24}))classic();
     }
   }
+  root.addEventListener("club-webgl", event=>{
+    if (root.hidden || document.hidden || graphics?.testing || root.classList.contains("orbit-live")) return;
+    if (event.detail) setScene(sceneMode);
+    else {
+      animate(sceneMode<0 ? -1 : sceneMode%3);
+      graphics?.state("flat");
+    }
+  });
   const share = document.getElementById("party-share");
   let queued = false, natureOnly = false, initialized = false;
   window.clubWipe?.speed?.(PikaraokeConfig.wipeMs);
@@ -57,8 +87,8 @@
     photo.hidden = !url;
     if (url) photo.src = url;
     else photo.removeAttribute("src");
-    setScene(-2);
     root.classList.add("ceremony");
+    setScene(-2);
     root.dataset.scene = "prism";
     root.querySelector("small").textContent = "★  " + card.title + "  ★";
     root.querySelector("strong").textContent = card.name;
@@ -73,6 +103,7 @@
   // stage poll also restores the selection after a TV reconnects.
   function setSeason(season) {
     document.documentElement.dataset.clubSeason = season;
+    graphics?.season(season);
   }
   if (PikaraokeConfig.stageSeason) setSeason(PikaraokeConfig.stageSeason);
   const gameScreen = document.createElement("div");
@@ -111,6 +142,7 @@
   function cue(data) {
     window.clubWipe?.speed?.(data.wipe_ms);
     if (data.season) setSeason(data.season);
+    graphics?.configure(data);
     voice?.configure(data.voice);
     scriptLanguage=data.script_language || "en";
     const fresh = data.banter.length && data.banter.join("\n") !== banter.join("\n");
@@ -135,6 +167,7 @@
     displayGame(!data.game?.pause && !data.show && !data.voting ? data.game : null);
     if (gameId) return;
     if (changed || wasGame || resume) {
+      if (show && graphics?.testing) graphics.leave();
       if (changed && show) window.clubWipe?.sting?.();
       clearInterval(timer);
       rotate();
@@ -217,7 +250,7 @@
   }
 
   function rotate() {
-    if (gameId) return;
+    if (gameId || graphics?.testing) return;
     voice?.stop();
     if (!queued && !awaitingShow && show && index + 1 < show.cards.length) {
       index++;
@@ -255,7 +288,9 @@
       lines = games[game++ % games.length];
     }
     photo.hidden = !memory;
-    const scenes = natureOnly ? [3,4,5] : [6,3,0,7,4,1,5,2];
+    const worlds=[6,3,0,7,4,1,5,2];
+    const scenes = natureOnly ? [3,4,5] : !graphics || queued ? worlds :
+      graphics.mode==="blood" ? worlds.flatMap(world=>[world,8]) : [...worlds,8];
     setScene(memory ? -1 : summoned ? 3+sceneNumber++%3 : scenes[sceneNumber++ % scenes.length]);
     summoned=false;
     root.dataset.scene = ["orbit", "tunnel", "prism"][turn % 3];
@@ -305,6 +340,25 @@
     });
     socket.on("connect",()=>{refreshGuests();refreshStage();});
   }
+  if (api && window.createClubGraphics) {
+    const idle=()=>!root.hidden && !queued && !gameId && root.classList.contains("lobby") &&
+      !root.matches(".ceremony,.rolling,.game-night") && photo.hidden;
+    graphics=window.createClubGraphics({
+      root, socket, base:window.pikaraokeConfig.basePath, idle, detach,
+      preview(scene){
+        clearInterval(timer);
+        setScene(scene);
+        timer=setInterval(rotate,10000);
+      },
+      resume(){if(!root.hidden) setScene(sceneMode>=8?0:sceneMode);}
+    });
+    graphics.configure(PikaraokeConfig.graphicsPreferences);
+    socket.on("graphics_preferences",data=>{
+      stageRequest++;
+      graphics.configure(data,true);
+    });
+    window.clubScoreStage=graphics.score;
+  }
   window.partyStage = {
     refreshStage,
     emceeUpdate(stop) {
@@ -315,6 +369,12 @@
     },
     ...(api ? {} : {preview: cue, reelScene}),
     remote(command) {
+      if (command.startsWith("renderer:")) {
+        stageRequest++;
+        const [,mode,scene]=command.split(":");
+        graphics?.select(mode,true,Number(scene??8));
+        return;
+      }
       if (command.startsWith("wipe:")) {
         stageRequest++;
         window.clubWipe?.speed?.(Number(command.slice(5)));
@@ -409,6 +469,7 @@
         refreshStage();
         if (api) stageTimer = setInterval(refreshStage, 3000);
         if (api) galleryTimer = setInterval(refreshGuests, 5000);
+        if (queued && graphics?.testing) graphics.leave();
         if (next && round % 3 === 2) round++;
         rotate();
         timer = setInterval(rotate, 10000);

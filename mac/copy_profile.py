@@ -50,7 +50,7 @@ def prepare(source, target):
         shutil.copyfile(config, target / "config.ini")
         prefs.read(target / "config.ini", encoding="utf-8")
         print("Copied preferences from", config)
-    for file in ("reels.json", "reels-review.json"):
+    for file in ("reels.json", "reels-review.json", "graphics.json"):
         if (source / file).is_file():
             shutil.copyfile(source / file, target / file)
     previous = source / "pikaraoke.db"

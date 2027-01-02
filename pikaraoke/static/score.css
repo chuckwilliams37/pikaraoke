@@ -427,3 +427,18 @@ body.wiping > .club-wipe {
 #party.on-break.game-night ~ #bottom-container #up-next::before {
   content:"Party Break  •  En pausa";display:block;font-weight:bold;color:#fff0bf;
 }
+
+/* Rendering frames stay behind captions, real scores and the fireworks canvas. */
+#score.cherry-score > .orbit-layer {z-index:0}
+#party.sample-show section {visibility:hidden}
+#party.orbit-live:not(.sample-show) section {isolation:isolate}
+#party.orbit-live section::before {
+  content:"";position:absolute;inset:-12%;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse,#10062bd9,transparent 74%);
+}
+:is(#party,#score) .orbit-layer {position:absolute;inset:0;overflow:hidden;background:#080d24;pointer-events:none}
+:is(#party,#score) .orbit-layer iframe {position:absolute;left:50%;top:50%;border:0;max-width:none;max-height:none;pointer-events:none}
+#party:is(.orbit-live,.orbit-test) :is(.portal,.band) {display:none}
+#party.orbit-live section {text-shadow:0 3px 16px #010313}
+#party.orbit-test > :not(.orbit-layer,.orbit-test-label) {visibility:hidden}
+#party .orbit-test-label {position:absolute;top:6%;left:50%;transform:translateX(-50%);background:#060d23df;padding:.65em 1.25em;border:1px solid #8cebdd6b;border-radius:.8em;font-size:clamp(10px,1.85vw,40px);white-space:nowrap}

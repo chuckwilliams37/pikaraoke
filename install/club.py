@@ -21,11 +21,13 @@ BASE = (
 )
 RELEASES = BASE / "releases"
 APP_SOURCE = Path(__file__).resolve().parents[1]
-ARCHIVE = "https://codeload.github.com/chuckwilliams37/pikaraoke/zip/refs/heads/main"
+CHANNEL = "main"
+ARCHIVE = f"https://codeload.github.com/chuckwilliams37/pikaraoke/zip/refs/heads/{CHANNEL}"
 CONTENTS = (
     "pyproject.toml",
     "uv.lock",
     "docs",
+    "graphics",
     "pikaraoke",
     "install",
     "mac",
@@ -115,7 +117,7 @@ def copy_kit(source, app):
 
 
 def download(path):
-    print("Downloading the Club update from GitHub…", flush=True)
+    print("Downloading the Club update from GitHub (main)…", flush=True)
     archive = path / "source.zip"
     with (
         urllib.request.urlopen(ARCHIVE, timeout=90) as response,
@@ -128,14 +130,14 @@ def download(path):
         for member in kit.infolist():
             parts = member.filename.split("/")
             if (
-                parts[0] != "pikaraoke-main"
+                parts[0] != f"pikaraoke-{CHANNEL}"
                 or ".." in parts
                 or any("\\" in p or ":" in p for p in parts)
             ):
                 raise SystemExit("Unexpected Club archive layout.")
             if len(parts) > 1 and parts[1] in CONTENTS:
                 kit.extract(member, path)
-    return path / "pikaraoke-main"
+    return path / f"pikaraoke-{CHANNEL}"
 
 
 def shortcut(path, content):

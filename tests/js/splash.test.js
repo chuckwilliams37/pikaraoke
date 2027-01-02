@@ -648,6 +648,23 @@ describe("ui scaling", () => {
 });
 
 describe("socket housekeeping", () => {
+  it("shares the TV socket and never repeats an active handshake when the tab becomes visible", () => {
+    expect(window.socket).toBe(socketStub);
+    const connect = vi.fn();
+    Object.assign(socketStub, { connected: false, active: true, connect });
+    try {
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(connect).not.toHaveBeenCalled();
+      socketStub.active = false;
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(connect).toHaveBeenCalledOnce();
+    } finally {
+      socketStub.connected = true;
+      delete socketStub.active;
+      delete socketStub.connect;
+    }
+  });
+
   it("registers the splash on connect", () => {
     socketStub.fire("connect");
     expect(socketStub.emitted).toContainEqual(["register_splash"]);

@@ -1,5 +1,19 @@
 # Chuck & Deborah’s Karaoke Club
 
+## [Alpha 1.2 prerelease](https://github.com/chuckwilliams37/pikaraoke/releases/tag/club-alpha-1.2)
+
+Promoted Alpha 1.2 to `main`. Existing Alpha 1.1 users can stop the server, run **Update Karaoke Club** and reopen **Start Karaoke Club**. The tagged Alpha 1.2 installers continue to follow `alpha-1.2`. The installer checks now run from extracted platform ZIPs.
+
+Added **Benchmark all scenes** on the host remote. Auto chooses a renderer per scene using the TV’s own measurements. Results and Auto picks survive restarts and upgrades. Interrupted runs preserve the previous set.
+
+Extended cherry3d to the eight original worlds and Lucky Points. **Remote → TV graphics** now has ten preview choices, silent sample fireworks and host-only benchmarks with results saved by scene and resolution. The warmup check rejects blank frames. Three.js can take over during a reveal without changing the score.
+
+Added [cherry3d](../graphics/cherry3d/README.md) on WebGL2 and WebGPU to the remote and the five-way TV benchmark. A live cherry3d WebGPU session can recover through cherry3d GL and Three.js GL.
+
+The TV and phone avoid duplicate connection requests when a tab becomes visible during startup. The TV shares one connection with the base page and can fall back to HTTP polling.
+
+Added [live Club Orbit and phone-controlled benchmarks](../docs/graphics.md), automatic ThreeBlood to Three.js fallback, and WebGL context recovery on the original stage.
+
 ## Alpha 1.1
 
 [Club release notes and Family Stage checklist](../docs/alpha.md) · [Install and update](../docs/README.md)

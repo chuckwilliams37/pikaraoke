@@ -25,6 +25,7 @@
   const access = document.getElementById("remote-access");
   const get = selector => panel.querySelector(selector);
   const key = id => get('[data-command="' + id + '"]');
+  const graphics=window.createGraphicsPhone?.(sheet,get("#graphics-panel"));
   const feedback = get("[role=status]");
   const expand = get("[data-expand]");
   const retry = access.querySelector("button");
@@ -67,6 +68,7 @@
 
   function status(data) {
     party = data;
+    graphics?.status(data);
     const allowed = !!data?.remote;
     panel.hidden = !allowed;
     slot?.closest("#focus-slot")?.classList.toggle("has-remote", allowed);
@@ -125,6 +127,7 @@
       sheet.append(panel);
       if (!slot) status(undefined);
       sheet.showModal();
+      graphics?.open();
       sheet.scrollTop = 0;
       if (!slot || !party) check();
       if (!slot || !np) window.clubFamily.reloadTurn();
@@ -140,6 +143,7 @@
   }
   function dock() {
     if (sheet.open) return;
+    graphics?.close();
     revision++;
     if (slot) {
       slot.append(panel);
@@ -231,7 +235,7 @@
     const refresh = () => { if (!slot && sheet.open) check(); };
     for (const event of ["connect","party_change","reels_change"]) window.socket?.on(event,refresh);
     window.socket?.on("family_remote",command => {
-      if (/^(wipe|season):/.test(command)) refresh();
+      if (/^(wipe|season|renderer):/.test(command)) refresh();
     });
     window.addEventListener("online",refresh);
     window.addEventListener("offline",() => {

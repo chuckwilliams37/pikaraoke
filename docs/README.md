@@ -1,23 +1,25 @@
 # Chuck & Deborah’s Karaoke Club · Setup and updates
 
-[Club home](../README.md) · [Download the latest alpha](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/main.zip) · [Family Stage guide](../FAMILY-STAGE.md) · [Alpha notes](alpha.md)
+[Club home](../README.md) · [Download Alpha 1.2 prerelease](https://github.com/chuckwilliams37/pikaraoke/releases/tag/club-alpha-1.2) · [Family Stage guide](../FAMILY-STAGE.md) · [Alpha notes](alpha.md)
 
 Install once on the computer that drives the TV. Everyone else joins from a browser. The ZIP includes the full Club source, controls, games, scenes and setup scripts. Initial setup and updates need internet access. Bring your own songs.
+
+**Already on Alpha 1.1?** Use your existing **Update Karaoke Club** shortcut to get [Alpha 1.2 and TV benchmarks](graphics.md). [Jump to the upgrade steps](#updates-and-rollback).
 
 ## Before you start
 
 1. Back up your library and settings, connect any external song drive and stop PiKaraoke or a running Club server. Use your regular login.
-2. Download and **extract the whole ZIP**. The GitHub folder is called `pikaraoke-main`. If you downloaded a copy named `Karaoke Club`, open that folder instead.
+2. Download and **extract the whole ZIP**. Choose the platform ZIP in the release assets and open its **START HERE.txt** file.
 3. Open the installer for your computer below. Check the song folder it reports. For a new library, press Enter if offered to create `pikaraoke-songs` in your home folder. Otherwise enter the full path of a dedicated song folder without quotes.
 4. **Set a host password** when prompted. A blank password gives everyone administrator access and disables protected party features. To set it later, stop the Club and rerun setup.
 5. Open **Start Karaoke Club**. Keep its terminal open. If the TV browser does not open, visit [the local player](http://127.0.0.1:5555/splash) on the computer. Keep just one TV player visible.
 
 ## macOS
 
-Open Terminal and run the following for a GitHub download extracted in Downloads.
+Open Terminal and run the following for the macOS ZIP extracted in Downloads.
 
 ```sh
-cd "$HOME/Downloads/pikaraoke-main"
+cd "$HOME/Downloads/Karaoke-Club-1.2-macOS"
 bash "Install Mac.command"
 ```
 
@@ -49,7 +51,7 @@ Raspberry Pi uses the Linux installer. Test TV playback and 3D performance on yo
 
 ## Existing libraries
 
-Setup creates a separate installation and copies the detected configuration, database, history, favorites and saved video rotation when present. It checks a SQLite snapshot before switching. Later upgrades copy the active Club profile. Reconnect removable drives before starting. If the reported song directory is wrong, stop before making library edits and rerun setup with the correct path.
+Setup creates a separate installation and copies the detected configuration, database, history, favorites, saved TV graphics picks and video rotation when present. It checks a SQLite snapshot before switching. Later upgrades copy the active Club profile. Reconnect removable drives before starting. If the reported song directory is wrong, stop before making library edits and rerun setup with the correct path.
 
 | Host | First profile checked | Club installation and launch options |
 | --- | --- | --- |
@@ -94,7 +96,17 @@ For persistent launch options create `launch-args.txt` inside the Club installat
 
 ## Updates and rollback
 
-Stop the server with Ctrl+C. Open **Update Karaoke Club** from the same place as Start, let it finish, then open **Start Karaoke Club**. On Linux these are also `.sh` scripts in the installation folder. Updates fetch the Club’s `main` branch. The original Family Stage Mac updater can take the transition update from `family-stage` and will use `main` for subsequent updates. If a launcher is missing, extract the latest ZIP and run setup again.
+### Upgrade from Alpha 1.1
+
+1. Back up your songs and settings. Connect the drive containing your library and use your usual account. Stop the server with Ctrl+C in its terminal.
+2. Open **Update Karaoke Club**. Look on the desktop on Mac and Windows, or in Applications on Linux. Leave the window open until the update completes.
+3. Open **Start Karaoke Club**. Reload the TV and phone pages. Sign in as host and look under **Remote → TV graphics → TV benchmark** for **Benchmark all scenes**.
+
+The Alpha 1.1 shortcut downloads `main`. It copies your profile, keeps songs in place and stays on `main` for future updates. If the shortcut is missing, [download the main ZIP](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/main.zip), extract it and run the installer for your platform inside `pikaraoke-main`.
+
+The separate Alpha 1.2 prerelease ZIPs include launchers that follow `alpha-1.2`. Those users already have Alpha 1.2 and can run the main ZIP installer once if they want to switch channels.
+
+### Roll back
 
 To undo a Club update, stop the server and open **Roll Back Karaoke Club**, then start again. You get the previous program and its profile, including its settings and history as of that update. Later changes stay in the other profile. Songs and shared video files are outside the rollback. You can also stop the Club and launch the original PiKaraoke installation.
 

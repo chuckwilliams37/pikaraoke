@@ -23,7 +23,7 @@ from pikaraoke.lib.current_app import (
     queue_phone,
 )
 from pikaraoke.lib.singer_manager import SINGER_NAME_MAX_LENGTH, normalize_name
-from pikaraoke.routes import controller, geek
+from pikaraoke.routes import controller, geek, graphics
 from pikaraoke.routes.queue_api import _do_enqueue
 from pikaraoke.routes.reels import playlist
 from pikaraoke.routes.selfies import _room, _session
@@ -216,6 +216,7 @@ def stage():
         banter=state["banter"],
         voting=state["voting"],
         season=get_stage_season(),
+        **graphics.preferences(),
         wipe_ms=get_wipe_ms(),
         game=_game_view(state),
         voice=state["voice"],
@@ -313,6 +314,18 @@ def host():
         get_karaoke_instance().set_party_break(action == "break_on")
         broadcast_event("family_game", {})
         return jsonify(ok=True)
+    if action in ("graphics_start", "graphics_all", "graphics_stop"):
+        if action != "graphics_stop":
+            error = graphics.start(
+                data.get("height"),
+                data.get("scene", graphics.ORBIT),
+                batch=action == "graphics_all",
+            )
+            if error:
+                return _error(error)
+        else:
+            graphics.stop()
+        return jsonify(graphics.summary(True))
     if action == "soundcheck":
         return _soundcheck(state)
     if action in ("open", "open_locked"):
@@ -546,6 +559,10 @@ def interact():
         if people.pop(token, None):
             broadcast_event("party_change", {})
         return jsonify(ok=True)
+    if action == "graphics":
+        if not (is_admin() or state["shared"]):
+            abort(403)
+        return jsonify(graphics.summary(is_admin() and get_admin_auth().is_password_set()))
     if action == "status":
         permitted = is_admin()
         protected = get_admin_auth().is_password_set()
@@ -589,6 +606,8 @@ def interact():
             "voting": state["voting"],
             "winners": state["winners"],
         }
+        if result["remote"]:
+            result["graphics"] = graphics.summary(admin)
         if admin:
             result.update(
                 ready=_readiness(state),
@@ -749,7 +768,15 @@ def _remote(command, turn=None):
             return _error("Playback changed. Check the singer and try again.")
     if command in ("play", "skip") and k.party_break is True and not player.now_playing:
         return _error("Party break. The host can resume the queue on Home.")
-    if command in ("wipe:0", "wipe:750", "wipe:1500", "wipe:2000"):
+    if isinstance(command, str) and command.startswith("renderer:"):
+        value, sep, scene = command.removeprefix("renderer:").partition(":")
+        if sep and scene not in {str(i) for i in graphics.SCENES}:
+            return _error("Unknown scene.")
+        error = graphics.select(value)
+        if error:
+            return _error(error)
+        broadcast_event("family_remote", command)
+    elif command in ("wipe:0", "wipe:750", "wipe:1500", "wipe:2000"):
         current_app.extensions["club_wipe_ms"] = int(command.removeprefix("wipe:"))
         broadcast_event("family_remote", command)
     elif isinstance(command, str) and command.startswith("season:"):

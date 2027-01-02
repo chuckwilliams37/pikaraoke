@@ -33,6 +33,7 @@ PUBLIC_EVENTS = [
     ("end_song", ("complete",)),
     ("start_song", ()),
     ("register_splash", ()),
+    ("graphics_report", ({"engine": "gl"},)),
     ("geek_signal", ({"event": "ready"},)),
     ("emcee_ready", ({"visible":True,"en":True,"status":"ready"},)),
     ("playback_position", (12.5,)),

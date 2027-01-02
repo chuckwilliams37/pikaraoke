@@ -91,3 +91,38 @@ it("moves the same controls across pages and immediately honors lock, offline an
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({action:"status"});
 });
+
+it("starts one batch from the host remote and opens a saved pick without retesting",async()=>{
+  await import("../../pikaraoke/static/graphics-scenes.js");
+  await import("../../pikaraoke/static/graphics-phone.js");
+  document.body.innerHTML=markup;
+  const phone=window.createGraphicsPhone(get("#remote-sheet"),get("#graphics-panel"));
+  const graphics={mode:"auto",screens:1,idle:true,available:true,height:1080};
+  phone.status({...active,host:true,graphics});
+  const call=vi.fn().mockResolvedValue({
+    ...graphics,testing:true,available:false,
+    test:{all:true,scene:5,status:"running",height:1080,steps:45,total:96}
+  });
+  vi.stubGlobal("clubPartyCall",call);
+  get("[data-test=all]").click();
+  get("[data-test=all]").click();
+  await vi.waitFor(()=>expect(get("[data-test=stop]").hidden).toBe(false));
+  expect(call).toHaveBeenCalledWith("host","graphics_all",{height:1080,scene:8});
+  expect(get("[data-batch-status]").textContent).toContain("6 of 10 · Aurora Lake");
+  expect(get("#graphics-panel progress").value).toBe(45);
+  phone.status({...active,host:true,graphics:{
+    ...graphics,autoRenderers:{9:"cherry_gl"},sources:{9:"9:720"},
+    history:{"9:720":{results:{cherry_gl:{fps:59,p95:21,first:51}}}},unsaved:true
+  }});
+  get("[data-test-status]").scrollIntoView=vi.fn();
+  get("[data-view]").click();
+  expect(get("[data-scene]").value).toBe("9");
+  expect(get("[data-resolution]").value).toBe("720");
+  expect(get(".auto-pick").textContent).toContain("cherry3d GL");
+  expect(get("[data-unsaved]").hidden).toBe(false);
+  expect(call).toHaveBeenCalledOnce();
+  phone.status({...active,graphics:{mode:"auto",screens:1}});
+  expect(get("[data-benchmark]").hidden).toBe(true);
+  expect(get("[data-view]")).toBeNull();
+  expect(get(".auto-pick")).toBeNull();
+});

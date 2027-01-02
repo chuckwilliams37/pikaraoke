@@ -1,7 +1,7 @@
 name: Club alpha
 on:
   push:
-    branches: [main]
+    branches: [main, alpha-1.2]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -33,8 +33,11 @@ jobs:
         run: command -v ffmpeg || brew install ffmpeg
       - if: runner.os == 'Windows'
         run: choco install ffmpeg -y --no-progress
-      - name: Install, upgrade, launch, test HTTP and roll back
-        run: python scripts/verify_club_install.py
+      - name: Package, install, upgrade, launch, test HTTP and roll back
+        run: python scripts/verify_club_install.py --packaged
+      - name: Upgrade with the published Alpha 1.1 shortcut
+        if: github.repository == 'chuckwilliams37/pikaraoke' && github.ref == 'refs/heads/main'
+        run: python scripts/verify_club_install.py --from-alpha-1.1
   regression:
     runs-on: ubuntu-latest
     timeout-minutes: 12

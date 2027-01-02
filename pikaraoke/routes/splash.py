@@ -15,6 +15,7 @@ from pikaraoke.lib.current_app import (
     get_stage_season,
     get_wipe_ms,
 )
+from pikaraoke.routes import graphics
 
 _ = flask_babel.gettext
 
@@ -109,6 +110,7 @@ def splash():
         "splash.html",
         site_title=site_name,
         stage_season=get_stage_season(),
+        graphics_preferences=graphics.preferences(),
         wipe_ms=get_wipe_ms(),
         blank_page=True,
         url=k.url,

@@ -178,7 +178,8 @@
     document.addEventListener("visibilitychange",()=>{
       if(document.hidden) return;
       reloadTurn();
-      if(!window.socket?.connected) window.socket?.connect();
+      // A pending Socket.IO handshake is already active on return to the tab.
+      if(!window.socket?.connected && !window.socket?.active) window.socket?.connect();
     });
     // Keep shared participants available while a parent searches or browses.
     setInterval(async()=>{

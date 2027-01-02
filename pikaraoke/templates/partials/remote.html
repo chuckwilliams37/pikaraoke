@@ -43,6 +43,51 @@
         {{ key('higher','music-notes-plus','Key +') }}
         {{ key('score','trophy','Points on / off') }}
       </div>
+      <section id="graphics-panel" hidden>
+        <h3><i class="ph ph-planet" aria-hidden="true"></i> TV graphics <span data-engine></span></h3>
+        <div class="gfx-actions">
+          <select data-scene aria-label="Scene to preview or benchmark"></select>
+          <button type="button" data-preview><i class="ph ph-eye"></i> Preview</button>
+        </div>
+        <p data-now></p>
+        <div class="remote-grid" role="group" aria-label="TV renderer">
+          <button type="button" data-mode="auto"><i class="ph ph-magic-wand"></i>Auto</button>
+          <button type="button" data-mode="blood"><i class="ph ph-planet"></i>ThreeBlood</button>
+          <button type="button" data-mode="three"><i class="ph ph-cube"></i>Three.js GL</button>
+          <button type="button" data-mode="gpu"><i class="ph ph-cpu"></i>Three.js GPU</button>
+          <button type="button" data-mode="cherry_gl"><i class="ph ph-cherries"></i>cherry3d GL</button>
+          <button type="button" data-mode="cherry_gpu"><i class="ph ph-lightning"></i>cherry3d GPU</button>
+        </div>
+        <p data-mode-note></p>
+        <p data-gfx-notice role="status"></p>
+        <details data-benchmark hidden>
+          <summary><i class="ph ph-gauge"></i> TV benchmark</summary>
+          <p>Run one scene or test all ten in a few minutes. Songs take priority. You can close the remote.</p>
+          <div class="gfx-actions">
+            <select data-resolution aria-label="Benchmark resolution">
+              <option value="360">360p</option><option value="720" selected>720p</option><option value="1080">1080p</option>
+            </select>
+            <button type="button" data-test="start"><i class="ph ph-play"></i> Run on TV</button>
+            <button type="button" data-test="stop" hidden><i class="ph ph-stop"></i> Stop</button>
+          </div>
+          <button type="button" data-test="all"><i class="ph ph-stack"></i> Benchmark all scenes</button>
+          <p data-all-note>Finishing all ten switches to Auto. Your TV computer remembers each pick after a restart.</p>
+          <progress aria-label="Benchmark progress" hidden></progress>
+          <p data-batch-status role="status"></p>
+          <p data-unsaved role="alert" hidden>Couldn’t save to the TV computer. These results will only last until restart.</p>
+          <p data-test-status role="status"></p>
+          <div data-test-results hidden>
+            <table><thead><tr><th>Renderer</th><th>FPS</th><th>p95</th><th>Start</th></tr></thead><tbody></tbody></table>
+            <p data-fallback hidden>Auto skips WebGPU results from a fallback adapter. It may be running in software.</p>
+            <p>Higher FPS is smoother. Lower p95 frame time and startup time are better. A dash means the test couldn’t finish on this TV.</p>
+          </div>
+          <details data-picks hidden>
+            <summary></summary>
+            <p>Tap a scene for its results. Auto favors high FPS, then steady frames and quick startup.</p>
+            <div data-pick-list></div>
+          </details>
+        </details>
+      </section>
       <section id="remote-video">
         <h3>Intermission video</h3>
         <div class="remote-grid">
@@ -83,4 +128,6 @@
     </div>
   </section>
 </dialog>
+<script src="{{ url_for('static', filename='graphics-scenes.js') }}"></script>
+<script src="{{ url_for('static', filename='graphics-phone.js') }}"></script>
 <script src="{{ url_for('static', filename='remote.js') }}"></script>

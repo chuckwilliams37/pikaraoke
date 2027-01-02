@@ -23,6 +23,10 @@ window.initPartyGuide = () => {
     const dest=document.getElementById(target);
     if(!dest || dest.closest("[hidden]")) return;
     if(dest.closest("#tv-remote") && window.clubRemote) {
+      if (target==="graphics-panel") {
+        const details=dest.querySelector("details");
+        if (details && !details.hidden) details.open=true;
+      }
       window.clubRemote.open(target==="tv-remote" ? null : target);
       return;
     }
@@ -92,6 +96,9 @@ window.initPartyGuide = () => {
     const options=classify=>all.filter(b=>classify(b.dataset.command)).map(b=>b.textContent.trim());
     item("television","TV remote","Use the buttons on Home or tap Remote beside Selected singer on any page. All controls opens the full remote. "+(song?"Check with the singer before changing playback.":np?.party_break?"The queue is held until the host resumes.":"Start plays a waiting song. Key and restart need a song playing."),
       "tv-remote",options(id=>audio.includes(id)));
+    if(party.graphics) item("planet","TV graphics · Club Orbit and more","Preview all eight worlds, Club Orbit or a silent Lucky Points sample. Try cherry3d GL, cherry3d GPU or Three.js GL. Orbit also offers ThreeBlood and Three.js GPU. GL uses WebGL2 and GPU uses WebGPU."+
+      (party.host?" Run a single TV benchmark or tap Benchmark all scenes on an idle TV. Auto remembers the best renderer for each scene after restart. Review Auto picks at 360p, 720p or 1080p.":" The host can run a benchmark."),
+      "graphics-panel",[...(window.clubSceneNames||[]),"Renderer","Preview",...(party.host?["Run on TV","Benchmark all scenes","Auto picks","Stop","FPS","Frame time","Startup"]:[])]);
     item("shooting-star","Star transitions","Choose a speed for songs, games, awards and videos."+
       (party.wipe_ms===0?" Select a speed to enable the preview.":" Preview on an idle TV."),
       "wipe-picker",labels("#tv-remote [data-wipe]").concat(options(id=>id==="wipe_preview")));

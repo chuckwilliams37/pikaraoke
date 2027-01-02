@@ -1,14 +1,26 @@
-# Chuck & Deborah’s Karaoke Club · Alpha 1.1
+# Chuck & Deborah’s Karaoke Club · Alpha 1.2
 
-[Download](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/main.zip) · [Install or upgrade](README.md) · [Party guide](../FAMILY-STAGE.md) · [Automated checks](https://github.com/chuckwilliams37/pikaraoke/actions/workflows/club.yml)
+[Download installers](https://github.com/chuckwilliams37/pikaraoke/releases/tag/club-alpha-1.2) · [Install or upgrade](README.md) · [Party guide](../FAMILY-STAGE.md) · [Automated checks](https://github.com/chuckwilliams37/pikaraoke/actions/workflows/club.yml)
 
-This release builds directly on the [Family Stage guest-video build](https://github.com/chuckwilliams37/pikaraoke/commit/d59b803343b38a874456dae085d686b661fbfc9a). The default branch is `main`. Existing Mac launchers can update through `family-stage`. The older `master` history remains available.
+Alpha 1.2 adds [scene previews and TV benchmarks](graphics.md). Use **Benchmark all scenes** on the host phone to tune Auto for this computer. It saves the picks across restarts and upgrades. Compare cherry3d WebGL2 and WebGPU with the original Three.js stage for eight worlds and Lucky Points. Club Orbit also offers ThreeBlood and Three.js WebGPU. The classic stage can switch to lighter graphics during WebGL loss and resume after recovery. If the TV loses its graphics device during Lucky Points, the score and message stay on screen while the renderer changes.
+
+The TV now shares one socket connection across its controls and avoids duplicate connections when its tab becomes active again. The installer tests exercise each platform ZIP through setup, upgrade, launch and rollback.
+
+## Upgrade to Alpha 1.2
+
+**Alpha 1.1 users can use their existing shortcut.** Back up your songs, stop the Club with Ctrl+C, open **Update Karaoke Club**, then open **Start Karaoke Club** after the update finishes. Your updater follows `main`, copies your profile and reuses your library. The separate prerelease ZIPs stay on the `alpha-1.2` channel. [Update steps](README.md#updates-and-rollback)
+
+**Roll Back Karaoke Club** restores the previous program and profile. Both versions share media files.
+
+## Previous release
+
+[Alpha 1.1](https://github.com/chuckwilliams37/pikaraoke/releases/tag/club-alpha-1.1) builds directly on the [Family Stage guest-video build](https://github.com/chuckwilliams37/pikaraoke/commit/d59b803343b38a874456dae085d686b661fbfc9a). The default branch is `main`. Some earlier Mac launchers follow `family-stage`. The older `master` history remains available.
 
 ## Mac updater fix
 
 Alpha 1.1 fixes a legacy Mac updater that could replace its own script while it was running. If an earlier update ended with a shell syntax error, stop the server, extract the latest ZIP and run `bash "Install Mac.command"` in the new folder. The installer copies the current profile and keeps the existing song folder.
 
-## What’s new
+## Included from Alpha 1.1
 
 - One download for macOS, Windows, Linux and 64-bit Raspberry Pi OS, with per-user launchers, profile migration and rollback.
 - A persistent progress bar on the phone and inside Remote. Send videos and selfies while browsing, check receipts and retry a single failed file. The host can stop the rest of a batch by closing submissions.
@@ -23,6 +35,7 @@ Use this checklist with a second phone before inviting a crowd. The links lead t
 | --- | --- |
 | [Share a phone](../FAMILY-STAGE.md#sharing-a-phone), queue a favorite and switch singers | Operator, selected singer, On stage and Up next show the right people. The intended singer can start a held turn. |
 | [Use the TV remote](../FAMILY-STAGE.md#shared-tv-remote) from the songbook | Check pause, resume, volume, key, music, scenes and fireworks. Lock the remote as host and check guest access again. |
+| [Compare graphics](graphics.md) | Tap **Benchmark all scenes**, browse the library, then check **Auto picks**. Restart the Club and confirm the picks. Retest Lucky Points with **Run on TV**. |
 | [Open Backstage](../FAMILY-STAGE.md#backstage-on-the-phone) | Accept a duet or a nomination. Vote on air guitar. Try [audience reactions](../FAMILY-STAGE.md#audience-reactions) during a song. |
 | [Hold the queue](../FAMILY-STAGE.md#party-readiness-and-party-break) | Start [Critter Quest, Picture Bingo, Freeze Dance, Mystery Challenge or Wheel of Destiny](../FAMILY-STAGE.md#family-game-night). Try English + Español, earn stars and resume the same queue. |
 | [Review selfies](../FAMILY-STAGE.md#party-selfies) and [videos](../FAMILY-STAGE.md#guest-video-uploads) | Preview privately. Approve and save a short section. Confirm the rotation resumes, try full screen and skip a clip. |

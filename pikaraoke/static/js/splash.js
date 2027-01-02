@@ -1,5 +1,12 @@
 const withBasePath = (path) => `${window.pikaraokeConfig.basePath}${path}`;
-const socket = io({ path: window.pikaraokeConfig.socketioPath });
+// Share the TV connection with the base template when it initializes on DOM ready.
+// Start directly on WebSocket to save the initial polling round trips.
+// Socket.IO 4.8 will retry over HTTP when the host cannot open a WebSocket.
+const socket = window.socket ??= io({
+  path: window.pikaraokeConfig.socketioPath,
+  transports: typeof WebSocket === "function" ? ["websocket", "polling"] : ["polling"],
+  tryAllTransports: true,
+});
 let mouseTimer = null;
 let cursorVisible = false;
 let nowPlaying = {};
@@ -1001,7 +1008,9 @@ const handleSocketRecovery = () => {
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === 'visible') {
       autoplayConfirmed && loadNowPlaying();
-      if (!socket.connected) socket.connect();
+      // active includes a pending handshake and automatic retries. Calling
+      // connect a second time mid-handshake can make the server refuse the TV.
+      if (!socket.connected && !socket.active) socket.connect();
     }
   });
 }
