@@ -5,23 +5,23 @@
 # Chuck & Deborah’s Karaoke Club
 
 [![Club alpha checks](https://github.com/chuckwilliams37/pikaraoke/actions/workflows/club.yml/badge.svg?branch=alpha-1.2)](https://github.com/chuckwilliams37/pikaraoke/actions/workflows/club.yml)
-**[Download Alpha 1.2 preview](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/alpha-1.2.zip)** · [Setup and updates](docs/README.md) · [Party guide](FAMILY-STAGE.md) · [What’s in this alpha](docs/alpha.md)
+**[Download Alpha 1.2 prerelease](https://github.com/chuckwilliams37/pikaraoke/releases/tag/club-alpha-1.2)** · [Setup and updates](docs/README.md) · [Party guide](FAMILY-STAGE.md) · [What’s in this alpha](docs/alpha.md)
 
 Put karaoke on the TV and pass the mic around. Guests scan a QR code, pick songs and run the show from their phone. Kids can share a parent’s phone, play bilingual games between turns and send a flying saucer across the stage.
 
-![The mountain lake stage with ducks, the Club crest and a scan-to-sing invitation](docs/images/club/lake.png)
+![Sunset Lake on the TV with a duet prompt and the scan-to-sing invitation](docs/images/club/cherry-lake.png)
 
-## Get set up
+## Get Alpha 1.2
 
-Download the ZIP **on the computer connected to the TV**, extract the whole folder and choose one installer. Phones just need a browser on the same Wi-Fi.
+Download **one ZIP on the computer connected to the TV**. Extract the entire folder and open **START HERE.txt**. Setup needs internet access to install dependencies. Bring your own songs. Phones just need a browser on the same Wi-Fi.
 
-| Host | In the extracted folder | After setup |
+| Download | Run in the extracted folder | Setup guide |
 | --- | --- | --- |
-| [macOS](mac/README.md) | In Terminal, run `bash "Install Mac.command"` | Open **Start Karaoke Club** on the desktop |
-| [Windows](docs/README.md#windows) | Double-click **Install Windows.cmd** | Open **Start Karaoke Club** on the desktop |
-| [Linux or 64-bit Raspberry Pi OS](docs/README.md#linux-and-raspberry-pi) | In a terminal, run `bash "Install Linux.sh"` | Choose **Start Karaoke Club** in Applications |
+| [**Mac**](https://github.com/chuckwilliams37/pikaraoke/releases/download/club-alpha-1.2/Karaoke-Club-1.2-macOS.zip) | In Terminal, run `bash "Install Mac.command"` | [macOS](mac/README.md) |
+| [**Windows**](https://github.com/chuckwilliams37/pikaraoke/releases/download/club-alpha-1.2/Karaoke-Club-1.2-Windows.zip) | Double-click **Install Windows.cmd** | [Windows](docs/README.md#windows) |
+| [**Linux**](https://github.com/chuckwilliams37/pikaraoke/releases/download/club-alpha-1.2/Karaoke-Club-1.2-Linux.zip) | In a terminal, run `bash "Install Linux.sh"` | [Linux and 64-bit Raspberry Pi OS](docs/README.md#linux-and-raspberry-pi) |
 
-**Already using Family Stage or Alpha 1.1?** Back up your music and stop the server with Ctrl+C. Run the installer in the extracted **alpha-1.2** folder, then **Start Karaoke Club**. Setup copies your profile and reuses your song folder in place. The usual **Update Karaoke Club** launcher still follows `main`. [Alpha 1.1 installers](https://github.com/chuckwilliams37/pikaraoke/releases/tag/club-alpha-1.1) · [Migration and rollback](docs/README.md#existing-libraries)
+**Upgrading from Family Stage or Alpha 1.1?** Back up your music, stop the server with Ctrl+C and run the new installer once. It copies your profile and uses your songs in place. Open **Start Karaoke Club**. The new **Update Karaoke Club** follows the `alpha-1.2` branch. [Migration and rollback](docs/README.md#existing-libraries) · [Release notes and checksums](https://github.com/chuckwilliams37/pikaraoke/releases/tag/club-alpha-1.2)
 
 ## Host your first night
 
@@ -35,7 +35,7 @@ Download the ZIP **on the computer connected to the TV**, extract the whole fold
 <p align="center">
   <img src="docs/images/club/club-home.png" width="31%" alt="Home between songs with next scene, music, fireworks and volume buttons">
   <img src="docs/images/club/club-singing.png" width="31%" alt="Deborah singing, with playback controls and bilingual cheers on Chuck’s phone">
-  <img src="docs/images/club/club-remote.png" width="31%" alt="Full TV remote with sound, scene and holiday controls">
+  <img src="docs/images/club/club-remote.png" width="31%" alt="Phone remote showing the saved Auto pick for Sunset Lake, music and Christmas controls">
 </p>
 
 | When | What to tap |
@@ -53,15 +53,18 @@ Open **Remote → TV graphics**. Pick one of eight worlds, Club Orbit or Lucky P
 As host, open **TV benchmark**, choose **720p** and tap **Benchmark all scenes**. The TV works through all ten while you browse songs. A completed run switches to Auto and saves the picks across restarts and upgrades. Tap a scene under **Auto picks** for its results or use **Run on TV** to retest just one. Songs take priority. [Compare renderers on your TV](docs/graphics.md)
 
 <p align="center">
-  <img src="docs/images/club/cherry-lake.png" width="580" alt="Sunset Lake with animated ducks, a mountain reflection and a sing-along prompt">
-  <img src="docs/images/club/orbit-remote.png" width="225" alt="Phone remote with Benchmark all scenes, Auto picks and the selected renderer">
+  <img src="docs/images/club/benchmark-720.png" width="31%" alt="Choose a resolution and tap Benchmark all scenes on the host phone">
+  <img src="docs/images/club/benchmark-all.png" width="31%" alt="Progress on the first of ten scenes with a Stop button">
+  <img src="docs/images/club/auto-picks.png" width="31%" alt="Auto picks for each scene on the demo TV">
 </p>
+
+*Screenshots show a demo TV at different resolutions. Your TV computer makes its own picks.*
 
 ## Give the audience a turn
 
 <p align="center">
   <img src="docs/images/club/critter-quest.png" width="49%" alt="Critter Quest on the TV with clues in English and Spanish">
-  <img src="docs/images/club/lucky-points.png" width="49%" alt="Lucky Points with sample Geek Mode mic estimates shown separately">
+  <img src="docs/images/club/cherry-lucky.png" width="49%" alt="Lucky Points with robot dancers and fireworks during a demo of the random draw">
 </p>
 
 - **[Family Game Night](FAMILY-STAGE.md#family-game-night)** includes Critter Quest, Picture Bingo, Freeze Dance, Mystery Challenge and Wheel of Destiny. Try English + Español and earn stars together.

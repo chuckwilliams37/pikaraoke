@@ -1,6 +1,8 @@
 # Chuck & Deborah’s Karaoke Club
 
-## Alpha 1.2 preview
+## [Alpha 1.2 prerelease](https://github.com/chuckwilliams37/pikaraoke/releases/tag/club-alpha-1.2)
+
+Updated the Mac, Windows and Linux installers. New updaters follow `alpha-1.2`. The installer checks now run from extracted platform ZIPs.
 
 Added **Benchmark all scenes** on the host remote. Auto chooses a renderer per scene using the TV’s own measurements. Results and Auto picks survive restarts and upgrades. Interrupted runs preserve the previous set.
 

@@ -1,6 +1,6 @@
 # Chuck & Deborah’s Karaoke Club · Development
 
-Work from [the Club fork](https://github.com/chuckwilliams37/pikaraoke) on `alpha-1.2` for the [live graphics preview](graphics.md). Keep the `pikaraoke` distribution name and CLI so existing profiles, integrations and automation still work. The alpha uses the upstream base version plus a separate Club edition label. The [setup guide](README.md) is for hosts.
+Work from [the Club fork](https://github.com/chuckwilliams37/pikaraoke) on `alpha-1.2` for the [live graphics and benchmarks](graphics.md). Keep the `pikaraoke` distribution name and CLI so existing profiles, integrations and automation still work. The alpha uses the upstream base version plus a separate Club edition label. The [setup guide](README.md) is for hosts.
 
 ## Run the Club checks
 
@@ -11,14 +11,16 @@ uv sync --frozen --python 3.12 --extra chatgpt
 uv run --frozen --extra chatgpt pytest -q tests
 npm ci
 npm test
-python3 scripts/verify_club_install.py
+python3 scripts/verify_club_install.py --packaged
 ```
 
 The [Club workflow](../.github/workflows/club.yml) runs the desktop installer rehearsal on Windows, Ubuntu and macOS. For graphics changes rebuild with `npm run build:stage` and inspect [the preview](../party-preview.html) locally. For indexing and upload work, repeat the [Blood and Python load tests](blood-plan.md). Check the [Family Stage rehearsal](alpha.md#family-stage-rehearsal) and keep the phone guide current for hosts, guests and shared phones.
 
 ## Distribution
 
-Use the three root installers, [mac](../mac) and [install](../install) for this edition. The historical `build_scripts/install` tools, PyPI publishing and upstream release checklist below relate to the original project. Do not use those to ship the Club. Preserve the existing Mac migration path and forward updates on `main`.
+Use the three root installers, [mac](../mac) and [install](../install) for this edition. The historical `build_scripts/install` tools, PyPI publishing and upstream release checklist below relate to the original project. Do not use those to ship the Club. The Alpha 1.2 launchers follow `alpha-1.2`. Keep the existing profile migration and rollback behavior.
+
+Run `python3 scripts/package_club.py ../club-release` from a clean checkout at the desired commit. The script builds platform ZIPs from Git HEAD and writes SHA256SUMS.txt. The packaged installer rehearsal builds and extracts the kit for its host platform.
 
 ## Upstream development reference
 

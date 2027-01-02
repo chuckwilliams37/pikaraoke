@@ -1,6 +1,6 @@
 # TV graphics and scene benchmarks
 
-[Alpha 1.2 preview](alpha.md) · [Install the branch ZIP](README.md) · [Shared remote](../FAMILY-STAGE.md#shared-tv-remote) · [ThreeBlood build](../graphics/threeblood/README.md) · [cherry3d build](../graphics/cherry3d/README.md)
+[Alpha 1.2 prerelease](alpha.md) · [Install the Club](README.md) · [Shared remote](../FAMILY-STAGE.md#shared-tv-remote) · [ThreeBlood build](../graphics/threeblood/README.md) · [cherry3d build](../graphics/cherry3d/README.md)
 
 Use a phone to preview a world or compare renderers. The TV computer does the drawing. There is no API key, compiler or extra app to install.
 

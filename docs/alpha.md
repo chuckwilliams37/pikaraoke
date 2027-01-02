@@ -1,12 +1,18 @@
-# Chuck & Deborah’s Karaoke Club · Alpha 1.2 preview
+# Chuck & Deborah’s Karaoke Club · Alpha 1.2 prerelease
 
-[Download](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/alpha-1.2.zip) · [Install or upgrade](README.md) · [Party guide](../FAMILY-STAGE.md) · [Automated checks](https://github.com/chuckwilliams37/pikaraoke/actions/workflows/club.yml)
+[Download installers](https://github.com/chuckwilliams37/pikaraoke/releases/tag/club-alpha-1.2) · [Install or upgrade](README.md) · [Party guide](../FAMILY-STAGE.md) · [Automated checks](https://github.com/chuckwilliams37/pikaraoke/actions/workflows/club.yml)
 
-The `alpha-1.2` branch adds [scene previews and TV benchmarks](graphics.md). Use **Benchmark all scenes** on the host phone to tune Auto for this computer. It saves the picks across restarts and upgrades. Compare cherry3d WebGL2 and WebGPU with the original Three.js stage for eight worlds and Lucky Points. Club Orbit also offers ThreeBlood and Three.js WebGPU. The classic stage can switch to lighter graphics during WebGL loss and resume after recovery. This is a branch preview. Use its ZIP to install or refresh it.
+Alpha 1.2 adds [scene previews and TV benchmarks](graphics.md). Use **Benchmark all scenes** on the host phone to tune Auto for this computer. It saves the picks across restarts and upgrades. Compare cherry3d WebGL2 and WebGPU with the original Three.js stage for eight worlds and Lucky Points. Club Orbit also offers ThreeBlood and Three.js WebGPU. The classic stage can switch to lighter graphics during WebGL loss and resume after recovery. If the TV loses its graphics device during Lucky Points, the score and message stay on screen while the renderer changes.
+
+The TV now shares one socket connection across its controls and avoids duplicate connections when its tab becomes active again. The installer tests exercise each platform ZIP through setup, upgrade, launch and rollback.
+
+## Upgrade to Alpha 1.2
+
+Back up your songs, stop the Club and run the new installer once. Setup copies your profile and reuses your library. The updated launchers follow `alpha-1.2`. Run the same release ZIP again to return to the exact prerelease build. **Roll Back Karaoke Club** restores the previous program and profile. Both versions share media files.
 
 ## Previous release
 
-[Alpha 1.1](https://github.com/chuckwilliams37/pikaraoke/releases/tag/club-alpha-1.1) builds directly on the [Family Stage guest-video build](https://github.com/chuckwilliams37/pikaraoke/commit/d59b803343b38a874456dae085d686b661fbfc9a). The default branch is `main`. Existing Mac launchers can update through `family-stage`. The older `master` history remains available.
+[Alpha 1.1](https://github.com/chuckwilliams37/pikaraoke/releases/tag/club-alpha-1.1) builds directly on the [Family Stage guest-video build](https://github.com/chuckwilliams37/pikaraoke/commit/d59b803343b38a874456dae085d686b661fbfc9a). The default branch is `main`. Some earlier Mac launchers follow `family-stage`. The older `master` history remains available.
 
 ## Mac updater fix
 

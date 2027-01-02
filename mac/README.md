@@ -1,6 +1,6 @@
 # Chuck & Deborah’s Karaoke Club for Mac
 
-[All platforms](../docs/README.md) · [Party guide](../FAMILY-STAGE.md) · [Alpha 1.2 preview notes](../docs/alpha.md)
+[All platforms](../docs/README.md) · [Party guide](../FAMILY-STAGE.md) · [Alpha 1.2 release notes](../docs/alpha.md)
 
 Quit PiKaraoke, connect your song drive and check that your media backup is current. Use the same Mac login that runs karaoke. Keep the original installation.
 
@@ -8,10 +8,10 @@ Quit PiKaraoke, connect your song drive and check that your media backup is curr
 
 You need internet access, uv, a current FFmpeg with ffprobe, and a browser such as Chrome. If tools are missing and you have Homebrew, run `brew install uv ffmpeg deno`. Deno helps with online downloads.
 
-Download the [Alpha 1.2 branch ZIP](https://github.com/chuckwilliams37/pikaraoke/archive/refs/heads/alpha-1.2.zip) and extract the whole folder into Downloads. In Terminal run
+Download the [Alpha 1.2 macOS ZIP](https://github.com/chuckwilliams37/pikaraoke/releases/download/club-alpha-1.2/Karaoke-Club-1.2-macOS.zip) and extract the whole folder into Downloads. In Terminal run
 
 ```bash
-bash "$HOME/Downloads/pikaraoke-alpha-1.2/Install Mac.command"
+bash "$HOME/Downloads/Karaoke-Club-1.2-macOS/Install Mac.command"
 ```
 
 Open **Start Karaoke Club**. To try [live Club Orbit](../docs/graphics.md), use the local TV browser on the Mac. The host phone can control the benchmark over Wi-Fi.
@@ -62,9 +62,9 @@ For extra startup options create a plain text file at `~/Library/Application Sup
 
 ## Update or go back
 
-To install or refresh this preview, quit the Club and run the installer inside the latest Alpha 1.2 ZIP. The standalone Mac installer and regular updater follow `main`.
+To switch from an earlier version, quit the Club and run the installer inside the macOS ZIP once. Older launchers may still follow `main`.
 
-Quit the server first. **Update Karaoke Club.command** fetches the latest `main` branch and copies the current Club profile. **Roll Back Karaoke Club.command** switches between the two most recent Club installations and their respective saved profiles. Each update retains the earlier release on disk. Open **Start Karaoke Club.command** after switching.
+Quit the server first. **Update Karaoke Club.command** fetches the latest `alpha-1.2` branch and copies the current Club profile. **Roll Back Karaoke Club.command** switches between the two most recent Club installations and their respective saved profiles. Each update retains the earlier release on disk. Open **Start Karaoke Club.command** after switching.
 
 To return to standard PiKaraoke at any time, stop the Club and start your original app as usual.
 

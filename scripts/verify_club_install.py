@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+import zipfile
 from contextlib import closing
 from pathlib import Path
 
@@ -187,4 +188,12 @@ def exercise(home):
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as folder:
+        if "--packaged" in sys.argv:
+            from package_club import build
+
+            platform = "macOS" if MAC else "Windows" if WINDOWS else "Linux"
+            package = build(Path(folder), platform)
+            with zipfile.ZipFile(package) as archive:
+                archive.extractall(folder)
+            REPO = Path(folder) / package.stem
         exercise(Path(folder) / "Club Test")

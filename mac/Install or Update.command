@@ -52,9 +52,9 @@ if [ "$action" = install ] && [ -f "$here/../mac/copy_profile.py" ] && [ -f "$he
   # The downloaded kit contains an exact source snapshot. Never copy another machine's venv.
   (cd "$here/.." && tar -cf - pyproject.toml uv.lock docs pikaraoke mac graphics FAMILY-STAGE.md) | (cd "$release/app" && tar -xf -)
 else
-  echo "Downloading main from github.com/chuckwilliams37/pikaraoke"
+  echo "Downloading alpha-1.2 from github.com/chuckwilliams37/pikaraoke"
   curl --fail --location --proto '=https' --proto-redir '=https' --retry 2 \
-    https://codeload.github.com/chuckwilliams37/pikaraoke/tar.gz/refs/heads/main \
+    https://codeload.github.com/chuckwilliams37/pikaraoke/tar.gz/refs/heads/alpha-1.2 \
     -o "$release/source.tar.gz"
   tar -xzf "$release/source.tar.gz" -C "$release/app" --strip-components=1
 fi
