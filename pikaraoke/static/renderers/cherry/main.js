@@ -1,5 +1,7 @@
 // Club Orbit for cherry3d. The SDK drives the WebGL2/WebGPU command streams.
 import {createScene} from "./sdk/api.js";
+import {world} from "./worlds.js";
+import {sample,scene} from "../stage-pass.js";
 import {due, error, frame} from "../probe.js";
 
 const tau = Math.PI * 2;
@@ -54,13 +56,38 @@ function starfield(app) {
   };
 }
 
+function orbit(app){
+  const sky=app.mesh({plane:[250,160],position:[0,0,-119],color:[10,innerHeight,0]});
+  const globe=app.mesh({sphere:[2.3,32,22],color:[12,innerHeight,0]});
+  const geometry=app.geometry(torus());
+  const rings=Array.from({length:14},(_,i)=>{
+    const r=2.95+.107*i;
+    return app.mesh({geometry,scale:[r,r,r]});
+  });
+  const stars=starfield(app);
+  return t=>{
+    const center=[5.3+Math.cos(t*.62)*.85,2.35+Math.sin(t*.75)*.65,0];
+    sky.setColor([10,innerHeight,t,1]);
+    globe.position=center;
+    globe.setColor([12,innerHeight,t,1]);
+    const tilt=1.28+.25*Math.cos(t*.81), spin=.36+.21*Math.sin(t*.54);
+    const a=Math.cos(spin), b=Math.sin(spin), c=Math.cos(tilt), s=Math.sin(tilt);
+    rings.forEach((ring,i)=>{
+      const r=2.95+.107*i, f=i/13, pulse=1.05+.45*Math.sin(2*t+i);
+      ring.matrix=[a*r,b*r,0,0,-b*c*r,a*c*r,s*r,0,b*s*r,-a*s*r,c*r,0,...center,1];
+      ring.setColor([(.03+.97*f)*pulse,(.82-.52*f)*pulse,(1-.98*f)*pulse,1]);
+    });
+    stars(t);
+  };
+}
+
 async function run(){
   const app=await createScene(canvas,{
     wasmUrl:new URL("./sdk/cherry3d-web.wasm",import.meta.url),
     backend,autoStart:false,
     camera:{position:[0,1.5,15],target:[0,1.5,0],fov:50*Math.PI/180,near:.1,far:250},
     light:{ambient:[1,1,1],direction:[0,0,1],color:[0,0,0],clear:[.002,.004,.024]},
-    post:{hdr:true,bloom:true,fxaa:true,tonemap:"neutral",bloomThreshold:.65,bloomStrength:.55}
+    post:{hdr:true,bloom:true,fxaa:true,tonemap:"neutral",bloomThreshold:scene===8?.65:1.05,bloomStrength:scene===8?.55:.24}
   });
   const {bridge}=app;
   const device=gpu?bridge.device:canvas.getContext("webgl2");
@@ -83,30 +110,17 @@ async function run(){
     device.lost.then(()=>{if(!disposed)error("lost");});
     device.addEventListener("uncapturederror",e=>error(e.error.message));
   }
-  const sky=app.mesh({plane:[250,160],position:[0,0,-119],color:[10,innerHeight,0]});
-  const globe=app.mesh({sphere:[2.3,32,22],color:[12,innerHeight,0]});
-  const geometry=app.geometry(torus());
-  const rings=Array.from({length:14},(_,i)=>{
-    const r=2.95+.107*i;
-    return app.mesh({geometry,scale:[r,r,r]});
-  });
-  const stars=starfield(app);
+  const effects=await sample();
+  const params=new URLSearchParams(location.search);
+  const animate=scene===8?orbit(app):world(app,scene,params.has("visitor"));
+  let start;
   async function tick(ms){
     if(disposed)return;
     if(!due(ms))return requestAnimationFrame(tick);
-    const t=ms*.001;
-    const center=[5.3+Math.cos(t*.62)*.85,2.35+Math.sin(t*.75)*.65,0];
-    sky.setColor([10,innerHeight,t,1]);
-    globe.position=center;
-    globe.setColor([12,innerHeight,t,1]);
-    const tilt=1.28+.25*Math.cos(t*.81), spin=.36+.21*Math.sin(t*.54);
-    const a=Math.cos(spin), b=Math.sin(spin), c=Math.cos(tilt), s=Math.sin(tilt);
-    rings.forEach((ring,i)=>{
-      const r=2.95+.107*i, f=i/13, pulse=1.05+.45*Math.sin(2*t+i);
-      ring.matrix=[a*r,b*r,0,0,-b*c*r,a*c*r,s*r,0,b*s*r,-a*s*r,c*r,0,...center,1];
-      ring.setColor([(.03+.97*f)*pulse,(.82-.52*f)*pulse,(1-.98*f)*pulse,1]);
-    });
-    stars(t);
+    start??=ms;
+    const t=(ms-start)*.001;
+    animate(t,Number(window.frameElement?.dataset.power??effects.power));
+    effects.draw(ms);
     app.frame(t);
     if(!valid()){error("lost");return;}
     if(await frame(device,bridge.adapter?.isFallback===true))requestAnimationFrame(tick);

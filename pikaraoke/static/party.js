@@ -36,19 +36,26 @@
       return;
     }
     root.classList.remove("sky-film");
+    if(mode===9 && graphics?.world(9,null))return;
+    if(mode===9) mode=sceneMode=0;
     if (root.classList.contains("rolling")) mode = -1;
     root.classList.toggle("outdoors",mode>=3);
     if (mode < 0 || document.hidden) {
       detach();
       graphics?.state("idle");
     } else {
-      const rendered=window.concert?.(root,mode,0,summoned);
-      animate(rendered ? -1 : mode % 3);
-      graphics?.state(rendered?"stage":window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches?"reduced":"flat");
+      const forced=summoned;
+      const classic=()=>{
+        const rendered=window.concert?.(root,mode,0,forced);
+        animate(rendered ? -1 : mode % 3);
+        graphics?.state(rendered?"stage":window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches?"reduced":"flat");
+      };
+      // The original visitor cast stays available on explicit requests.
+      if(forced || !graphics?.world(mode,classic,{visitor:mode>=3 && mode<=5 && Math.random()<.24}))classic();
     }
   }
   root.addEventListener("club-webgl", event=>{
-    if (root.hidden || document.hidden || graphics?.testing || sceneMode===8) return;
+    if (root.hidden || document.hidden || graphics?.testing || root.classList.contains("orbit-live")) return;
     if (event.detail) setScene(sceneMode);
     else {
       animate(sceneMode<0 ? -1 : sceneMode%3);
@@ -96,6 +103,7 @@
   // stage poll also restores the selection after a TV reconnects.
   function setSeason(season) {
     document.documentElement.dataset.clubSeason = season;
+    graphics?.season(season);
   }
   if (PikaraokeConfig.stageSeason) setSeason(PikaraokeConfig.stageSeason);
   const gameScreen = document.createElement("div");
@@ -337,13 +345,14 @@
       !root.matches(".ceremony,.rolling,.game-night") && photo.hidden;
     graphics=window.createClubGraphics({
       root, socket, base:window.pikaraokeConfig.basePath, idle, detach,
-      preview(){
+      preview(scene){
         clearInterval(timer);
-        setScene(8);
+        setScene(scene);
         timer=setInterval(rotate,10000);
       },
-      resume(){if(!root.hidden) setScene(sceneMode===8?0:sceneMode);}
+      resume(){if(!root.hidden) setScene(sceneMode>=8?0:sceneMode);}
     });
+    window.clubScoreStage=graphics.score;
   }
   window.partyStage = {
     refreshStage,
@@ -357,7 +366,8 @@
     remote(command) {
       if (command.startsWith("renderer:")) {
         stageRequest++;
-        graphics?.select(command.slice(9),true);
+        const [,mode,scene]=command.split(":");
+        graphics?.select(mode,true,Number(scene??8));
         return;
       }
       if (command.startsWith("wipe:")) {

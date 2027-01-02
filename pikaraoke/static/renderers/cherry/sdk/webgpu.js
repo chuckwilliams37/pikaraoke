@@ -714,7 +714,7 @@ export async function mount(canvas, wasmUrl, gltfUrl, envUrl, webgl) {
   const run = () => {
     const { device, buffers } = gpu;
     const base = state.out >>> 2, end = u32[base + 1] >>> 0;
-    let encoder = null, pass = null, list = null, postActive = false, postSamples = 1,
+    let encoder = null, pass = null, list = null, postActive = !!(u32[(state.si >>> 2) + 8230] & 1), postSamples = 1,
       passSamples = 1, passDepth = true, curProg = -1, curFmt = format;
     const particleDispatch = (init, count, group) => {
       pass?.end();

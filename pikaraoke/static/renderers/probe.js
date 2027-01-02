@@ -10,7 +10,7 @@ export function error(message) {
   stopped=true;
   const reason=/lost|destroyed/i.test(message) ? "lost" :
     /unavailable|adapter/i.test(message) ? "unavailable" : "failed";
-  send({error:reason});
+  send({error:message==="blank"?"blank":reason});
 }
 addEventListener("error",e=>error(e.message));
 addEventListener("unhandledrejection",e=>error(String(e.reason)));
@@ -38,8 +38,28 @@ async function complete(device) {
   } finally { gl.deleteSync(sync); }
 }
 
+// A driver can submit GPU work successfully yet present a black frame.
+// Check the local scene canvas during warmup only. No pixels leave the frame.
+let picture=false;
+function hasPicture(){
+  const sample=document.createElement("canvas");
+  sample.width=16;sample.height=9;
+  const ctx=sample.getContext("2d",{willReadFrequently:true});
+  if(!ctx)return false;
+  ctx.drawImage(document.querySelector("canvas"),0,0,16,9);
+  const rgba=ctx.getImageData(0,0,16,9).data;
+  for(let i=4;i<rgba.length;i+=4){
+    if(Math.abs(rgba[i]-rgba[0])+Math.abs(rgba[i+1]-rgba[1])+Math.abs(rgba[i+2]-rgba[2])>12)return true;
+  }
+  return false;
+}
+
 export async function frame(device,fallback=false) {
   if (stopped) return false;
+  if(count===2 || (count===4 && !picture)){
+    picture=hasPicture();
+    if(!picture && count===4){error("blank");return false;}
+  }
   if (!live || !count) await complete(device);
   if (stopped) return false;
   const end=performance.now();

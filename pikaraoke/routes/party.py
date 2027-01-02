@@ -316,7 +316,7 @@ def host():
         return jsonify(ok=True)
     if action in ("graphics_start", "graphics_stop"):
         if action == "graphics_start":
-            error = graphics.start(data.get("height"))
+            error = graphics.start(data.get("height"), data.get("scene", graphics.ORBIT))
             if error:
                 return _error(error)
         else:
@@ -765,7 +765,10 @@ def _remote(command, turn=None):
     if command in ("play", "skip") and k.party_break is True and not player.now_playing:
         return _error("Party break. The host can resume the queue on Home.")
     if isinstance(command, str) and command.startswith("renderer:"):
-        error = graphics.select(command.removeprefix("renderer:"))
+        value, sep, scene = command.removeprefix("renderer:").partition(":")
+        if sep and scene not in {str(i) for i in graphics.SCENES}:
+            return _error("Unknown scene.")
+        error = graphics.select(value)
         if error:
             return _error(error)
         broadcast_event("family_remote", command)

@@ -44,8 +44,13 @@
         {{ key('score','trophy','Points on / off') }}
       </div>
       <section id="graphics-panel" hidden>
-        <h3><i class="ph ph-planet" aria-hidden="true"></i> Club Orbit <span data-engine></span></h3>
-        <div class="remote-grid" role="group" aria-label="Orbit renderer">
+        <h3><i class="ph ph-planet" aria-hidden="true"></i> TV graphics <span data-engine></span></h3>
+        <div class="gfx-actions">
+          <select data-scene aria-label="Scene to preview or benchmark"></select>
+          <button type="button" data-preview><i class="ph ph-eye"></i> Preview</button>
+        </div>
+        <p data-now></p>
+        <div class="remote-grid" role="group" aria-label="TV renderer">
           <button type="button" data-mode="auto"><i class="ph ph-magic-wand"></i>Auto</button>
           <button type="button" data-mode="blood"><i class="ph ph-planet"></i>ThreeBlood</button>
           <button type="button" data-mode="three"><i class="ph ph-cube"></i>Three.js GL</button>
@@ -57,9 +62,9 @@
         <p data-gfx-notice role="status"></p>
         <details data-benchmark hidden>
           <summary><i class="ph ph-gauge"></i> TV benchmark</summary>
-          <p>Compares five Club Orbit renderers on the TV, three passes per supported mode. Songs take priority. Results stay here if you close the remote.</p>
+          <p>Three passes per supported renderer. Songs take priority. Choose a scene and resolution to revisit its last result.</p>
           <div class="gfx-actions">
-            <select aria-label="Benchmark resolution">
+            <select data-resolution aria-label="Benchmark resolution">
               <option value="360">360p</option><option value="720" selected>720p</option><option value="1080">1080p</option>
             </select>
             <button type="button" data-test="start"><i class="ph ph-play"></i> Run on TV</button>
@@ -114,5 +119,6 @@
     </div>
   </section>
 </dialog>
+<script src="{{ url_for('static', filename='graphics-scenes.js') }}"></script>
 <script src="{{ url_for('static', filename='graphics-phone.js') }}"></script>
 <script src="{{ url_for('static', filename='remote.js') }}"></script>

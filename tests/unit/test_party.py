@@ -697,7 +697,7 @@ def test_benchmark_bound_to_socket_and_run(graphics_room):
         assert send(host, "graphics_start", True, height=1080).status_code == 200
         token = store["graphics_job"]["id"]
         emit.assert_called_once_with(
-            "graphics_start", {"id": token, "height": 1080}, to="tv"
+            "graphics_start", {"id": token, "height": 1080, "scene": 8}, to="tv"
         )
     assert send(guest, "graphics").json["testing"]
     assert "test" not in send(guest, "graphics").json
@@ -745,3 +745,56 @@ def test_benchmark_limits_and_recovery(graphics_room):
     job = start()
     graphics.disconnect("tv")
     assert job["status"] == "offline"
+
+
+@pytest.mark.parametrize("bad", (-1, 10, True, "0", 2.0, None))
+def test_benchmark_rejects_invalid_scene(graphics_room, bad):
+    host, _, _, _, _ = graphics_room
+    response = send(host, "graphics_start", True, scene=bad, height=720)
+    assert response.status_code == 409
+    assert not send(host, "graphics").json["testing"]
+
+
+def test_graphics_history_is_private_and_separate_per_scene_and_size(graphics_room):
+    host, guest, _, _, graphics = graphics_room
+    row = {"first": 81, "fps": 59.8, "p95": 21}
+    for scene, height in [(0, 360), (9, 720), (0, 1080)]:
+        response = send(host, "graphics_start", True, scene=scene, height=height)
+        assert response.json["test"]["total"] == 9
+        assert response.json["test"]["scene"] == scene
+        token = host.application.extensions["graphics_job"]["id"]
+        graphics.receive(
+            "tv",
+            {
+                "id": token,
+                "status": "complete",
+                "steps": 9,
+                "results": {"cherry_gl": row},
+            },
+        )
+    history = send(host, "graphics").json["history"]
+    assert set(history) == {"0:360", "9:720", "0:1080"}
+    assert history["9:720"]["results"] == {"cherry_gl": row}
+    assert "history" not in send(guest, "graphics").json
+    assert "history" not in send(guest, "status").json["graphics"]
+    # An Orbit-only engine cannot supply a Lucky Points score.
+    send(host, "graphics_start", True, scene=9, height=720)
+    token = host.application.extensions["graphics_job"]["id"]
+    graphics.receive(
+        "tv",
+        {"id": token, "status": "complete", "steps": 9, "results": {"blood": row}},
+    )
+    data = send(host, "graphics").json
+    assert data["test"]["status"] == "unsupported"
+    assert data["history"] == history
+
+
+def test_preview_only_accepts_known_scenes_and_remotes(graphics_room):
+    host, guest, _, _, _ = graphics_room
+    assert send(guest, "remote", command="renderer:cherry_gl:3").status_code == 200
+    for scene in ("-1", "00", "10", "3:4", "", "9&actual=1"):
+        command = f"renderer:cherry_gpu:{scene}"
+        assert send(host, "remote", command=command).status_code == 409
+    assert send(host, "graphics").json["mode"] == "cherry_gl"
+    send(host, "lock", True)
+    assert send(guest, "remote", command="renderer:cherry_gl:9").status_code == 403

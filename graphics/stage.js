@@ -7,8 +7,8 @@ import * as T from "three";
 import {seasonLayer} from "./seasons.js";
 import {RoundedBoxGeometry} from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
-function makeStage() {
-  const canvas = document.createElement("canvas");
+function makeStage(pass) {
+  const canvas = pass?.canvas ?? document.createElement("canvas");
   canvas.className = "concert";
   const gl = canvas.getContext("webgl2", {alpha:true, antialias:true}) ||
     canvas.getContext("webgl2", {alpha:true, antialias:false});
@@ -226,8 +226,10 @@ function makeStage() {
   }
   function drawFrame(ms) {
     if (!canvas.isConnected || parent.hidden || parent.style.display==="none") return;
-    frame=requestAnimationFrame(draw);
-    if (ms-last<32 || document.hidden) return;
+    if(!pass) {
+      frame=requestAnimationFrame(draw);
+      if(ms-last<32 || document.hidden) return;
+    }
     const dt=ms-last;
     // React quickly to sustained heavy frames while ignoring the first frame
     // after an inactive tab or a song. Leave caption rendering at full size.
@@ -237,7 +239,8 @@ function makeStage() {
     if (fastFrames>180) {quality=Math.min(1,quality+.07);fastFrames=0;}
     last=ms;
     const w=innerWidth,h=innerHeight;
-    const scale=quality*Math.min(devicePixelRatio || 1,2560/w,1440/h,1.5);
+    if(pass)quality=1;
+    const scale=pass ? 1 : quality*Math.min(devicePixelRatio || 1,2560/w,1440/h,1.5);
     if (canvas.width!==Math.floor(w*scale) || canvas.height!==Math.floor(h*scale)) {
       renderer.setSize(w*scale,h*scale,false);
       camera.aspect=w/h;
@@ -291,6 +294,15 @@ function makeStage() {
     showLights(t,mode,power);
     renderer.render(scene,camera);
   }
+  // The benchmark drives the original stage, with its real materials and rigs.
+  // Give the common probe control of scheduling and exact backing dimensions.
+  if(pass){
+    parent=canvas.parentElement;
+    mode=pass.mode;
+    power=pass.power;
+    if(mode>=6) voyage=skyway();
+    return {device:gl,draw:drawFrame};
+  }
   return (target,sceneIndex,intensity,visitor,video)=>{
     cancelAnimationFrame(frame);
     parent?.classList.remove("in-concert");
@@ -312,6 +324,7 @@ function makeStage() {
   };
 }
 
+window.createStagePass=options=>makeStage(options);
 let render;
 window.concert = (target, sceneIndex=-1, intensity=0, visitor=false, video=null) => {
   if (target && matchMedia("(prefers-reduced-motion: reduce)").matches) {

@@ -12,7 +12,10 @@ from pikaraoke.lib.current_app import get_karaoke_instance
 
 MODES = ("auto", "three", "blood", "gpu", "cherry_gl", "cherry_gpu")
 ENGINES = ("gl", "blood", "gpu", "cherry_gl", "cherry_gpu")
-PASSES = 3 * len(ENGINES)
+ORBIT = 8
+LUCKY = 9
+SCENES = range(LUCKY + 1)
+STAGE_ENGINES = ("gl", "cherry_gl", "cherry_gpu")
 TV_TIMEOUT = 12  # Three missed status reports from a visible TV.
 ACTIVE = (
     "stage",
@@ -23,7 +26,7 @@ ACTIVE = (
     "reduced",
     "testing",
 )
-REASONS = ("none", "unavailable", "lost", "slow", "timeout", "failed", "webgl")
+REASONS = ("none", "blank", "unavailable", "lost", "slow", "timeout", "failed", "webgl")
 STOPS = ("stopped", "interrupted", "timeout", "offline", "unsupported")
 
 
@@ -79,18 +82,30 @@ def summary(host):
     tv = store["graphics_screens"][tvs[0]] if len(tvs) == 1 else {}
     result = {
         "mode": mode(),
+        "idle": bool(tv.get("idle")),
         "screens": len(tvs),
         "engine": tv.get("engine"),
+        "scene": tv.get("scene"),
         "reason": tv.get("reason"),
     }
     job = _job()
     result["testing"] = bool(job and job["status"] == "running")
     if host:
+        # One entry per scene and resolution, at most 30 sets of medians.
+        result["history"] = dict(store.get("graphics_history", {}))
         result["available"] = bool(tv.get("idle")) and not result["testing"]
         if job:
             result["test"] = {
                 key: job[key]
-                for key in ("height", "status", "steps", "total", "results", "fallback")
+                for key in (
+                    "scene",
+                    "height",
+                    "status",
+                    "steps",
+                    "total",
+                    "results",
+                    "fallback",
+                )
             }
     return result
 
@@ -107,7 +122,9 @@ def select(value):
 
 
 @_serialized
-def start(height):
+def start(height, scene=ORBIT):
+    if type(scene) is not int or scene not in SCENES:
+        return "Choose a scene from the list."
     if type(height) is not int or height not in (360, 720, 1080):
         return "Choose 360p, 720p or 1080p."
     store = current_app.extensions
@@ -131,15 +148,19 @@ def start(height):
         "id": uuid4().hex,
         "sid": tv,
         "height": height,
+        "scene": scene,
+        "engines": ENGINES if scene == ORBIT else STAGE_ENGINES,
         "status": "running",
         "steps": 0,
-        "total": PASSES,
+        "total": 3 * len(ENGINES if scene == ORBIT else STAGE_ENGINES),
         "results": {},
         "fallback": False,
         "acknowledged": False,
         "until": monotonic() + 10,
     }
-    store["socketio"].emit("graphics_start", {"id": job["id"], "height": height}, to=tv)
+    store["socketio"].emit(
+        "graphics_start", {"id": job["id"], "height": height, "scene": scene}, to=tv
+    )
     return None
 
 
@@ -165,7 +186,11 @@ def receive(sid, data):
     if "id" not in data:
         if data.get("engine") not in ACTIVE or data.get("reason") not in REASONS:
             return
+        scene = data.get("scene")
+        if scene is not None and (type(scene) is not int or scene not in SCENES):
+            return
         store.setdefault("graphics_screens", {})[sid] = {
+            "scene": scene,
             "seen": monotonic(),
             "engine": data["engine"],
             "reason": data["reason"],
@@ -186,11 +211,15 @@ def receive(sid, data):
         _end(status)
         return
     steps = data.get("steps")
-    if type(steps) is not int or not job["steps"] <= steps <= PASSES:
+    if type(steps) is not int or not job["steps"] <= steps <= job["total"]:
         return
-    if status == "complete" and steps == PASSES:
+    if status == "complete" and steps == job["total"]:
         rows = data.get("results")
-        if not isinstance(rows, dict) or not rows or not rows.keys() <= set(ENGINES):
+        if (
+            not isinstance(rows, dict)
+            or not rows
+            or not rows.keys() <= set(job["engines"])
+        ):
             _end("unsupported")
             return
         for row in rows.values():
@@ -206,9 +235,14 @@ def receive(sid, data):
                 return
         job.update(
             status="complete",
-            steps=PASSES,
+            steps=job["total"],
             results=rows,
             fallback=data.get("fallback") is True,
         )
+        key = f"{job['scene']}:{job['height']}"
+        store.setdefault("graphics_history", {})[key] = {
+            "results": rows,
+            "fallback": job["fallback"],
+        }
     elif status == "running" and (not job["acknowledged"] or steps > job["steps"]):
         job.update(steps=steps, acknowledged=True, until=monotonic() + 65)

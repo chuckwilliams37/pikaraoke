@@ -2,6 +2,8 @@
 
 ## Alpha 1.2 preview
 
+Extended cherry3d to the eight original worlds and Lucky Points. **Remote → TV graphics** now has ten preview choices, silent sample fireworks and host-only benchmarks with results saved by scene and resolution until restart. The warmup check rejects blank frames. Three.js can take over during a reveal without changing the score.
+
 Added [cherry3d](../graphics/cherry3d/README.md) on WebGL2 and WebGPU to the remote and the five-way TV benchmark. A live cherry3d WebGPU session can recover through cherry3d GL and Three.js GL. Auto retains its previous behavior.
 
 The TV and phone avoid duplicate connection requests when a tab becomes visible during startup. The TV shares one connection with the base page and can fall back to HTTP polling.

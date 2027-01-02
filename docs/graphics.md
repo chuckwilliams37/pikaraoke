@@ -1,45 +1,58 @@
-# Club Orbit on the TV
+# TV graphics and scene benchmarks
 
-[Alpha 1.2 preview](alpha.md) · [Install the branch ZIP](README.md) · [Shared remote](../FAMILY-STAGE.md#shared-tv-remote) · [ThreeBlood build](../graphics/threeblood/README.md) · [cherry3d build and measurements](../graphics/cherry3d/README.md)
+[Alpha 1.2 preview](alpha.md) · [Install the branch ZIP](README.md) · [Shared remote](../FAMILY-STAGE.md#shared-tv-remote) · [ThreeBlood build](../graphics/threeblood/README.md) · [cherry3d build](../graphics/cherry3d/README.md)
 
-The TV computer renders the scene and runs the test. Any phone with remote access can choose a renderer. Only a signed-in host with an admin password can start or stop tests and see measurements. Graphics preferences and the last test live in memory until the next server restart. There is no API key, compiler or extra app to install.
+Use a phone to preview a world or compare renderers. The TV computer does the drawing. There is no API key, compiler or extra app to install.
 
-## Try it from your phone
+## Try a scene
 
-1. Start the Club and keep one TV tab visible on the host computer. Use [the local TV](http://127.0.0.1:5555/splash) at the configured port. WebGPU needs a secure browser context. Loopback works even when phones join by the regular Wi-Fi address.
-2. On your phone, sign in via **Menu → Settings → Admin**. Open **Remote** beside the selected singer, or **Home → All controls**. Look for **Club Orbit**. You can also use **What can I do now?** on Home.
-3. Tap a mode to preview it during an idle intermission. The highlighted button is your preference. The label at the top shows what the TV is actually running. **Stage** means one of the original worlds is on screen.
-4. Expand **TV benchmark**. Start at **360p**, then try **720p** or **1080p**. Tap **Run on TV**. Leave the TV tab visible. You can close the remote, browse on your phone and come back to the results. **Stop** restores the regular stage.
-5. After comparing results at the same resolution, tap the mode you want to keep. Tests leave the current preference alone. Tap a mode again to retry after a graphics problem.
+1. Open [the local TV](http://127.0.0.1:5555/splash) on the karaoke computer at the configured port. Leave just one TV tab visible. WebGPU needs a secure browser context. Loopback works even when phones join by the regular Wi-Fi address.
+2. Open **Remote → TV graphics** beside the selected singer, **Home → All controls**, or **What can I do now?** Anyone with remote access can use the scene picker and renderer buttons.
+3. Choose a scene and tap **Preview** during an idle intermission. The regular rotation resumes after about ten seconds. **Lucky Points** previews a silent sample of 96 with fireworks. It never submits a score, accesses the microphone or advances the queue.
+4. Tap a renderer to change the shared TV preference and preview the selected scene. The highlighted button shows the preference for that scene. **On TV** and the renderer label tell you what is actually playing. Tap the mode again to retry after a fallback.
 
-| Selection | What the TV tries for Club Orbit |
+| Selection | Club Orbit | Eight worlds and Lucky Points |
+| --- | --- | --- |
+| Auto | ThreeBlood WebGPU → Three.js GL | cherry3d GL → Three.js GL |
+| Three.js GL | Three.js WebGL2 | Original Three.js WebGL2 stage |
+| cherry3d GL | cherry3d WebGL2 → Three.js GL | cherry3d WebGL2 → Three.js GL |
+| cherry3d GPU | cherry3d WebGPU → cherry3d GL → Three.js GL | cherry3d WebGPU → cherry3d GL → Three.js GL |
+| ThreeBlood | Same as Auto, more frequent Orbit in the mixed rotation | Original Three.js stage |
+| Three.js GPU | Three.js WebGPU → Three.js GL | Original Three.js stage |
+
+The last two buttons appear when you select Orbit. A mode applies across the rotation, even after you close the remote. The scene picker only changes what you preview or test. Sky theater with a real film and the original surprise visitor command retain their Three.js rigs. The silent Orbit video in the playlist is independent.
+
+![Lucky Points with the cherry3d dancers and fireworks during a simulated score reveal](images/club/cherry-lucky.png)
+
+## Compare from the host phone
+
+Sign in through **Menu → Settings → Admin** with an admin password. In **TV graphics**, choose the scene, expand **TV benchmark**, choose **360p**, **720p** or **1080p**, and tap **Run on TV**. You can close the remote, browse songs and come back. **Stop** restores the stage. A singer, game, photo, video or award ceremony can interrupt a test.
+
+| Scene picker | Test content |
 | --- | --- |
-| Auto | ThreeBlood on WebGPU, then Three.js on WebGL2 |
-| ThreeBlood | The same fallback, with Orbit appearing every other world in the mixed rotation |
-| Three.js GL | Three.js on WebGL2, skipping WebGPU |
-| Three.js GPU | Three.js on WebGPU, then Three.js on WebGL2 |
-| cherry3d GL | cherry3d on WebGL2, then Three.js on WebGL2 |
-| cherry3d GPU | cherry3d on WebGPU, then cherry3d on WebGL2, then Three.js on WebGL2 |
+| Saturn Stage, Vinyl Disco, Gold Star | Dancing robots, stage lights, animated centerpiece |
+| Morning Lake, Sunset Lake, Aurora Lake | Mountains, water, birds, ducks and forest in three lighting conditions |
+| Sunrise Islands, Moonlit Islands | Floating islands, balloons, waterfalls and flying rays |
+| Lucky Points | High-tier celebration, dancers, confetti and fireworks with identical sample points |
+| Club Orbit | Planet, nebula, stars and rings, plus the two Orbit-only renderers |
 
-Only the live **Club Orbit** scene switches engines in this preview. Choose the mixed scene rotation to see it regularly. The other eight worlds, the seasonal stage, video theater and Lucky Points keep their existing renderer. The silent Orbit video in the host’s playlist is independent of this setting.
+Each scene gets three passes per supported renderer, with a rotating order. The nine new comparisons check nine passes each. Orbit checks fifteen. The last complete result for each scene and resolution is available to signed-in hosts until the server restarts. Select the same pair to read it again. A stopped or failed run leaves the previous result intact. Tests keep the live preference unchanged.
 
-<p align="center"><img src="images/club/orbit-remote.png" width="330" alt="Phone showing the selected renderer and a completed five-way TV benchmark"></p>
+<p align="center"><img src="images/club/orbit-remote.png" width="330" alt="Phone remote with scene selector and three renderer results"></p>
 
 ## Reading the results
 
-**FPS** is the number of completed frames per second. Higher is smoother. **p95** is the frame interval that 95 percent of samples meet or beat. Lower times mean fewer noticeable pauses. **Start** is time to the first completed frame, including scene loading. A dash means that backend was unavailable or did not complete all three passes. A fallback adapter warning means the browser may be using software for WebGPU. Compare on the computer and screen you will use for karaoke.
+- **FPS** measures completed frames per second. Higher is smoother, up to the display's refresh limit.
+- **p95** is the interval that 95 percent of frames meet or beat. Lower means fewer noticeable pauses.
+- **Start** measures time to the first completed frame, including scene loading. Lower is better.
+- A **dash** means the renderer was unavailable or failed to finish all three valid passes. A fallback adapter warning means the browser may be using software for WebGPU.
 
-Compare **cherry3d GL** with **Three.js GL** first. If the browser has hardware WebGPU, compare the two **GPU** buttons with **ThreeBlood**. Live previews can switch APIs automatically. Tests skip unavailable modes and reject a silent switch to WebGL2 so fallback frames never count toward a WebGPU score.
-
-Each engine draws the same design at the selected size, including 5,000 stars, a nebula, the planet, 14 rings and bloom. Each pass uses a fresh frame and rendering device. The test rotates the order, skips six warmup frames and times 36 intervals per pass. It waits for submitted WebGPU work or polls a WebGL2 fence. The phone shows the median of three passes per metric. Timings include browser scheduling, display refresh and cache effects. The five modes use different shaders and geometry. For example, cherry3d uses instanced points for the stars and a lower subdivision count for the planet. These results measure the complete Club Orbit implementations. A faster score here may not carry over to other scenes.
-
-The live animation targets 30 FPS and reduces resolution on slow displays. Benchmark resolution only affects the test.
+Use the same TV, resolution and seasonal setting. Each pass starts a new rendering frame, skips six warmup frames and times 36 intervals. The test waits for submitted WebGPU work or polls a WebGL2 fence. It rejects unexpected backend changes, blank canvases and incorrectly sized output. The phone shows medians for each metric. Browser scheduling, screen refresh and caching all affect results. The ports have different meshes, shaders and effects, so compare the whole scene as it appears on your TV. The live stage targets 30 FPS and can lower resolution. The benchmark resolution only affects tests.
 
 ## If the test is unavailable
 
-- Leave one local TV visible. A remote TV opened by IP can show a scene, but the server only accepts measurements from a locally registered TV. Avoid duplicate player tabs. After a reload, allow up to 12 seconds for the previous TV to disappear.
-- Wait for the song, game, awards, photo or intermission video to finish. Pause the video rotation if needed. Use **Party Break** to hold an existing queue. A new singer or playback interrupts the test. Reduced motion disables live Orbit and benchmarking.
-- If WebGPU fails to initialize, loses its device, stalls or stays slow, Orbit tries WebGL2. If Orbit also fails on WebGL2, the TV resumes the classic stage. The classic stage can use a lighter canvas while WebGL recovers. The QR panel and phone controls stay available.
-- If the TV loses its connection or goes into the background, bring it back and start a new run. Check the graphics acceleration setting in the TV browser. You can keep **Three.js GL** selected when WebGPU is unreliable.
+- Use a local TV on the host computer. A TV opened by IP can show a scene, but only a local TV can submit measurements. After reloading, allow up to 12 seconds for the previous TV to disappear.
+- Wait for an idle stage. Use **Party Break** to hold the queue and pause intermission videos. Reduced motion disables animation previews and tests.
+- If a renderer loses its device, stalls, produces blank frames or stays slow, the live stage tries the next option. The original stage can also fall back to a lighter canvas. If the TV disconnects or moves to the background, bring it back and start another run.
 
-The host receives aggregate timings, the test resolution, status and a fallback adapter flag. Browser adapter names, singer details, microphones and camera feeds are not part of the benchmark.
+The warmup check samples the rendered scenery locally. Only scene and engine IDs, aggregate timings, resolution, status and a fallback flag go to the server. No pixels, adapter names, singer details or recordings are sent.

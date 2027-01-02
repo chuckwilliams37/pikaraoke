@@ -46,15 +46,15 @@ Download the ZIP **on the computer connected to the TV**, extract the whole fold
 | Several people share a phone | Set **Using phone** to the person holding it. Pick **Selected singer** for favorites and turns. Confirm **Queue for** when adding the song. |
 | You want to try something new | Search **What can I do now?** on Home. The guide follows your singer, the queue and the host’s permissions. |
 
-## Try live Club Orbit
+## Try the TV graphics from your phone
 
-Tap **Remote → Club Orbit** while the TV is idle to preview the ringed planet. **Auto** tries ThreeBlood with WebGPU and falls back to Three.js with WebGL2. Try **cherry3d GL** or **cherry3d GPU** to compare the new [cherry3d port](graphics/cherry3d/README.md) with Three.js and ThreeBlood. The other eight worlds, seasonal scenes and Lucky Points keep their existing stage.
+Open **Remote → TV graphics**. Pick one of eight worlds, Club Orbit or Lucky Points and tap **Preview**. Try Sunset Lake, fly through Moonlit Islands or launch a silent fireworks sample. **Auto** uses [cherry3d WebGL2](graphics/cherry3d/README.md) for the eight worlds and Lucky Points, and ThreeBlood for Club Orbit. Three.js remains available as the backup and as a direct choice.
 
-Signed in as the host? Open **TV benchmark**, pick a resolution and tap **Run on TV**. The phone shows frame rate, frame time and startup time. Songs take priority. [How to compare renderers](docs/graphics.md)
+Signed in as the host? Open **TV benchmark**, choose a resolution and tap **Run on TV**. Come back to that scene and resolution to see the last complete result. Songs take priority. [Compare renderers on your TV](docs/graphics.md)
 
 <p align="center">
-  <img src="docs/images/club/orbit-tv.png" width="580" alt="Live Club Orbit on the karaoke TV with the scan-to-sing panel">
-  <img src="docs/images/club/orbit-remote.png" width="225" alt="Phone remote showing the five renderer results">
+  <img src="docs/images/club/cherry-lake.png" width="580" alt="Sunset Lake with animated ducks, a mountain reflection and a sing-along prompt">
+  <img src="docs/images/club/orbit-remote.png" width="225" alt="TV graphics remote with scene picker and benchmark results">
 </p>
 
 ## Give the audience a turn

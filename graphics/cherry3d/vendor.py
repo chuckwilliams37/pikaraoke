@@ -1,5 +1,6 @@
 """Vendor the small self-contained Orbit subset from an unpacked cherry3d web build."""
 
+import re
 import sys
 from pathlib import Path
 from shutil import copyfile
@@ -43,16 +44,45 @@ def replace(name, before, after):
 # The parent chooses exact physical dimensions for all backends, even on Retina.
 replace("index.js", "window.devicePixelRatio||1", "1")
 replace("webgpu.js", "window.devicePixelRatio || 1", "1")
+# The SDK may rebuild a render bundle before it emits WG_PASS on a later
+# frame. Seed its attachment format from this frame's HDR flag (I_POST_FLAGS).
+replace(
+    "webgpu.js",
+    "postActive = false, postSamples = 1,",
+    "postActive = !!(u32[(state.si >>> 2) + 8230] & 1), postSamples = 1,",
+)
 # Keep shader customization local to this SDK instance. No browser API overrides.
 replace("index.js", "E.shaderSource(r,t)", "E.shaderSource(r,orbitShader(t))")
 index = dst / "index.js"
 index.write_text("import {orbitShader} from '../material.js';\n" + index.read_text())
+# The scenery function only uses operations shared by GLSL and WGSL.
+# Keep a single source for the sky, water, stage lighting and balloon silk.
+worlds = Path(__file__).with_name("worlds.glsl").read_text()
+(dst.parent / "scenery.js").write_text(
+    "// Generated from graphics/cherry3d/worlds.glsl by vendor.py\n"
+    + "export const scenery = "
+    + chr(96)
+    + worlds
+    + chr(96)
+    + ";\n"
+)
+wgsl = re.sub(
+    r"vec3 scenery\(.*\) \{",
+    "fn scenery(uv: vec2f, t: f32, id: f32, normal: vec3f) -> vec3f {",
+    worlds,
+)
+wgsl = re.sub(r"\b(?:float|vec[23]) (\w+) =", r"var \1 =", wgsl)
+wgsl = re.sub(r"\b(vec[23])\(", r"\1f(", wgsl)
 replace(
     "wgsl/mesh.wgsl",
     "fn lit_rgb(v: V) -> vec3f {",
     Path(__file__).with_name("material.wgsl").read_text()
+    + wgsl
     + """
 fn lit_rgb(v: V) -> vec3f {
+    if v.color.r >= 20.0 {
+        return scenery(v.pos.xy / v.color.g, v.color.b, v.color.r-20.0, v.normal);
+    }
     if v.color.r > 9.0 {
         return orbit(v.color.rgb, v.normal, v.pos.xy);
     }""",

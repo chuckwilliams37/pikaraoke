@@ -1,4 +1,5 @@
 // Same procedural materials as graphics/cherry3d/material.wgsl, in the GL HDR pass.
+import {scenery} from "./scenery.js";
 const material = `
 float starHash(vec2 p) {
   vec3 q=fract(p.xyx*vec3(0.1031,0.1030,0.0973));
@@ -10,7 +11,9 @@ float mist(vec2 p) {
   return mix(mix(starHash(i),starHash(i+vec2(1,0)),u.x),
              mix(starHash(i+vec2(0,1)),starHash(i+vec2(1,1)),u.x),u.y);
 }
+${scenery}
 vec3 orbit(vec3 c, vec3 normal) {
+  if(c.r>=20.0) return scenery(vec2(gl_FragCoord.x/c.g,1.0-gl_FragCoord.y/c.g),c.b,c.r-20.0,normal);
   float t=c.b;
   if(c.r>11.0) {
     vec3 n=normalize(normal);

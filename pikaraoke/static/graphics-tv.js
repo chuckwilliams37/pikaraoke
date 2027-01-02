@@ -1,4 +1,4 @@
-// Orbit is the ported scene. Classic worlds and Lucky Points retain the Club stage.
+// Orbit has five render paths. The eight original worlds and Lucky Points have three.
 // Each iframe owns its rendering device, so a failed pipeline can be discarded.
 window.createClubGraphics = function ({root, socket, base, idle, preview, resume, detach}) {
   const motion=matchMedia("(prefers-reduced-motion: reduce)");
@@ -11,10 +11,13 @@ window.createClubGraphics = function ({root, socket, base, idle, preview, resume
   };
   const modes={auto:"blood",three:"gl",blood:"blood",gpu:"gpu",cherry_gl:"cherry_gl",cherry_gpu:"cherry_gpu"};
   // Rotate the starting position so each backend runs early, middle and late.
-  const order=["gl","blood","cherry_gpu","cherry_gl","gpu",
+  const orbitOrder=["gl","blood","cherry_gpu","cherry_gl","gpu",
     "cherry_gpu","cherry_gl","gpu","gl","blood",
     "gpu","gl","blood","cherry_gpu","cherry_gl"];
+  const stageOrder=["gl","cherry_gpu","cherry_gl","cherry_gpu","cherry_gl","gl","cherry_gl","gl","cherry_gpu"];
   const blocked=new Set();
+  const names=window.clubSceneNames;
+  let scene=null, owner=root, original, visitor=false, scoring=false, scorePower=0;
   const layer=document.createElement("div");
   layer.className="orbit-layer";
   layer.setAttribute("aria-hidden","true");
@@ -23,13 +26,13 @@ window.createClubGraphics = function ({root, socket, base, idle, preview, resume
   let preference="auto", active="idle", reason="none", last="";
   let child, watchdog, run, pending, previewTimer, lastPreview=0;
   const gpuPossible=()=>!!(window.isSecureContext && navigator.gpu?.requestAdapter);
-  const eligible=()=>!motion.matches && !document.hidden && idle();
+  const eligible=()=>!scoring && !motion.matches && !document.hidden && idle();
   const report=data=>{
     if(socket.connected) socket.emit("graphics_report",data);
   };
   function state(engine=active) {
     active=engine;
-    const status={engine,reason,visible:!document.hidden,idle:eligible() && !run};
+    const status={engine,scene:run?.scene??scene,reason,visible:!document.hidden,idle:eligible() && !run};
     const key=JSON.stringify(status);
     if (last!==key && socket.connected) {last=key;report(status);}
   }
@@ -43,7 +46,12 @@ window.createClubGraphics = function ({root, socket, base, idle, preview, resume
     clearFrame();
     layer.remove();
     caption.remove();
-    root.classList.remove("orbit-live","orbit-test");
+    owner.classList.remove("orbit-live","orbit-test","sample-show");
+    if(owner!==root)owner.classList.remove("cherry-score");
+    owner=root;
+    scene=null;
+    original=null;
+    visitor=false;
   }
   function fit(){
     if(!child) return;
@@ -57,11 +65,16 @@ window.createClubGraphics = function ({root, socket, base, idle, preview, resume
     frame.width=Math.round(height*16/9);
     frame.height=height;
     frame.tabIndex=-1;
-    frame.title="Club Orbit";
+    const id=run?.scene??scene;
+    frame.title=names[id];
     frame.allow="camera 'none'; microphone 'none'; display-capture 'none'";
     frame.setAttribute("inert","");
-    const page=engines[engine].page;
-    frame.src=base+"/static/renderers/"+page+"/index.html?api="+engine+(run?"":"&live=1");
+    const page=engine==="gl"&&id!==8?"stage":engines[engine].page;
+    frame.dataset.season=document.documentElement.dataset.clubSeason || "";
+    if(owner!==root)frame.dataset.power=scorePower;
+    frame.src=base+"/static/renderers/"+page+"/index.html?api="+engine+
+      (id===8?"":"&scene="+id)+(run?"":"&live=1")+(owner!==root?"&actual=1":"")+
+      (visitor?"&visitor=1":"");
     const handleError=kind=>{if(child===frame) fail(kind);};
     frame.onerror=()=>handleError("failed");
     const arm=ms=>{
@@ -69,11 +82,11 @@ window.createClubGraphics = function ({root, socket, base, idle, preview, resume
       watchdog=setTimeout(()=>handleError("timeout"),ms);
     };
     pending=data=>{
-      if(data.error) handleError(["lost","unavailable","failed"].includes(data.error)?data.error:"failed");
+      if(data.error) handleError(["lost","unavailable","failed","blank"].includes(data.error)?data.error:"failed");
       else receive(data,arm);
     };
     fit();
-    if(!layer.isConnected) root.prepend(layer);
+    if(!layer.isConnected) owner.prepend(layer);
     layer.append(frame);
     arm(run?55000:5500);
   }
@@ -82,15 +95,24 @@ window.createClubGraphics = function ({root, socket, base, idle, preview, resume
       pending(e.data);
   });
   function live(engine,height){
+    if(engine==="gl" && original){
+      // Mount the original Three.js scene in place, preserving score overlays.
+      const restore=original, id=scene;
+      release();
+      scene=id;
+      restore();
+      return;
+    }
     if(!engine){release();resume();return;}
     const {gpu,next}=engines[engine];
-    if(blocked.has(engine))return live(next,height);
+    const key=scene+":"+engine;
+    if(blocked.has(key))return live(next,height);
     if(gpu && !gpuPossible()){
       reason="unavailable";
       return live(next,height);
     }
     function fail(kind){
-      blocked.add(engine);
+      blocked.add(key);
       reason=(!next && kind!=="slow") ? "webgl" : kind;
       live(next,height);
     }
@@ -109,13 +131,30 @@ window.createClubGraphics = function ({root, socket, base, idle, preview, resume
   function orbit(){
     if(!eligible() || run) return false;
     detach();
+    scene=8;
     root.classList.add("orbit-live");
     live(modes[preference],innerHeight<=480?360:720);
     return true;
   }
+  function world(id,restore,options={}){
+    if(motion.matches || document.hidden || run)return false;
+    scene=id;
+    reason="none";
+    const chosen=preference==="auto"?"cherry_gl":preference;
+    const engine=chosen.startsWith("cherry_")?chosen:"gl";
+    if(engine==="gl" && restore)return false;
+    detach();
+    owner=options.panel||root;
+    original=restore;
+    visitor=!!options.visitor;
+    owner.classList.add("orbit-live");
+    if(id===9) owner.classList.add(owner===root?"sample-show":"cherry-score");
+    live(engine,innerHeight<=480?360:720);
+    return true;
+  }
   function finish(status,restore=true) {
     if(!run)return;
-    const {id,rows}=run;
+    const {id,rows,order}=run;
     const results={};
     for(const [name,passes] of Object.entries(rows)){
       if(passes.length!==3)continue;
@@ -133,13 +172,13 @@ window.createClubGraphics = function ({root, socket, base, idle, preview, resume
   }
   function step(){
     if(!eligible()){finish("interrupted");return;}
-    const {id,height,rows,skip}=run;
+    const {id,height,rows,skip,order}=run;
     while(run.index<order.length && skip.has(order[run.index]))run.index++;
     if(run.index===order.length){finish("complete");return;}
     const name=order[run.index];
     const {title}=engines[name];
     const pass=(rows[name]?.length||0)+1;
-    caption.textContent="Graphics test  ·  "+title+"  ·  "+height+"p  ·  "+pass+" / 3";
+    caption.textContent=names[run.scene]+"  ·  "+title+"  ·  "+height+"p  ·  "+pass+" / 3";
     report({id,status:"running",steps:run.index});
     const next=row=>{
       if(!run || run.id!==id)return;
@@ -155,10 +194,12 @@ window.createClubGraphics = function ({root, socket, base, idle, preview, resume
   }
   socket.on("graphics_start",data=>{
     if(run || typeof data?.id!=="string" || ![360,720,1080].includes(data.height))return;
-    if(!eligible()){report({id:data.id,status:"interrupted"});return;}
+    if(!eligible()||owner!==root){report({id:data.id,status:"interrupted"});return;}
     release();
     detach();
-    run={...data,index:0,rows:{},skip:new Set(gpuPossible()?[]:Object.keys(engines).filter(key=>engines[key].gpu))};
+    const id=data.scene??8;
+    if(!Number.isInteger(id)||!names[id]){report({id:data.id,status:"unsupported"});resume();return;}
+    run={...data,scene:id,order:id===8?orbitOrder:stageOrder,index:0,rows:{},skip:new Set(gpuPossible()?[]:Object.keys(engines).filter(key=>engines[key].gpu))};
     root.classList.add("orbit-test");
     root.append(caption);
     state("testing");
@@ -191,8 +232,38 @@ window.createClubGraphics = function ({root, socket, base, idle, preview, resume
     get mode(){return preference;},
     get testing(){return !!run;},
     state,
-    orbit,
-    select(value,explicit=false){
+    orbit,world,
+    season(value){if(child)child.dataset.season=value;},
+    score:{
+      show(panel,power){
+        scoring=true;
+        scorePower=power;
+        if(owner===panel && child){
+          child.dataset.power=power;
+          return true;
+        }
+        if(run)finish("interrupted",false);
+        release();
+        const restore=()=>{
+          const rendered=window.concert?.(panel,-1,scorePower);
+          state(rendered?"stage":"flat");
+        };
+        if(!world(9,restore,{panel})){
+          if(motion.matches || document.hidden)return false;
+          restore();
+        }
+        return true;
+      },
+      stop(){
+        if(!scoring)return;
+        scoring=false;
+        if(scene===9){
+          release();
+          state("idle");
+        }
+      }
+    },
+    select(value,explicit=false,choice=8){
       if(!Object.hasOwn(modes,value))return;
       if(value===preference && !explicit)return;
       preference=value;
@@ -204,7 +275,7 @@ window.createClubGraphics = function ({root, socket, base, idle, preview, resume
         previewTimer=setTimeout(()=>{
           if(!eligible() || run)return;
           lastPreview=Date.now();
-          preview();
+          preview(choice);
         },Math.max(0,800-(Date.now()-lastPreview)));
       }else state();
     },

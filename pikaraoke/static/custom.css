@@ -1554,3 +1554,7 @@ html:has(#upload-details[open]) {overflow:hidden}
 #graphics-panel :is(th,td) {padding:.34rem 0;text-align:right;color:#ecf4ff;border-bottom:1px solid #465676}
 #graphics-panel :is(th,td):first-child {text-align:left}
 #graphics-panel td:nth-child(2) {color:#85f0de}
+#graphics-panel [data-scene] {min-width:0;flex:1.5;padding-inline:.45rem}
+#graphics-panel [data-now] {color:#8af0dd}
+#graphics-panel [data-now]:empty {display:none}
+#graphics-panel [data-preview] {min-width:5.8rem}

@@ -1,4 +1,5 @@
 import {afterEach, expect, it, vi} from "vitest";
+import "../../pikaraoke/static/graphics-scenes.js";
 import "../../pikaraoke/static/graphics-tv.js";
 
 let graphics;
@@ -17,7 +18,7 @@ function tv({gpu=true}={}) {
   const frame=()=>root.querySelector("iframe");
   const send=(data,origin=location.origin,source=frame().contentWindow)=>window.dispatchEvent(
     new MessageEvent("message",{origin,source,data:{clubOrbit:true,...data}}));
-  const start=()=>handlers.graphics_start({height:720,id:"abc"});
+  const start=(scene=8)=>handlers.graphics_start({height:720,id:"abc",scene});
   return {motion,handlers,reports,resume,preview,frame,send,start};
 }
 
@@ -181,4 +182,75 @@ it("keeps an unchanged TV registered while it is visible",()=>{
   vi.advanceTimersByTime(8000);
   expect(reports).toHaveLength(3);
   expect(reports.at(-1)).toMatchObject({engine:"stage",visible:true,idle:true});
+});
+
+it.each([0,1,2,3,4,5,6,7,9])("times the actual scene %i on the three supported backends",scene=>{
+  const {start,frame,send,reports}=tv();
+  start(scene);
+  const passes={};
+  for(let i=0;i<9;i++){
+    const url=new URL(frame().src), api=url.searchParams.get("api");
+    expect(url.searchParams.get("scene")).toBe(String(scene));
+    expect(url.searchParams.has("actual")).toBe(false);
+    expect(url.pathname).toContain(api==="gl"?"/stage/":"/cherry/");
+    passes[api]=(passes[api]||0)+1;
+    send({done:true,width:1280,height:720,first:80,p95:20,fps:60});
+  }
+  expect(passes).toEqual({gl:3,cherry_gl:3,cherry_gpu:3});
+  expect(reports.at(-1)).toMatchObject({status:"complete",steps:9});
+});
+
+it("resumes the same original world after a blank frame and isolates per-scene failures",()=>{
+  const {frame,send}=tv();
+  const classic=vi.fn();
+  graphics.select("cherry_gpu");
+  graphics.world(6,classic);
+  expect(frame().src).toContain("api=cherry_gpu&scene=6");
+  send({error:"blank"});
+  expect(frame().src).toContain("api=cherry_gl&scene=6");
+  send({error:"lost"});
+  expect(classic).toHaveBeenCalledOnce();
+  expect(frame()).toBeNull();
+  graphics.leave();
+  graphics.world(7,classic);
+  expect(frame().src).toContain("api=cherry_gpu&scene=7");
+});
+
+it("keeps real score power live across the reveal and removes the frame on stop",()=>{
+  tv();
+  const panel=document.createElement("div");
+  document.body.append(panel);
+  expect(graphics.score.show(panel,0)).toBe(true);
+  const frame=panel.querySelector("iframe");
+  expect(frame.src).toContain("api=cherry_gl&scene=9&live=1&actual=1");
+  expect(frame.dataset.power).toBe("0");
+  graphics.score.show(panel,.97);
+  graphics.season("christmas");
+  expect(frame.dataset.power).toBe("0.97");
+  expect(frame.dataset.season).toBe("christmas");
+  expect(frame.isConnected).toBe(true);
+  graphics.score.stop();
+  expect(frame.isConnected).toBe(false);
+});
+
+it("reports a Three.js celebration and keeps benchmarks out of a real score",()=>{
+  const {reports,start}=tv();
+  vi.stubGlobal("concert",vi.fn(()=>true));
+  const panel=document.createElement("div");
+  graphics.select("three");
+  expect(graphics.score.show(panel,0)).toBe(true);
+  expect(reports.at(-1)).toMatchObject({engine:"stage",scene:9,idle:false});
+  start(0);
+  expect(reports.at(-1).status).toBe("interrupted");
+  graphics.score.show(panel,.97);
+  expect(window.concert).toHaveBeenLastCalledWith(panel,-1,.97);
+  graphics.score.stop();
+  expect(reports.at(-1)).toMatchObject({engine:"idle",scene:null,idle:true});
+});
+
+it("uses a native Three.js stage directly on request",()=>{
+  const {frame}=tv();
+  graphics.select("three");
+  expect(graphics.world(2,vi.fn())).toBe(false);
+  expect(frame()).toBeNull();
 });

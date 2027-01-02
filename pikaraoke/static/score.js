@@ -108,7 +108,7 @@ async function startScore(staticPath, geekResult = null) {
   const applause = new Audio(staticPath + "sounds/" + scoreData.applause);
 
   scoreElement.show();
-  window.concert?.(scoreElement[0]);
+  if(!window.clubScoreStage?.show(scoreElement[0],0)) window.concert?.(scoreElement[0]);
   drums.volume = 0.3;
   drums.play().catch(() => {});
   const drumDuration = 4100;
